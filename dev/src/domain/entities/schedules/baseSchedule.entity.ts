@@ -1,6 +1,9 @@
 import { ValidationError } from 'src/domain/errors/domain.error';
 import {
   DocumentRule,
+  DP_REGEX,
+  MIN_NUM_BRA,
+  parseDpAndBra,
   getDocumentRule as resolveDocumentRule,
 } from 'src/domain/services/requireDpNumber.service';
 
@@ -59,14 +62,11 @@ export abstract class BaseSchedule {
 
   readonly rejected: boolean;
 
-  private static readonly MAX_NUM_DP = 8;
-  private static readonly MIN_NUM_BRA = 12;
-  private static readonly DP_REGEX = /^\d{8}$/;
-
   private static readonly MISSING_MESSAGES: Record<DocumentRule, string> = {
     DP: 'Falta inserir número do DP',
     BRA: 'Falta inserir número do BRA',
-    DP_OR_BRA: 'Falta inserir número do DP ou do BRA',
+    DP_AND_BRA:
+      'Este tipo de serviço exige o DP e o BRA. Informe os dois separados por "-" ou "/" (ex.: 12345678-BRA000000001)',
   };
 
   protected constructor(props: BaseScheduleProps) {
@@ -159,10 +159,12 @@ export abstract class BaseSchedule {
   /** Valida o formato do número, se estiver preenchido (sem o tornar obrigatório). */
   protected validateDpFormat(): void {
     const value = this.numDp?.trim();
-    if (!value) return;
+    if (!value || value === '0') return;
 
-    // Tipos fora da lista mantêm a validação de DP
-    this.assertDocumentFormat(value, this.getDocumentRule());
+    const rule = this.getDocumentRule();
+    if (!rule) return; // fora da lista: sem validação
+
+    this.assertDocumentFormat(value, rule);
   }
 
   /** Regra de confirmação: DP (8 dígitos) e/ou BRA (mín. 12 caracteres) obrigatório. */
@@ -180,25 +182,47 @@ export abstract class BaseSchedule {
   }
 
   private assertDocumentFormat(value: string, rule: DocumentRule): void {
-    const isValidDp = BaseSchedule.DP_REGEX.test(value);
-    const isValidBra = value.length >= BaseSchedule.MIN_NUM_BRA;
+    switch (rule) {
+      case 'DP':
+        if (!DP_REGEX.test(value)) {
+          throw new ValidationError(
+            'Número do DP deve conter exatamente 8 dígitos',
+          );
+        }
+        return;
 
-    if (rule === 'DP' && !isValidDp) {
-      throw new ValidationError(
-        'Número do DP deve conter exatamente 8 dígitos',
-      );
-    }
+      case 'BRA':
+        if (value.length < MIN_NUM_BRA) {
+          throw new ValidationError(
+            `Número do BRA deve conter no mínimo ${MIN_NUM_BRA} caracteres`,
+          );
+        }
+        return;
 
-    if (rule === 'BRA' && !isValidBra) {
-      throw new ValidationError(
-        `Número do BRA deve conter no mínimo ${BaseSchedule.MIN_NUM_BRA} caracteres`,
-      );
-    }
+      case 'DP_AND_BRA': {
+        const parsed = parseDpAndBra(value);
 
-    if (rule === 'DP_OR_BRA' && !isValidDp && !isValidBra) {
-      throw new ValidationError(
-        `Número inválido: o DP deve conter exatamente 8 dígitos e o BRA no mínimo ${BaseSchedule.MIN_NUM_BRA} caracteres`,
-      );
+        if (!parsed) {
+          throw new ValidationError(BaseSchedule.MISSING_MESSAGES.DP_AND_BRA);
+        }
+        if (!parsed.dp) {
+          throw new ValidationError(BaseSchedule.MISSING_MESSAGES.DP);
+        }
+        if (!parsed.bra) {
+          throw new ValidationError(BaseSchedule.MISSING_MESSAGES.BRA);
+        }
+        if (!DP_REGEX.test(parsed.dp)) {
+          throw new ValidationError(
+            'Número do DP deve conter exatamente 8 dígitos',
+          );
+        }
+        if (parsed.bra.length < MIN_NUM_BRA) {
+          throw new ValidationError(
+            `Número do BRA deve conter no mínimo ${MIN_NUM_BRA} caracteres`,
+          );
+        }
+        return;
+      }
     }
   }
 }

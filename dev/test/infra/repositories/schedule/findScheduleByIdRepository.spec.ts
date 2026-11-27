@@ -1,74 +1,123 @@
-import { WorkScheduleMapper } from 'src/application/mappers/scheduleMapper';
-import type { WorkSchedule } from 'src/domain/entities/schedules/workSchedule.entity';
-import type { Prisma } from 'src/infra/generated/prisma/client';
-import type { PrismaService } from 'src/infra/prisma/prisma.service';
+import { WorkSchedule } from 'src/domain/entities/schedules/workSchedule.entity';
+import { Prisma } from 'src/infra/generated/prisma/client';
+import { FindScheduleByIdToDomain } from 'src/infra/mappers/works/schedule/findScheduleById.mapper';
+import { PrismaService } from 'src/infra/prisma/prisma.service';
 import { FindScheduleByIdRepository } from 'src/infra/repositories/works/schedule/findScheduleByIdRepository';
-import { SCHEDULE_SNAPSHOT_SELECT } from 'src/infra/types';
+import { SCHEDULE_SNAPSHOT_SELECT, ScheduleSnapshotRow } from 'src/infra/types';
 import {
   afterEach,
+  beforeAll,
   beforeEach,
   describe,
   expect,
   it,
   vi,
-  type MockInstance,
 } from 'vitest';
+// ⚠ Ajuste os caminhos abaixo ao seu projeto
+
+// ─── Mock do mapper (hoisted pelo Vitest) ─────────────────────────────
+vi.mock(
+  'src/infra/mappers/works/schedule/findScheduleById.mapper',
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import('src/infra/mappers/works/schedule/findScheduleById.mapper')
+      >();
+    return {
+      ...actual,
+      FindScheduleByIdToDomain: vi.fn(actual.FindScheduleByIdToDomain),
+    };
+  },
+);
+
+const toDomainMock = vi.mocked(FindScheduleByIdToDomain);
 
 // ─── Fixtures ─────────────────────────────────────────────────────────
-
 const SCHEDULE_ID = 42;
 const START_TIME = new Date('2026-11-18T14:00:00Z');
 const FINISH_TIME = new Date('2026-11-18T17:00:00Z');
 const DATA_PROG = new Date('2026-11-18');
+const LEGACY_NUM_DP = '0'.repeat(24);
 
-const row = {
+/** Linha completa, igual à que o Prisma devolve com o SCHEDULE_SNAPSHOT_SELECT. */
+const makeRow = (
+  overrides: Partial<ScheduleSnapshotRow> = {},
+): ScheduleSnapshotRow => ({
   id: SCHEDULE_ID,
   id_obra: 7,
   id_status_programacao: 3,
+  data_prog: DATA_PROG,
   hora_ini: START_TIME,
   hora_ter: FINISH_TIME,
-  data_prog: DATA_PROG,
+  prog: 50,
+  exec: null,
+  num_dp: '12345678-123456789121',
+  equip_desligado: null,
+  equipe_linha_viva: 1,
+  equipe_linha_morta: 0,
+  equipe_regularizacao: 0,
+  tipo_servico: 'dp + lv',
+  observacao_programacao: null,
   reprovada: false,
-};
+  ...overrides,
+});
 
-const scheduleState = {
+const row = makeRow();
+
+/**
+ * Instância devolvida pelo mapper mockado.
+ * É propositadamente diferente do resultado do mapper real
+ * (sem numDp/serviceType), para o toBe() provar que veio do mock.
+ */
+const scheduleState = WorkSchedule.restore({
   id: SCHEDULE_ID,
   workId: 7,
   statusId: 3,
   dataProg: DATA_PROG,
   startTime: START_TIME,
   finishTime: FINISH_TIME,
+  prog: 50,
   rejected: false,
-} as unknown as WorkSchedule;
+});
 
 const makeClient = () => ({
   programacoes: { findUnique: vi.fn() },
 });
 
 // ─── Suite ────────────────────────────────────────────────────────────
-
 describe('FindScheduleByIdRepository', () => {
+  let actualMapper: typeof import('src/infra/mappers/works/schedule/findScheduleById.mapper');
   let prisma: ReturnType<typeof makeClient>;
   let tx: ReturnType<typeof makeClient>;
   let repository: FindScheduleByIdRepository;
-  let toConfirmationSpy: MockInstance<typeof WorkScheduleMapper.toConfirmation>;
+
+  beforeAll(async () => {
+    actualMapper = await vi.importActual<
+      typeof import('src/infra/mappers/works/schedule/findScheduleById.mapper')
+    >('src/infra/mappers/works/schedule/findScheduleById.mapper');
+  });
 
   beforeEach(() => {
+    // Só limpa: cada describe define a implementação de que precisa
+    toDomainMock.mockReset();
+
     prisma = makeClient();
     tx = makeClient();
     repository = new FindScheduleByIdRepository(
       prisma as unknown as PrismaService,
     );
-    toConfirmationSpy = vi
-      .spyOn(WorkScheduleMapper, 'toConfirmation')
-      .mockReturnValue(scheduleState);
   });
 
   afterEach(() => {
-    vi.restoreAllMocks();
+    vi.restoreAllMocks(); // repõe os spyOn de WorkSchedule.create/restore
   });
 
+  // ─── Comportamento do repositório (mapper isolado) ──────────────────
   describe('findById', () => {
+    beforeEach(() => {
+      toDomainMock.mockImplementation(() => scheduleState);
+    });
+
     it('queries the default client with the schedule select when no transaction is given', async () => {
       prisma.programacoes.findUnique.mockResolvedValue(row);
 
@@ -97,13 +146,13 @@ describe('FindScheduleByIdRepository', () => {
       expect(result).toBe(scheduleState);
     });
 
-    it('maps the row to the domain type', async () => {
+    it('maps the row to the domain entity', async () => {
       prisma.programacoes.findUnique.mockResolvedValue(row);
 
       const result = await repository.findById(SCHEDULE_ID);
 
-      expect(toConfirmationSpy).toHaveBeenCalledTimes(1);
-      expect(toConfirmationSpy).toHaveBeenCalledWith(row);
+      expect(toDomainMock).toHaveBeenCalledTimes(1);
+      expect(toDomainMock).toHaveBeenCalledWith(row);
       expect(result).toBe(scheduleState);
     });
 
@@ -113,7 +162,7 @@ describe('FindScheduleByIdRepository', () => {
       const result = await repository.findById(SCHEDULE_ID);
 
       expect(result).toBeNull();
-      expect(toConfirmationSpy).not.toHaveBeenCalled();
+      expect(toDomainMock).not.toHaveBeenCalled();
     });
 
     it('returns null when the schedule does not exist inside a transaction', async () => {
@@ -125,7 +174,7 @@ describe('FindScheduleByIdRepository', () => {
       );
 
       expect(result).toBeNull();
-      expect(toConfirmationSpy).not.toHaveBeenCalled();
+      expect(toDomainMock).not.toHaveBeenCalled();
     });
 
     it('propagates database errors without mapping', async () => {
@@ -133,7 +182,96 @@ describe('FindScheduleByIdRepository', () => {
       prisma.programacoes.findUnique.mockRejectedValue(error);
 
       await expect(repository.findById(SCHEDULE_ID)).rejects.toBe(error);
-      expect(toConfirmationSpy).not.toHaveBeenCalled();
+      expect(toDomainMock).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─── Reconstituição com o mapper real (sem validação na leitura) ────
+  describe('findById — restoring persisted state', () => {
+    beforeEach(() => {
+      toDomainMock.mockImplementation(actualMapper.FindScheduleByIdToDomain);
+    });
+
+    it('restores the entity through WorkSchedule.restore, never through create', async () => {
+      const restoreSpy = vi.spyOn(WorkSchedule, 'restore');
+      const createSpy = vi.spyOn(WorkSchedule, 'create');
+      prisma.programacoes.findUnique.mockResolvedValue(row);
+
+      const result = await repository.findById(SCHEDULE_ID);
+
+      expect(result).toBeInstanceOf(WorkSchedule);
+      expect(restoreSpy).toHaveBeenCalledTimes(1);
+      expect(createSpy).not.toHaveBeenCalled();
+    });
+
+    it('maps the persisted columns to the entity fields', async () => {
+      prisma.programacoes.findUnique.mockResolvedValue(row);
+
+      const result = await repository.findById(SCHEDULE_ID);
+
+      expect(result).toMatchObject({
+        id: SCHEDULE_ID,
+        workId: 7,
+        statusId: 3,
+        prog: 50,
+        lvTeam: 1,
+        lmTeam: 0,
+        regulTeam: 0,
+        numDp: '12345678-123456789121',
+        serviceType: 'dp + lv',
+        rejected: false,
+      });
+      expect(result?.dataProg).toEqual(DATA_PROG);
+      expect(result?.startTime).toEqual(START_TIME);
+      expect(result?.finishTime).toEqual(FINISH_TIME);
+    });
+
+    it('converts nullable columns to undefined', async () => {
+      prisma.programacoes.findUnique.mockResolvedValue(
+        makeRow({ exec: null, num_dp: null, observacao_programacao: null }),
+      );
+
+      const result = await repository.findById(SCHEDULE_ID);
+
+      expect(result?.exec).toBeUndefined();
+      expect(result?.numDp).toBeUndefined();
+      expect(result?.observation).toBeUndefined();
+    });
+
+    it('loads a legacy schedule with an invalid DP/BRA without throwing', async () => {
+      prisma.programacoes.findUnique.mockResolvedValue(
+        makeRow({ num_dp: LEGACY_NUM_DP, tipo_servico: 'dp + lv' }),
+      );
+
+      const result = await repository.findById(SCHEDULE_ID);
+
+      expect(result).toBeInstanceOf(WorkSchedule);
+      expect(result?.numDp).toBe(LEGACY_NUM_DP);
+    });
+
+    it('keeps the business rule: the legacy schedule still fails on confirmation', async () => {
+      prisma.programacoes.findUnique.mockResolvedValue(
+        makeRow({ num_dp: LEGACY_NUM_DP, tipo_servico: 'dp + lv' }),
+      );
+
+      const result = await repository.findById(SCHEDULE_ID);
+
+      expect(() => result!.requireDpNumber()).toThrow();
+    });
+
+    it('still rejects an invalid DP/BRA when the loaded schedule is changed', async () => {
+      prisma.programacoes.findUnique.mockResolvedValue(
+        makeRow({ num_dp: LEGACY_NUM_DP, tipo_servico: 'dp + lv' }),
+      );
+
+      const result = await repository.findById(SCHEDULE_ID);
+
+      expect(() =>
+        result!.withChanges({ numDp: '1234567-123456789121' }),
+      ).toThrow('Número do DP deve conter exatamente 8 dígitos');
+      expect(() =>
+        result!.withChanges({ numDp: '12345678-123456789121' }),
+      ).not.toThrow();
     });
   });
 });
