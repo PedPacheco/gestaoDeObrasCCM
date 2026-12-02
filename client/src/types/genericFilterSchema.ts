@@ -26,6 +26,7 @@ export interface FiltersInterface {
   }[];
   conjunto?: { id: string; conjunto: string }[];
   notaD5?: { id: string; nota_d5: string }[];
+  area?: { id: string; nome: string }[];
 }
 
 /**

@@ -7,7 +7,6 @@ import { useEffect, useRef, useState } from "react";
 import { useUser } from "@/contexts/userContext";
 import { canAccessLink, links } from "@/utils/links";
 import {
-  ArrowRightOnRectangleIcon,
   ChevronDownIcon,
   ChevronUpIcon,
   MagnifyingGlassIcon,
@@ -165,27 +164,15 @@ export function Sidebar({ open, changeOpen, pathname }: SidebarProps) {
         </nav>
       </div>
 
-      {/* 🔻 FOOTER FIXO (SAIR + LOGO) */}
-      <div className="flex flex-col border-t border-[#2f3c4f]">
-        <button
-          type="button"
-          onClick={logout}
-          className="mx-3 my-3 flex items-center gap-2 rounded-md border border-red-400/60 px-3 py-2 text-sm font-semibold text-red-300 hover:bg-red-500/10 hover:text-red-200"
-        >
-          <ArrowRightOnRectangleIcon className="h-5 w-5" aria-hidden="true" />
-          Sair
-        </button>
-
-        <div className="flex justify-center items-center pb-4 pr-6">
-          <Image
-            src="/logo-sigo.png"
-            alt="Edp Logo"
-            width={180}
-            height={140}
-            className="object-contain"
-            priority
-          />
-        </div>
+      <div className="flex justify-center items-center pb-4 pr-6 border-t border-[#2f3c4f]">
+        <Image
+          src="/logo-sigo.png"
+          alt="Edp Logo"
+          width={180}
+          height={140}
+          className="object-contain"
+          priority
+        />
       </div>
     </div>
   );

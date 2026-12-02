@@ -198,9 +198,8 @@ export function EditSchedule({
   }, [scheduleData?.data_prog]);
 
   const isVisibleTab =
-    permissions?.tipo_usuario === "INTERNO" ||
-    (permissions?.tipo_usuario === "PARCEIRA" &&
-      statusSchedule === "Reprovado");
+    permissions?.userType === "INTERNO" ||
+    (permissions?.userType === "PARCEIRA" && statusSchedule === "Reprovado");
 
   return (
     <div className="flex  w-full flex-col bg-gray-50 overflow-y-auto">

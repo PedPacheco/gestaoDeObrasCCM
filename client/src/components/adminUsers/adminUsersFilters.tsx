@@ -1,5 +1,6 @@
 "use client";
 
+import { MagnifyingGlassCircleIcon } from "@heroicons/react/20/solid";
 import {
   FormControl,
   InputAdornment,
@@ -8,13 +9,12 @@ import {
   Select,
   TextField,
 } from "@mui/material";
-import { MagnifyingGlassCircleIcon } from "@heroicons/react/20/solid";
 
-import { MultipleSelectComponent } from "@/components/common/MultipleSelect";
 import { ButtonComponent } from "@/components/common/Button";
 import { UseAdminUsersFiltersReturn } from "@/hooks/adminUsers/useAdminUsersFilters";
 import { ADMIN_USER_STATUS_OPTIONS } from "@/types/adminUsers";
-import { FiltersInterface } from "@/types/filtersInterfaces";
+import { FiltersInterface } from "@/types/genericFilterSchema";
+import { MultipleSelectComponent } from "../common/filter/MultipleSelect";
 
 interface AdminUsersFiltersProps {
   filters: FiltersInterface;
@@ -37,8 +37,6 @@ export function AdminUsersFilters({
     applyFilters,
     clearFilters,
   } = filterState;
-
-  console.log(status);
 
   return (
     <>

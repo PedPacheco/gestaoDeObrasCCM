@@ -2,7 +2,6 @@
 
 import "dayjs/locale/pt-br";
 
-import dayjs from "dayjs";
 import { useState } from "react";
 
 import { exportExcel } from "@/actions/generateExcel.action";
@@ -10,14 +9,14 @@ import { useUser } from "@/contexts/userContext";
 import { mountUrl } from "@/utils/mountUrl";
 import { Box, Typography } from "@mui/material";
 
+import { useFeedback } from "@/hooks/useFeedback";
 import { ButtonComponent } from "../common/Button";
+import { PartnerFilter } from "./partnerFilter";
 import {
   ExportFileType,
   ExportFiltersModal,
   ServicesExportFilter,
 } from "./servicesExportFilter";
-import { useFeedback } from "@/hooks/useFeedback";
-import { PartnerFilter } from "./partnerFilter";
 
 interface ExportButtonProps {
   text: string;
@@ -92,7 +91,7 @@ export function ExportButton({
 
   return (
     <>
-      {permissions?.tipo_usuario === "PARCEIRA" && !visible ? null : (
+      {permissions?.userType === "PARCEIRA" && !visible ? null : (
         <>
           <Box
             sx={{

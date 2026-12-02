@@ -21,8 +21,8 @@ import { FormatCurrency } from "@/utils/formatValue";
 import { mountUrl } from "@/utils/mountUrl";
 import { Transform } from "@/utils/transform";
 
-import PortfolioWorksFilters from "./PortfolioWorksFilters";
 import { FiltersInterface } from "@/types/genericFilterSchema";
+import PortfolioWorksFilters from "./PortfolioWorksFilters";
 
 const ModalComponent = dynamic(() => import("@/components/common/Modal"), {
   ssr: false,
@@ -65,7 +65,7 @@ export default function PortfolioWorks({
     useState<FiltersInterface>(filtersData);
 
   useEffect(() => {
-    if (permissions?.tipo_usuario === "PARCEIRO") {
+    if (permissions?.userType === "PARCEIRO") {
       const { parceira, ...rest } = filtersData;
 
       const suspensionRemoved = rest.status?.filter(
@@ -74,7 +74,7 @@ export default function PortfolioWorks({
 
       setFilteredFilters({ ...rest, status: suspensionRemoved });
     }
-  }, [filtersData, permissions?.tipo_usuario]);
+  }, [filtersData, permissions?.userType]);
 
   const toggleModal = () => setOpen((prev) => !prev);
 

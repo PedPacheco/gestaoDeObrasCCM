@@ -46,16 +46,16 @@ describe('AuthController', () => {
       const mockResponse = {
         id: 1,
         username: 'teste123',
-        id_regional: 1,
-        id_turma: 1,
-        id_area: 8,
-        is_admin: true,
-        nome_usuario: 'Teste',
-        tipo_usuario: TipoUsuario.INTERNO,
-        permissao_edicao: true,
+        regionalId: 1,
+        partnerId: 1,
+        areaId: 8,
+        isAdmin: true,
+        name: 'Teste',
+        userType: TipoUsuario.INTERNO,
+        editPermission: true,
         email: 'teste@gmail.com',
-        access_token: 'token',
-        ativo: true,
+        accessToken: 'token',
+        active: true,
       };
 
       const res = {
@@ -72,7 +72,7 @@ describe('AuthController', () => {
       });
       expect(res.cookie).toHaveBeenCalledWith(
         'token',
-        mockResponse.access_token,
+        mockResponse.accessToken,
         {
           httpOnly: false,
           secure: false,
@@ -86,14 +86,14 @@ describe('AuthController', () => {
         data: {
           id: mockResponse.id,
           username: mockResponse.username,
-          nome_usuario: mockResponse.nome_usuario,
-          id_regional: mockResponse.id_regional,
-          id_area: mockResponse.id_area,
-          id_turma: mockResponse.id_turma,
-          permissao_edicao: mockResponse.permissao_edicao,
-          tipo_usuario: mockResponse.tipo_usuario,
+          name: mockResponse.name,
+          regionalId: mockResponse.regionalId,
+          areaId: mockResponse.areaId,
+          partnerId: mockResponse.partnerId,
+          editPermission: mockResponse.editPermission,
+          userType: mockResponse.userType,
           email: mockResponse.email,
-          is_admin: mockResponse.is_admin,
+          isAdmin: mockResponse.isAdmin,
         },
       });
     });
@@ -124,26 +124,26 @@ describe('AuthController', () => {
         id: 1,
         username: 'teste123',
         senha: 'hashed-password',
-        nome: 'Teste',
+        name: 'Teste',
         email: 'teste@gmail.com',
-        tipo_usuario: TipoUsuario.INTERNO,
-        id_regional: 1,
-        id_turma: 1,
-        id_area: 8,
-        is_admin: true,
-        permissao_edicao: true,
-        ativo: true,
+        userType: TipoUsuario.INTERNO,
+        regionalId: 1,
+        partnerId: 1,
+        areaId: 8,
+        isAdmin: true,
+        editPermission: true,
+        active: true,
       };
 
       const registerUserDTO: RegisterUserDTO = {
         username: 'teste123',
-        id_regional: 1,
-        id_turma: 1,
-        id_area: 8,
-        is_admin: true,
-        nome: 'Teste',
-        tipo_usuario: TipoUsuario.PARCEIRA,
-        permissao_edicao: true,
+        regionalId: 1,
+        partnerId: 1,
+        areaId: 8,
+        isAdmin: true,
+        name: 'Teste',
+        userType: TipoUsuario.PARCEIRA,
+        editPermission: true,
         email: 'teste@gmail.com',
       };
 
@@ -165,13 +165,13 @@ describe('AuthController', () => {
     it('should return internal server error if authService.register return error', async () => {
       const registerUserDTO: RegisterUserDTO = {
         username: 'teste123',
-        id_regional: 1,
-        id_turma: 1,
-        id_area: 8,
-        is_admin: true,
-        nome: 'Teste',
-        tipo_usuario: TipoUsuario.INTERNO,
-        permissao_edicao: true,
+        regionalId: 1,
+        partnerId: 1,
+        areaId: 8,
+        isAdmin: true,
+        name: 'Teste',
+        userType: TipoUsuario.INTERNO,
+        editPermission: true,
         email: 'teste@gmail.com',
       };
 

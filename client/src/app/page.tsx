@@ -22,14 +22,14 @@ const ALLOWED_AREAS = [1, 8];
 interface UserInfo {
   id: number;
   username: string;
-  nome_usuario: string;
+  name: string;
   email: string;
-  tipo_usuario: string; // "INTERNO" | "EXTERNO"
-  is_admin: boolean;
-  permissao_edicao: boolean;
-  id_regional: number | null;
-  id_turma: number | null;
-  id_area: number | null;
+  userType: string; // "INTERNO" | "EXTERNO"
+  isAdmin: boolean;
+  editPermission: boolean;
+  regionalId: number | null;
+  partnerId: number | null;
+  areaId: number | null;
 }
 
 function getUserFromCookies(
@@ -52,10 +52,10 @@ function checkDashboardAccess(user: UserInfo | null): boolean {
   if (!user) return false;
 
   // EXTERNO → tem acesso
-  if (user.tipo_usuario !== "INTERNO") return true;
+  if (user.userType !== "INTERNO") return true;
 
   // INTERNO → só se estiver nas áreas permitidas
-  return ALLOWED_AREAS.includes(user.id_area ?? -1);
+  return ALLOWED_AREAS.includes(user.areaId ?? -1);
 }
 
 // ── Todos os fetches (mantidos como estão) ──────────────────

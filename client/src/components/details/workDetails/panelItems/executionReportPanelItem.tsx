@@ -122,10 +122,10 @@ export default function ExecutionReportPanelItem({
                   className="hover:bg-gray-50 transition-colors duration-200"
                 >
                   <TableCell className="py-1 px-2 text-center border-r font-medium text-base border-zinc-700 border-solid bg-white">
-                    {(permissions?.is_admin ||
-                      (permissions?.id_area === 8 &&
-                        permissions?.permissao_edicao) ||
-                      permissions?.tipo_usuario === "PARCEIRA") && (
+                    {(permissions?.isAdmin ||
+                      (permissions?.areaId === 8 &&
+                        permissions?.editPermission) ||
+                      permissions?.userType === "PARCEIRA") && (
                       <Box
                         display="flex"
                         justifyContent="center"

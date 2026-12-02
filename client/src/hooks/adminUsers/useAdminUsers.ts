@@ -1,14 +1,18 @@
 "use client";
 
-import { useCallback, useState } from "react";
 import {
   createUserAction,
   getUsers,
-  toggleUserActiveAction,
+  setUserStatusAction,
   updateUserAction,
 } from "@/actions/adminUsers";
 import { ActionResult } from "@/actions/serverApi";
-import { AdminUser, UserPayload } from "@/types/adminUsers";
+import { AdminUser } from "@/types/adminUsers";
+import {
+  CreateUserFormData,
+  UpdateUserFormData,
+} from "@/validations/validationUser";
+import { useCallback, useState } from "react";
 
 export function useAdminUsers(initialUsers: AdminUser[] = []) {
   const [users, setUsers] = useState<AdminUser[]>(initialUsers);
@@ -41,7 +45,7 @@ export function useAdminUsers(initialUsers: AdminUser[] = []) {
   }, []);
 
   async function createUser(
-    payload: UserPayload,
+    payload: CreateUserFormData,
   ): Promise<ActionResult<AdminUser>> {
     return runMutation(async () => {
       const result = await createUserAction(payload);
@@ -57,7 +61,7 @@ export function useAdminUsers(initialUsers: AdminUser[] = []) {
 
   async function updateUser(
     id: number,
-    payload: UserPayload,
+    payload: UpdateUserFormData,
   ): Promise<ActionResult<AdminUser>> {
     return runMutation(async () => {
       const result = await updateUserAction(id, payload);
@@ -70,15 +74,27 @@ export function useAdminUsers(initialUsers: AdminUser[] = []) {
     });
   }
 
-  async function setUserStatus(id: number): Promise<ActionResult<AdminUser>> {
+  async function setUserStatus(
+    id: number,
+    active: boolean,
+  ): Promise<ActionResult<AdminUser>> {
     return runMutation(async () => {
-      const result = await toggleUserActiveAction(id);
+      const result = await setUserStatusAction(id, active);
 
-      if (result.success && result.data) {
-        const updatedUser = result.data;
+      if (result.success) {
         setUsers((prev) =>
           prev.map((existing) =>
-            existing.id === updatedUser.id ? updatedUser : existing,
+            existing.id === id
+              ? {
+                  ...existing,
+                  ...result.data,
+                  active,
+                  // ao reativar, o backend reinicia o último acesso
+                  lastAccess: active
+                    ? new Date().toISOString()
+                    : existing.lastAccess,
+                }
+              : existing,
           ),
         );
       }

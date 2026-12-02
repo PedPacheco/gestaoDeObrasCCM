@@ -31,40 +31,40 @@ export class UserSafeResponseDTO {
   username: string;
 
   @Expose()
-  nome: string;
+  name: string;
 
   @Expose()
   email: string;
 
   @Expose()
-  tipo_usuario: TipoUsuario;
+  userType: TipoUsuario;
 
   @Expose()
-  is_admin: boolean;
+  isAdmin: boolean;
 
   @Expose()
-  permissao_edicao: boolean;
+  editPermission: boolean;
 
   @Expose()
-  id_regional: number;
+  regionalId: number;
 
   @Expose()
-  id_turma: number;
+  partnerId: number;
 
   @Expose()
-  id_area: number | null;
+  areaId: number | null;
 
   @Expose()
-  ativo: boolean;
+  active: boolean;
 
   @Expose()
-  ultimo_acesso: Date | null;
+  lastAccess: Date | null;
 
   @Expose()
   regional: string;
 
   @Expose()
-  parceira: string;
+  partner: string;
 
   @Expose()
   area: string | null;
@@ -79,28 +79,28 @@ export class LoginUserResponseDTO {
   username: string;
 
   @Expose()
-  id_regional: number;
+  regionalId: number;
 
   @Expose()
-  nome_usuario: string;
+  name: string;
 
   @Expose()
   email: string;
 
   @Expose()
-  tipo_usuario: string;
+  userType: string;
 
   @Expose()
-  is_admin: boolean;
+  isAdmin: boolean;
 
   @Expose()
-  permissao_edicao: boolean;
+  editPermission: boolean;
 
   @Expose()
-  id_turma: number;
+  partnerId: number;
 
   @Expose()
-  id_area: number;
+  areaId: number;
 }
 
 export class LoginUserDTO {
@@ -124,12 +124,12 @@ export class RegisterUserDTO {
   @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/, {
     message: 'A senha deve possuir letra maiúscula, minúscula e número',
   })
-  senha?: string;
+  password?: string;
 
   @IsNotEmpty()
   @IsString()
   @MaxLength(100)
-  nome: string;
+  name: string;
 
   @IsNotEmpty()
   @IsEmail()
@@ -138,57 +138,52 @@ export class RegisterUserDTO {
 
   @IsNotEmpty()
   @IsEnum(TipoUsuario)
-  tipo_usuario: TipoUsuario;
+  userType: TipoUsuario;
 
   @IsBoolean()
-  is_admin: boolean = false;
+  isAdmin: boolean = false;
 
   @IsBoolean()
-  permissao_edicao: boolean = false;
+  editPermission: boolean = false;
 
   @IsNotEmpty()
   @IsNumber()
-  id_regional: number;
+  regionalId: number;
 
   @IsNotEmpty()
   @IsNumber()
-  id_turma: number;
+  partnerId: number;
 
   @IsNumber()
   @IsOptional()
-  id_area?: number;
+  areaId?: number;
 }
 
 export class UpdateUserDTO {
   @IsNotEmpty()
-  @IsString()
-  @MaxLength(100)
-  nome: string;
-
-  @IsNotEmpty()
-  @IsEmail()
-  @MaxLength(100)
-  email: string;
-
-  @IsNotEmpty()
   @IsEnum(TipoUsuario)
-  tipo_usuario: TipoUsuario;
+  userType: TipoUsuario;
 
   @IsBoolean()
-  is_admin: boolean = false;
+  isAdmin: boolean = false;
 
   @IsBoolean()
-  permissao_edicao: boolean = false;
+  editPermission: boolean = false;
 
   @IsNotEmpty()
   @IsNumber()
-  id_regional: number;
+  regionalId: number;
 
   @IsNotEmpty()
   @IsNumber()
-  id_turma: number;
+  partnerId: number;
 
   @IsNumber()
   @IsOptional()
-  id_area?: number;
+  areaId?: number;
+}
+
+export class UpdateUserStatusDTO {
+  @IsBoolean()
+  active: boolean;
 }

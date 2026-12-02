@@ -2,18 +2,23 @@
 
 import { useState } from "react";
 
-import { useFeedback } from "@/hooks/useFeedback";
+import { AdminUsersFilters } from "@/components/adminUsers/adminUsersFilters";
+import { UserFormModal } from "@/components/adminUsers/userFormModal";
+import { UsersTable } from "@/components/adminUsers/usersTable";
+import { ButtonComponent } from "@/components/common/Button";
 import { useUser } from "@/contexts/userContext";
 import { useAdminUsers } from "@/hooks/adminUsers/useAdminUsers";
 import { useAdminUsersFilters } from "@/hooks/adminUsers/useAdminUsersFilters";
-import { UsersTable } from "@/components/adminUsers/usersTable";
-import { UserFormModal } from "@/components/adminUsers/userFormModal";
-import { AdminUsersFilters } from "@/components/adminUsers/adminUsersFilters";
-import { ButtonComponent } from "@/components/common/Button";
-import { AdminUser, UserActionType, UserPayload } from "@/types/adminUsers";
-import { FiltersInterface } from "@/types/filtersInterfaces";
-import ConfirmationModalComponent from "../common/confirmationModal";
+import { useFeedback } from "@/hooks/useFeedback";
+import { AdminUser, UserActionType } from "@/types/adminUsers";
+
+import { FiltersInterface } from "@/types/genericFilterSchema";
+import {
+  CreateUserFormData,
+  UpdateUserFormData,
+} from "@/validations/validationUser";
 import { PlusIcon } from "@heroicons/react/20/solid";
+import ConfirmationModalComponent from "../common/confirmationModal";
 
 type ModalMode = Exclude<UserActionType, "reactivate"> | "create" | null;
 
@@ -37,7 +42,7 @@ export function AdminUsersMain({ initialUsers, filters }: AdminUsersMainProps) {
     createUser,
     updateUser,
     setUserStatus,
-  } =useAdminUsers(initialUsers);
+  } = useAdminUsers(initialUsers);
 
   const filterState = useAdminUsersFilters(users);
 
@@ -56,7 +61,8 @@ export function AdminUsersMain({ initialUsers, filters }: AdminUsersMainProps) {
     setModalMode(action);
   }
 
-  async function handleCreateUser(payload: UserPayload) {
+  async function handleCreateUser(payload: CreateUserFormData) {
+    console.log(payload);
     const result = await createUser(payload);
 
     if (result.success) {
@@ -67,7 +73,7 @@ export function AdminUsersMain({ initialUsers, filters }: AdminUsersMainProps) {
     }
   }
 
-  async function handleUpdateUser(id: number, payload: UserPayload) {
+  async function handleUpdateUser(id: number, payload: UpdateUserFormData) {
     const result = await updateUser(id, payload);
 
     if (result.success) {
@@ -81,7 +87,7 @@ export function AdminUsersMain({ initialUsers, filters }: AdminUsersMainProps) {
   async function handleConfirmDeactivate() {
     if (!user) return;
 
-    const result = await setUserStatus(user.id);
+    const result = await setUserStatus(user.id, false);
     closeModal();
 
     if (result.success) {
@@ -92,7 +98,7 @@ export function AdminUsersMain({ initialUsers, filters }: AdminUsersMainProps) {
   }
 
   async function handleReactivate(target: AdminUser) {
-    const result = await setUserStatus(target.id);
+    const result = await setUserStatus(target.id, true);
 
     if (result.success) {
       showSuccess("Usuário reativado com sucesso");
@@ -152,7 +158,6 @@ export function AdminUsersMain({ initialUsers, filters }: AdminUsersMainProps) {
         onClose={closeModal}
         open={modalMode === "deactivate"}
       />
-
     </>
   );
 }

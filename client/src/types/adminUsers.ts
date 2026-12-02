@@ -5,32 +5,19 @@ export type UserActionType = "edit" | "deactivate" | "reactivate";
 export interface AdminUser {
   id: number;
   username: string;
-  nome: string;
+  name: string;
   email: string;
-  tipo_usuario: TipoUsuarioAdmin;
-  is_admin: boolean;
-  permissao_edicao: boolean;
-  id_regional: number;
-  id_turma: number;
-  id_area: number | null;
-  ativo: boolean;
-  parceira: string;
+  userType: TipoUsuarioAdmin;
+  isAdmin: boolean;
+  editPermission: boolean;
+  regionalId: number;
+  partnerId: number;
+  areaId: number | null;
+  active: boolean;
+  partner: string;
   regional: string;
   area: string;
-  ultimo_acesso: string | null;
-}
-
-export interface UserPayload {
-  username: string;
-  senha?: string;
-  nome: string;
-  email: string;
-  tipo_usuario: TipoUsuarioAdmin;
-  is_admin: boolean;
-  permissao_edicao: boolean;
-  id_regional: number;
-  id_turma: number;
-  id_area?: number;
+  lastAccess: string | null;
 }
 
 export type AdminUserStatusFilter = "Todos" | "Ativos" | "Desativados";

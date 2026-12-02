@@ -75,10 +75,9 @@ export default function OldTabPanel({
   const [executionReportIsInsert, setExecutionReportIsInsert] = useState(true);
 
   const isAreaAllowed =
-    permissions?.id_area != null &&
-    [8, 2].includes(Number(permissions.id_area));
+    permissions?.areaId != null && [8, 2].includes(Number(permissions.areaId));
 
-  const canSeeTab = isAreaAllowed || permissions?.tipo_usuario === "PARCEIRA";
+  const canSeeTab = isAreaAllowed || permissions?.userType === "PARCEIRA";
 
   const scheduleForm = useOldScheduleForm({
     data: editingSchedule,

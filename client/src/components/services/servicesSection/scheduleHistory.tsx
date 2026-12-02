@@ -108,7 +108,7 @@ export function ScheduleHistory({
           disabled={
             ["Programado", "Concluído", "Parcial", "Cancelado"].includes(
               statusSchedule,
-            ) || permissions?.tipo_usuario === "PARCEIRA"
+            ) || permissions?.userType === "PARCEIRA"
           }
         >
           CANCELAR

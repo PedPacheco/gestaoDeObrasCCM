@@ -1,7 +1,5 @@
 "use client";
 
-import { ReactNode } from "react";
-import dayjs from "dayjs";
 import {
   Paper,
   Table,
@@ -11,6 +9,8 @@ import {
   TableHead,
   TableRow,
 } from "@mui/material";
+import dayjs from "dayjs";
+import { ReactNode } from "react";
 
 import { AdminUser, UserActionType } from "@/types/adminUsers";
 import { AdminUsersRowActions } from "./adminUsersRowActions";
@@ -32,39 +32,39 @@ function formatUltimoAcesso(value: string | null): string {
 }
 
 function getStatusLabel(user: AdminUser): string {
-  return user.ativo ? "Ativo" : "Desativado";
+  return user.active ? "Ativo" : "Desativado";
 }
 
 export const ADMIN_USERS_COLUMNS: AdminUsersTableColumn[] = [
   { key: "username", label: "Usuário", render: (user) => user.username },
-  { key: "nome", label: "Nome", render: (user) => user.nome },
+  { key: "name", label: "Nome", render: (user) => user.name },
   { key: "email", label: "E-mail", render: (user) => user.email },
-  { key: "tipo_usuario", label: "Tipo", render: (user) => user.tipo_usuario },
+  { key: "userType", label: "Tipo", render: (user) => user.userType },
   {
     key: "regional",
     label: "Regional",
     render: (user) => user.regional ?? "-",
   },
   {
-    key: "parceira",
+    key: "partner",
     label: "Parceira",
-    render: (user) => user.parceira ?? "-",
+    render: (user) => user.partner ?? "-",
   },
   { key: "area", label: "Área", render: (user) => user.area ?? "-" },
   {
-    key: "is_admin",
+    key: "isAdmin",
     label: "Admin",
-    render: (user) => (user.is_admin ? "Sim" : "Não"),
+    render: (user) => (user.isAdmin ? "Sim" : "Não"),
   },
   {
-    key: "ultimo_acesso",
+    key: "lastAccess",
     label: "Último acesso",
-    render: (user) => formatUltimoAcesso(user.ultimo_acesso),
+    render: (user) => formatUltimoAcesso(user.lastAccess),
   },
   {
-    key: "permissao_edicao",
+    key: "editPermission",
     label: "Leitura/Edição",
-    render: (user) => (user.permissao_edicao ? "Edição" : "Leitura"),
+    render: (user) => (user.editPermission ? "Edição" : "Leitura"),
   },
   {
     key: "status",
@@ -72,7 +72,9 @@ export const ADMIN_USERS_COLUMNS: AdminUsersTableColumn[] = [
     render: (user) => (
       <span
         className={
-          user.ativo ? "text-green-700 font-medium" : "text-red-600 font-medium"
+          user.active
+            ? "text-green-700 font-medium"
+            : "text-red-600 font-medium"
         }
       >
         {getStatusLabel(user)}

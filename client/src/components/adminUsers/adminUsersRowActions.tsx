@@ -1,18 +1,18 @@
 "use client";
 
-import { useState, MouseEvent } from "react";
 import {
-  Menu,
-  MenuItem,
+  ArrowPathIcon,
+  EllipsisVerticalIcon,
+  NoSymbolIcon,
+} from "@heroicons/react/20/solid";
+import {
   IconButton,
   ListItemIcon,
   ListItemText,
+  Menu,
+  MenuItem,
 } from "@mui/material";
-import {
-  EllipsisVerticalIcon,
-  NoSymbolIcon,
-  ArrowPathIcon,
-} from "@heroicons/react/20/solid";
+import { MouseEvent, useState } from "react";
 
 import { AdminUser, UserActionType } from "@/types/adminUsers";
 
@@ -67,7 +67,7 @@ export function AdminUsersRowActions({
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
         transformOrigin={{ vertical: "top", horizontal: "right" }}
       >
-        {user.ativo ? (
+        {user.active ? (
           <MenuItem
             disabled={isSelf}
             onClick={() => handleSelect("deactivate")}

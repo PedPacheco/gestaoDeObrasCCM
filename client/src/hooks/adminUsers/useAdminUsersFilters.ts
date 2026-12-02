@@ -42,7 +42,7 @@ export function useAdminUsersFilters(users: AdminUser[]) {
   const filteredUsers = useMemo(() => {
     return users.filter((user) => {
       const matchesNome = appliedFilters.nome
-        ? user.nome.toLowerCase().includes(appliedFilters.nome.toLowerCase()) ||
+        ? user.name.toLowerCase().includes(appliedFilters.nome.toLowerCase()) ||
           user.username
             .toLowerCase()
             .includes(appliedFilters.nome.toLowerCase())
@@ -53,15 +53,15 @@ export function useAdminUsersFilters(users: AdminUser[]) {
         : true;
 
       const matchesParceira = appliedFilters.parceiras.length
-        ? appliedFilters.parceiras.includes(user.parceira)
+        ? appliedFilters.parceiras.includes(user.partner)
         : true;
 
       const matchesStatus = (() => {
         switch (appliedFilters.status) {
           case "Ativos":
-            return user.ativo;
+            return user.active;
           case "Desativados":
-            return !user.ativo;
+            return !user.active;
           default:
             return true;
         }

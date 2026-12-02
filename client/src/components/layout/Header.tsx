@@ -5,7 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
-import { ArrowRightOnRectangleIcon, Bars3Icon } from "@heroicons/react/20/solid";
+import {
+  ArrowRightOnRectangleIcon,
+  Bars3Icon,
+} from "@heroicons/react/20/solid";
 
 import { useUser } from "@/contexts/userContext";
 import { Sidebar } from "./Sidebar";
@@ -39,7 +42,7 @@ export function Header() {
         <div className="flex items-center gap-4 p-2 lg:pr-6">
           {user && (
             <span className="hidden text-sm font-medium text-zinc-200 md:block">
-              {user.nome_usuario || user.username}
+              {user.name || user.username}
             </span>
           )}
           <button

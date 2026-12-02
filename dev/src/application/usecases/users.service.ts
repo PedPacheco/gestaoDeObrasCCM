@@ -5,7 +5,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { hash } from 'bcrypt';
-import type { RegisterUserInput } from 'src/application/types';
+import type {
+  RegisterUserInput,
+  UpdateUserPermissionsInput,
+} from 'src/application/types';
 import {
   IUserRepository,
   USER_REPOSITORY,
@@ -29,11 +32,11 @@ export class UsersService {
   }
 
   async listUsers(): Promise<UserListItemRecord[]> {
-    return this.userRepository.findAll();
+    return await this.userRepository.findAll();
   }
 
   async createUser(input: RegisterUserInput): Promise<UserRecord> {
-    if (!input.senha) {
+    if (!input.password) {
       throw new BadRequestException('A senha do usuário tem que ser enviada.');
     }
 
@@ -41,13 +44,40 @@ export class UsersService {
       throw new BadRequestException('Nome de usuário já está em uso.');
     }
 
-    const senhaHash = await hash(input.senha, BCRYPT_SALT_ROUNDS);
-    return this.userRepository.create(
-      User.create({ ...input, senha: senhaHash }),
+    const hashedPassword = await hash(input.password, BCRYPT_SALT_ROUNDS);
+
+    return await this.userRepository.create(
+      User.create({ ...input, password: hashedPassword }),
     );
   }
 
-  async deactivateUser(id: number, requesterId: number): Promise<UserRecord> {
+  async updateUserPermissions(
+    id: number,
+    input: UpdateUserPermissionsInput,
+  ): Promise<UserRecord> {
+    const current = await this.userRepository.findById(id);
+    if (!current) {
+      throw new NotFoundException('Usuário não encontrado.');
+    }
+
+    // Lança ValidationError se a regra de área falhar → 400 no filter
+    const updated = current.updatePermissions({
+      userType: input.userType,
+      isAdmin: input.isAdmin,
+      editPermission: input.editPermission,
+      regionalId: input.regionalId,
+      partnerId: input.partnerId,
+      areaId: input.areaId,
+    });
+
+    return await this.userRepository.updatePermissions(updated);
+  }
+
+  async updateStatus(
+    id: number,
+    active: boolean,
+    requesterId: number,
+  ): Promise<void> {
     if (id === requesterId) {
       throw new BadRequestException(
         'Você não pode desativar sua própria conta',
@@ -59,12 +89,12 @@ export class UsersService {
       throw new NotFoundException('Usuário não encontrado');
     }
 
-    return this.userRepository.softDelete(id);
+    await this.userRepository.updateStatus(id, active);
   }
 
-  async deactivateInactiveUsers(): Promise<number> {
-    return await this.userRepository.deactivateInactiveUsers(
-      User.inactivityCutoffDate(),
-    );
-  }
+  // async deactivateInactiveUsers(): Promise<number> {
+  //   return await this.userRepository.deactivateInactiveUsers(
+  //     User.inactivityCutoffDate(),
+  //   );
+  // }
 }

@@ -1,14 +1,18 @@
 "use server";
 
+import { AdminUser } from "@/types/adminUsers";
+import {
+  CreateUserFormData,
+  UpdateUserFormData,
+} from "@/validations/validationUser";
 import { ActionResult, serverApiRequest } from "./serverApi";
-import { AdminUser, UserPayload } from "@/types/adminUsers";
 
 export async function getUsers(): Promise<ActionResult<AdminUser[]>> {
   return serverApiRequest("/user");
 }
 
 export async function createUserAction(
-  payload: UserPayload,
+  payload: CreateUserFormData,
 ): Promise<ActionResult<AdminUser>> {
   return serverApiRequest("/user", {
     method: "POST",
@@ -18,7 +22,7 @@ export async function createUserAction(
 
 export async function updateUserAction(
   id: number,
-  payload: UserPayload,
+  payload: UpdateUserFormData,
 ): Promise<ActionResult<AdminUser>> {
   return serverApiRequest(`/user/${id}`, {
     method: "PATCH",
@@ -26,10 +30,13 @@ export async function updateUserAction(
   });
 }
 
-export async function toggleUserActiveAction(
+export async function setUserStatusAction(
   id: number,
+  active: boolean,
 ): Promise<ActionResult<AdminUser>> {
-  return serverApiRequest(`/user/${id}/ativar`, {
+  return serverApiRequest(`/user/${id}/status`, {
     method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ active }),
   });
 }

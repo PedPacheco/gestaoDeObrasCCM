@@ -35,7 +35,7 @@ export class AuthController {
   ): Promise<LoginResponse> {
     const data = await this.authService.login({ username: user, password });
 
-    res.cookie('token', data.access_token, {
+    res.cookie('token', data.accessToken, {
       httpOnly: false,
       secure: false,
       sameSite: 'strict',

@@ -1,13 +1,14 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { TipoUsuario, User } from 'src/domain/entities/user.entity';
+import { ValidationError } from 'src/domain/errors/domain.error';
+import type { UserRecord } from 'src/domain/types';
+import { PrismaService } from 'src/infra/prisma/prisma.service';
+import { UserRepository } from 'src/infra/repositories/userRepository';
 import {
   userListSelect,
   userSelect,
   userWithPasswordSelect,
-} from 'src/infra/mappers/user.mapper';
-import { PrismaService } from 'src/infra/prisma/prisma.service';
-
-import { UserRepository } from 'src/infra/repositories/userRepository';
+} from 'src/infra/types/repositories/users.types';
 
 describe('UserRepository', () => {
   let userRepository: UserRepository;
@@ -23,7 +24,12 @@ describe('UserRepository', () => {
     },
   };
 
-  /** Linha completa como o Prisma a devolveria com `userSelect`. */
+  const NOW = new Date('2026-11-30T12:00:00.000Z');
+  const LAST_ACCESS = new Date('2026-11-01T08:00:00.000Z');
+
+  // ─── Fixtures ───────────────────────────────────────────────────────
+
+  /** Linha como o Prisma a devolve com `userSelect` (colunas da BD, sem senha). */
   const baseRow = {
     id: 1,
     username: 'teste123',
@@ -36,9 +42,54 @@ describe('UserRepository', () => {
     id_regional: 1,
     id_turma: 1,
     id_area: 8,
+    ultimo_acesso: LAST_ACCESS,
   };
 
+  /** Linha com `userWithPasswordSelect`. */
+  const rowWithPassword = { ...baseRow, senha: 'hash' };
+
+  /** Registo devolvido pelo `toUserRecord` (sem senha). */
+  const baseRecord: UserRecord = {
+    id: 1,
+    username: 'teste123',
+    name: 'teste',
+    email: 'teste@gmail.com',
+    userType: TipoUsuario.INTERNO,
+    isAdmin: true,
+    editPermission: true,
+    active: true,
+    regionalId: 1,
+    partnerId: 1,
+    areaId: 8,
+    lastAccess: LAST_ACCESS,
+  };
+
+  /** Entidade já persistida (com id), como o findById a devolveria. */
+  const makePersistedUser = (
+    overrides: Partial<Parameters<typeof User.restore>[0]> = {},
+  ) =>
+    User.restore({
+      id: 1,
+      username: 'teste123',
+      password: 'hash',
+      name: 'teste',
+      email: 'teste@gmail.com',
+      userType: TipoUsuario.INTERNO,
+      isAdmin: true,
+      editPermission: true,
+      regionalId: 1,
+      partnerId: 1,
+      areaId: 8,
+      active: true,
+      lastAccess: LAST_ACCESS,
+      ...overrides,
+    });
+
+  // ─── Setup ──────────────────────────────────────────────────────────
   beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UserRepository,
@@ -51,19 +102,20 @@ describe('UserRepository', () => {
 
   afterEach(() => {
     vi.clearAllMocks();
+    vi.useRealTimers();
   });
 
+  // ─── findByUsernameWithPassword ─────────────────────────────────────
   describe('findByUsernameWithPassword', () => {
     it('devolve o utilizador com a senha quando existe', async () => {
-      prismaMock.novo_tabela_usuarios.findFirst.mockResolvedValue({
-        ...baseRow,
-        senha: 'hash',
-      });
+      prismaMock.novo_tabela_usuarios.findFirst.mockResolvedValue(
+        rowWithPassword,
+      );
 
       const result =
         await userRepository.findByUsernameWithPassword('teste123');
 
-      expect(result).toStrictEqual({ ...baseRow, senha: 'hash' });
+      expect(result).toStrictEqual({ ...baseRecord, password: 'hash' });
       expect(prismaMock.novo_tabela_usuarios.findFirst).toHaveBeenCalledWith({
         where: { username: 'teste123' },
         select: userWithPasswordSelect,
@@ -73,29 +125,76 @@ describe('UserRepository', () => {
     it('devolve null quando não existe', async () => {
       prismaMock.novo_tabela_usuarios.findFirst.mockResolvedValue(null);
 
-      const result =
-        await userRepository.findByUsernameWithPassword('naoexiste');
-
-      expect(result).toBeNull();
+      expect(
+        await userRepository.findByUsernameWithPassword('naoexiste'),
+      ).toBeNull();
     });
   });
 
+  // ─── findById (entidade de domínio) ─────────────────────────────────
   describe('findById', () => {
-    it('devolve o utilizador sem a senha', async () => {
-      // simula uma linha com senha para garantir que o mapper a descarta
+    it('reconstrói a entidade User a partir da linha da BD', async () => {
+      prismaMock.novo_tabela_usuarios.findUnique.mockResolvedValue(
+        rowWithPassword,
+      );
+
+      const result = await userRepository.findById(1);
+
+      expect(result).toBeInstanceOf(User);
+      expect(result).toMatchObject({
+        id: 1,
+        username: 'teste123',
+        password: 'hash',
+        name: 'teste',
+        email: 'teste@gmail.com',
+        userType: TipoUsuario.INTERNO,
+        isAdmin: true,
+        editPermission: true,
+        regionalId: 1,
+        partnerId: 1,
+        areaId: 8,
+        active: true,
+      });
+      expect(prismaMock.novo_tabela_usuarios.findUnique).toHaveBeenCalledWith({
+        where: { id: 1 },
+        select: userWithPasswordSelect,
+      });
+    });
+
+    it('usa User.restore e nunca User.create (não valida na leitura)', async () => {
+      const restoreSpy = vi.spyOn(User, 'restore');
+      const createSpy = vi.spyOn(User, 'create');
+      prismaMock.novo_tabela_usuarios.findUnique.mockResolvedValue(
+        rowWithPassword,
+      );
+
+      await userRepository.findById(1);
+
+      expect(restoreSpy).toHaveBeenCalledTimes(1);
+      expect(createSpy).not.toHaveBeenCalled();
+
+      restoreSpy.mockRestore();
+      createSpy.mockRestore();
+    });
+
+    it('aceita dados antigos inválidos (INTERNO sem área) sem lançar erro', async () => {
       prismaMock.novo_tabela_usuarios.findUnique.mockResolvedValue({
-        ...baseRow,
-        senha: 'hash',
+        ...rowWithPassword,
+        id_area: null,
+      });
+
+      await expect(userRepository.findById(1)).resolves.toBeInstanceOf(User);
+    });
+
+    it('aceita utilizadores inativos', async () => {
+      prismaMock.novo_tabela_usuarios.findUnique.mockResolvedValue({
+        ...rowWithPassword,
+        ativo: false,
       });
 
       const result = await userRepository.findById(1);
 
-      expect(result).toStrictEqual(baseRow);
-      expect(result).not.toHaveProperty('senha');
-      expect(prismaMock.novo_tabela_usuarios.findUnique).toHaveBeenCalledWith({
-        where: { id: 1 },
-        select: userSelect,
-      });
+      expect(result?.active).toBe(false);
     });
 
     it('devolve null quando não existe', async () => {
@@ -105,8 +204,9 @@ describe('UserRepository', () => {
     });
   });
 
+  // ─── findAll ────────────────────────────────────────────────────────
   describe('findAll', () => {
-    it('achata as relações em regional, parceira e area', async () => {
+    it('achata as relações em regional, parceira e área', async () => {
       prismaMock.novo_tabela_usuarios.findMany.mockResolvedValue([
         {
           ...baseRow,
@@ -119,7 +219,7 @@ describe('UserRepository', () => {
       const result = await userRepository.findAll();
 
       expect(result).toStrictEqual([
-        { ...baseRow, regional: 'Norte', turma: 'Turma A', area: 'Obras' },
+        { ...baseRecord, regional: 'Norte', partner: 'Turma A', area: 'Obras' },
       ]);
       expect(prismaMock.novo_tabela_usuarios.findMany).toHaveBeenCalledWith({
         select: userListSelect,
@@ -135,31 +235,56 @@ describe('UserRepository', () => {
 
       expect(result).toMatchObject({
         regional: null,
-        turma: null,
+        partner: null,
         area: null,
+      });
+    });
+
+    it('devolve lista vazia quando não há utilizadores', async () => {
+      prismaMock.novo_tabela_usuarios.findMany.mockResolvedValue([]);
+
+      expect(await userRepository.findAll()).toStrictEqual([]);
+    });
+  });
+
+  // ─── existsByUsername ───────────────────────────────────────────────
+  describe('existsByUsername', () => {
+    it.each([
+      [1, true],
+      [0, false],
+    ])('com count = %i devolve %s', async (count, expected) => {
+      prismaMock.novo_tabela_usuarios.count.mockResolvedValue(count);
+
+      expect(await userRepository.existsByUsername('teste123')).toBe(expected);
+      expect(prismaMock.novo_tabela_usuarios.count).toHaveBeenCalledWith({
+        where: { username: 'teste123' },
       });
     });
   });
 
+  // ─── create ─────────────────────────────────────────────────────────
   describe('create', () => {
-    it('persiste a entidade e devolve o registo sem a senha', async () => {
-      const user = User.create({
+    const newUser = () =>
+      User.create({
         username: 'teste123',
-        senha: 'hash',
-        nome: 'teste',
+        password: 'hash',
+        name: 'teste',
         email: 'teste@gmail.com',
-        tipo_usuario: TipoUsuario.INTERNO,
-        id_regional: 1,
-        id_turma: 1,
-        id_area: 8,
-        is_admin: true,
-        permissao_edicao: true,
+        userType: TipoUsuario.INTERNO,
+        regionalId: 1,
+        partnerId: 1,
+        areaId: 8,
+        isAdmin: true,
+        editPermission: true,
       });
+
+    it('persiste a entidade e devolve o registo sem a senha', async () => {
       prismaMock.novo_tabela_usuarios.create.mockResolvedValue(baseRow);
 
-      const result = await userRepository.create(user);
+      const result = await userRepository.create(newUser());
 
-      expect(result).toStrictEqual(baseRow);
+      expect(result).toStrictEqual(baseRecord);
+      expect(result).not.toHaveProperty('password');
       expect(prismaMock.novo_tabela_usuarios.create).toHaveBeenCalledWith({
         data: {
           username: 'teste123',
@@ -176,39 +301,164 @@ describe('UserRepository', () => {
         select: userSelect,
       });
     });
-  });
 
-  describe('updatePassword', () => {
-    it('atualiza o hash e não o devolve', async () => {
-      prismaMock.novo_tabela_usuarios.update.mockResolvedValue(baseRow);
+    it('propaga os erros da base de dados', async () => {
+      const error = new Error('unique constraint');
+      prismaMock.novo_tabela_usuarios.create.mockRejectedValue(error);
 
-      const result = await userRepository.updatePassword(1, 'novoHash');
-
-      expect(result).toStrictEqual(baseRow);
-      expect(result).not.toHaveProperty('senha');
-      expect(prismaMock.novo_tabela_usuarios.update).toHaveBeenCalledWith({
-        where: { id: 1 },
-        data: { senha: 'novoHash' },
-        select: userSelect,
-      });
+      await expect(userRepository.create(newUser())).rejects.toBe(error);
     });
   });
 
-  describe('softDelete', () => {
-    it('marca ativo = false e devolve o registo', async () => {
+  // ─── updatePermissions ──────────────────────────────────────────────
+  describe('updatePermissions', () => {
+    it('grava só os campos de permissão e devolve o registo', async () => {
+      const updated = makePersistedUser().updatePermissions({
+        userType: TipoUsuario.INTERNO,
+        isAdmin: false,
+        editPermission: false,
+        regionalId: 2,
+        partnerId: 3,
+        areaId: 9,
+      });
+      const updatedRow = {
+        ...baseRow,
+        is_admin: false,
+        permissao_edicao: false,
+        id_regional: 2,
+        id_turma: 3,
+        id_area: 9,
+      };
+      prismaMock.novo_tabela_usuarios.update.mockResolvedValue(updatedRow);
+
+      const result = await userRepository.updatePermissions(updated);
+
+      expect(prismaMock.novo_tabela_usuarios.update).toHaveBeenCalledWith({
+        where: { id: 1 },
+        data: {
+          tipo_usuario: TipoUsuario.INTERNO,
+          is_admin: false,
+          permissao_edicao: false,
+          id_regional: 2,
+          id_turma: 3,
+          id_area: 9,
+        },
+        select: userSelect,
+      });
+      expect(result).toStrictEqual({
+        ...baseRecord,
+        isAdmin: false,
+        editPermission: false,
+        regionalId: 2,
+        partnerId: 3,
+        areaId: 9,
+      });
+    });
+
+    it('nunca altera senha, e-mail, estado nem último acesso', async () => {
+      prismaMock.novo_tabela_usuarios.update.mockResolvedValue(baseRow);
+
+      await userRepository.updatePermissions(makePersistedUser());
+
+      const { data } = prismaMock.novo_tabela_usuarios.update.mock.calls[0][0];
+      expect(data).not.toHaveProperty('senha');
+      expect(data).not.toHaveProperty('email');
+      expect(data).not.toHaveProperty('username');
+      expect(data).not.toHaveProperty('ativo');
+      expect(data).not.toHaveProperty('ultimo_acesso');
+    });
+
+    it('grava id_area = null ao passar para PARCEIRA', async () => {
+      const updated = makePersistedUser().updatePermissions({
+        userType: TipoUsuario.PARCEIRA,
+        isAdmin: false,
+        editPermission: true,
+        regionalId: 1,
+        partnerId: 1,
+        areaId: 8, // ignorado pela entidade
+      });
+      prismaMock.novo_tabela_usuarios.update.mockResolvedValue({
+        ...baseRow,
+        tipo_usuario: TipoUsuario.PARCEIRA,
+        id_area: null,
+      });
+
+      await userRepository.updatePermissions(updated);
+
+      expect(prismaMock.novo_tabela_usuarios.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            tipo_usuario: TipoUsuario.PARCEIRA,
+            id_area: null,
+          }),
+        }),
+      );
+    });
+
+    it('lança ValidationError e não chama a BD quando o utilizador não tem id', async () => {
+      const withoutId = User.create({
+        username: 'novo',
+        password: 'hash',
+        name: 'novo',
+        email: 'novo@gmail.com',
+        userType: TipoUsuario.INTERNO,
+        regionalId: 1,
+        partnerId: 1,
+        areaId: 8,
+        isAdmin: false,
+        editPermission: false,
+      });
+
+      await expect(
+        userRepository.updatePermissions(withoutId),
+      ).rejects.toBeInstanceOf(ValidationError);
+      expect(prismaMock.novo_tabela_usuarios.update).not.toHaveBeenCalled();
+    });
+
+    it('propaga os erros da base de dados', async () => {
+      const error = new Error('connection lost');
+      prismaMock.novo_tabela_usuarios.update.mockRejectedValue(error);
+
+      await expect(
+        userRepository.updatePermissions(makePersistedUser()),
+      ).rejects.toBe(error);
+    });
+  });
+
+  // ─── updateStatus ───────────────────────────────────────────────────
+  describe('updateStatus', () => {
+    it('ao reativar, define ativo = true e reinicia o ultimo_acesso', async () => {
+      prismaMock.novo_tabela_usuarios.update.mockResolvedValue(baseRow);
+
+      await expect(
+        userRepository.updateStatus(1, true),
+      ).resolves.toBeUndefined();
+
+      expect(prismaMock.novo_tabela_usuarios.update).toHaveBeenCalledWith({
+        where: { id: 1 },
+        data: { ativo: true, ultimo_acesso: NOW },
+      });
+    });
+
+    it('ao desativar, define ativo = false sem alterar o ultimo_acesso', async () => {
       prismaMock.novo_tabela_usuarios.update.mockResolvedValue({
         ...baseRow,
         ativo: false,
       });
 
-      const result = await userRepository.softDelete(1);
+      await userRepository.updateStatus(1, false);
 
-      expect(result.ativo).toBe(false);
       expect(prismaMock.novo_tabela_usuarios.update).toHaveBeenCalledWith({
         where: { id: 1 },
         data: { ativo: false },
-        select: userSelect,
       });
+    });
+
+    it('propaga os erros da base de dados (ex.: utilizador inexistente)', async () => {
+      const error = new Error('Record not found');
+      prismaMock.novo_tabela_usuarios.update.mockRejectedValue(error);
+
+      await expect(userRepository.updateStatus(99, true)).rejects.toBe(error);
     });
   });
 });

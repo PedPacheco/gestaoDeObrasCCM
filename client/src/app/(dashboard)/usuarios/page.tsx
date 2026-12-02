@@ -13,8 +13,11 @@ export default async function AdministrarLoginPage() {
     fetchFilters({
       regional: true,
       parceira: true,
+      area: true,
     }),
-    fetchData(`${process.env.NEXT_PUBLIC_API_URL}/user`, undefined, token),
+    fetchData(`${process.env.NEXT_PUBLIC_API_URL}/user`, undefined, token, {
+      cache: "no-store",
+    }),
   ]);
 
   return (

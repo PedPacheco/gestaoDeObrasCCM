@@ -1,20 +1,24 @@
 import { Injectable } from '@nestjs/common';
 import { IUserRepository } from 'src/domain/contracts/IUserRepository';
 import { User } from 'src/domain/entities/user.entity';
+import { ValidationError } from 'src/domain/errors/domain.error';
 import type {
   UserListItemRecord,
   UserRecord,
   UserWithPasswordRecord,
 } from 'src/domain/types';
 import {
+  toUserDomain,
   toUserListItemRecord,
   toUserRecord,
   toUserWithPasswordRecord,
+} from '../mappers/user.mapper';
+import { PrismaService } from '../prisma/prisma.service';
+import {
   userListSelect,
   userSelect,
   userWithPasswordSelect,
-} from '../mappers/user.mapper';
-import { PrismaService } from '../prisma/prisma.service';
+} from '../types/repositories/users.types';
 
 @Injectable()
 export class UserRepository implements IUserRepository {
@@ -30,12 +34,12 @@ export class UserRepository implements IUserRepository {
     return row ? toUserWithPasswordRecord(row) : null;
   }
 
-  async findById(id: number): Promise<UserRecord | null> {
+  async findById(id: number): Promise<User | null> {
     const row = await this.prisma.novo_tabela_usuarios.findUnique({
       where: { id },
-      select: userSelect,
+      select: userWithPasswordSelect,
     });
-    return row ? toUserRecord(row) : null;
+    return row ? toUserDomain(row) : null;
   }
 
   async findAll(): Promise<UserListItemRecord[]> {
@@ -56,48 +60,46 @@ export class UserRepository implements IUserRepository {
     const row = await this.prisma.novo_tabela_usuarios.create({
       data: {
         username: user.username,
-        senha: user.senha,
-        nome: user.nome,
+        senha: user.password,
+        nome: user.name,
         email: user.email,
-        tipo_usuario: user.tipo_usuario,
-        is_admin: user.is_admin,
-        permissao_edicao: user.permissao_edicao,
-        id_regional: user.id_regional,
-        id_turma: user.id_turma,
-        id_area: user.id_area,
+        tipo_usuario: user.userType,
+        is_admin: user.isAdmin,
+        permissao_edicao: user.editPermission,
+        id_regional: user.regionalId,
+        id_turma: user.partnerId,
+        id_area: user.areaId,
       },
       select: userSelect,
     });
     return toUserRecord(row);
   }
 
-  async updatePassword(id: number, passwordHash: string): Promise<UserRecord> {
-    const row = await this.prisma.novo_tabela_usuarios.update({
-      where: { id },
-      data: { senha: passwordHash },
-      select: userSelect,
-    });
-    return toUserRecord(row);
-  }
+  /** Grava só os campos de permissão; senha, e-mail, estado e último acesso não são alterados. */
+  async updatePermissions(user: User): Promise<UserRecord> {
+    if (user.id === undefined) {
+      throw new ValidationError('Não é possível atualizar um usuário sem id.');
+    }
 
-  async softDelete(id: number): Promise<UserRecord> {
     const row = await this.prisma.novo_tabela_usuarios.update({
-      where: { id },
-      data: { ativo: false },
-      select: userSelect,
-    });
-    return toUserRecord(row);
-  }
-
-  async deactivateInactiveUsers(cutoffDate: Date): Promise<number> {
-    const result = await this.prisma.novo_tabela_usuarios.updateMany({
-      where: {
-        ativo: true,
-        ultimo_acesso: { lt: cutoffDate },
+      where: { id: user.id },
+      data: {
+        tipo_usuario: user.userType,
+        is_admin: user.isAdmin,
+        permissao_edicao: user.editPermission,
+        id_regional: user.regionalId,
+        id_turma: user.partnerId,
+        id_area: user.areaId,
       },
-      data: { ativo: false },
+      select: userSelect, // seguro: sem senha, com ultimo_acesso
     });
+    return toUserRecord(row);
+  }
 
-    return result.count;
+  async updateStatus(id: number, active: boolean): Promise<void> {
+    await this.prisma.novo_tabela_usuarios.update({
+      where: { id },
+      data: { ativo: active, ...(active && { ultimo_acesso: new Date() }) },
+    });
   }
 }

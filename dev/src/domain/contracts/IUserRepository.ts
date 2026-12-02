@@ -9,12 +9,12 @@ export interface IUserRepository {
   findByUsernameWithPassword(
     username: string,
   ): Promise<UserWithPasswordRecord | null>;
-  findById(id: number): Promise<UserRecord | null>;
+  findById(id: number): Promise<User | null>;
   findAll(): Promise<UserListItemRecord[]>;
   existsByUsername(username: string): Promise<boolean>;
   create(user: User): Promise<UserRecord>;
-  updatePassword(id: number, passwordHash: string): Promise<UserRecord>;
-  softDelete(id: number): Promise<UserRecord>;
+  updatePermissions(user: User): Promise<UserRecord>;
+  updateStatus(id: number, active: boolean): Promise<void>;
 }
 
 export const USER_REPOSITORY = Symbol('UserRepository');

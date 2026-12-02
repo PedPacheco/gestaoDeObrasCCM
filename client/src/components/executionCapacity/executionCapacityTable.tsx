@@ -46,9 +46,9 @@ export function ExecutionCapacityTable({
   };
 
   const havePermission =
-    permissions?.tipo_usuario === "PARCEIRA" ||
-    permissions?.is_admin ||
-    (permissions?.id_area === 8 && permissions.permissao_edicao);
+    permissions?.userType === "PARCEIRA" ||
+    permissions?.isAdmin ||
+    (permissions?.areaId === 8 && permissions.editPermission);
 
   return (
     <TableContainer
@@ -80,7 +80,7 @@ export function ExecutionCapacityTable({
               {Object.keys(columns).map((column, colIndex) => {
                 const isEditable = EDITABLE_COLUMNS.includes(column);
                 const canEdit =
-                  user?.id_regional === item.id_regional && havePermission;
+                  user?.regionalId === item.id_regional && havePermission;
 
                 return (
                   <TableCell

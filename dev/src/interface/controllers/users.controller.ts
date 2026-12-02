@@ -4,6 +4,7 @@ import {
   Get,
   HttpStatus,
   Param,
+  ParseIntPipe,
   Patch,
   Post,
   Req,
@@ -15,7 +16,12 @@ import {
   AreaEditGuard,
   AreaViewGuard,
 } from 'src/core/guards/newPermission.guard';
-import { RegisterUserDTO, UserSafeResponseDTO } from '../dtos/userDTO';
+import {
+  RegisterUserDTO,
+  UpdateUserDTO,
+  UpdateUserStatusDTO,
+  UserSafeResponseDTO,
+} from '../dtos/userDTO';
 
 import {
   UserAdminCreateResponse,
@@ -57,51 +63,36 @@ export class UsersController {
     };
   }
 
-  // @Put('/change-password')
-  // @UseGuards(AreaEditGuard({ adminOnly: true }))
-  // async changePassword(
-  //   @Body() { token, newPassword }: ChangePasswordDTO,
-  // ): Promise<userChangePasswordController> {
-  //   const user = await this.usersService.updatePassword(token, newPassword);
-
-  //   return {
-  //     statusCode: HttpStatus.OK,
-  //     message: 'Senha alterada com sucesso',
-  //     data: plainToInstance(changePasswordResponseDTO, user),
-  //   };
-  // }
-
-  @Patch('/:id/ativar')
+  @Patch('/:id/status')
   @UseGuards(AreaEditGuard({ adminOnly: true }))
-  async deactivate(
-    @Param('id') id: string,
+  async updateStatus(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() { active }: UpdateUserStatusDTO,
     @Req() req: any,
   ): Promise<UserDeactivateResponse> {
-    const user = await this.usersService.deactivateUser(+id, req.user.sub);
+    console.log(active);
+    await this.usersService.updateStatus(id, active, req.user.sub);
 
     return {
       statusCode: HttpStatus.OK,
       message: 'Usuário reativado com sucesso',
+    };
+  }
+
+  @Patch('/:id')
+  @UseGuards(AreaEditGuard({ adminOnly: true }))
+  async updateUser(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() data: UpdateUserDTO,
+  ) {
+    const user = await this.usersService.updateUserPermissions(id, data);
+
+    return {
+      statusCode: HttpStatus.OK,
+      message: 'Permissão do usuário atualizada com sucesso',
       data: plainToInstance(UserSafeResponseDTO, user, {
         excludeExtraneousValues: true,
       }),
     };
   }
-
-  // @Patch('/:id')
-  // @UseGuards(AreaEditGuard({ adminOnly: true }))
-  // async updateUser(
-  //   @Param('id', ParseIntPipe) id: number,
-  //   @Body() data: UpdateUserDTO,
-  // ): Promise<userStatusChangeInterfaceController> {
-  //   const user = await this.usersService.updateUserPermissions(id, data);
-
-  //   return {
-  //     statusCode: HttpStatus.OK,
-  //     message: 'Permissão do usuário atualizada com sucesso',
-  //     data: plainToInstance(UserSafeResponseDTO, user, {
-  //       excludeExtraneousValues: true,
-  //     }),
-  //   };
-  // }
 }

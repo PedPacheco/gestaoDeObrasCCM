@@ -1,30 +1,30 @@
 "use client";
 
+import { jwtDecode } from "jwt-decode";
 import { createContext, useContext, useEffect, useState } from "react";
 import { Cookies } from "react-cookie";
-import { jwtDecode } from "jwt-decode";
 
 interface UserData {
   id: number;
   username: string;
-  nome_usuario: string;
+  name: string;
   email: string;
-  tipo_usuario: string;
-  is_admin: boolean;
-  permissao_edicao: boolean;
-  id_regional: number | null;
-  id_turma: number | null;
-  id_area: number | null;
+  userType: string;
+  isAdmin: boolean;
+  editPermission: boolean;
+  regionalId: number | null;
+  partnerId: number | null;
+  areaId: number | null;
 }
 
 interface JwtPayload {
   sub: number;
   username: string;
-  tipo_usuario: string;
-  is_admin: boolean;
-  permissao_edicao: boolean;
-  id_turma: number | null;
-  id_area: number | null;
+  userType: string;
+  isAdmin: boolean;
+  editPermission: boolean;
+  partnerId: number | null;
+  areaId: number | null;
   exp: number;
 }
 

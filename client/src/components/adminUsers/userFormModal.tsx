@@ -1,28 +1,45 @@
 "use client";
 
-import { useEffect } from "react";
-import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Checkbox, FormControlLabel, MenuItem, TextField } from "@mui/material";
+import { useEffect, useRef } from "react";
+import { Controller, Resolver, useForm } from "react-hook-form";
 
-import ModalComponent from "@/components/common/Modal";
 import { ButtonComponent } from "@/components/common/Button";
+import ModalComponent from "@/components/common/Modal";
+import { AdminUser } from "@/types/adminUsers";
+
+import { EXCLUDE_PARCEIRAS } from "@/constants/excludePartners";
+import { FiltersInterface } from "@/types/genericFilterSchema";
 import {
   CreateUserFormData,
   createUserSchema,
+  UpdateUserFormData,
+  updateUserSchema,
 } from "@/validations/validationUser";
-import { AdminUser, UserPayload } from "@/types/adminUsers";
-import { FiltersInterface } from "@/types/filtersInterfaces";
 
 interface UserFormModalProps {
   open: boolean;
   isMutating: boolean;
   onClose: () => void;
-  onCreate: (payload: UserPayload) => void;
-  onUpdate: (id: number, payload: UserPayload) => void;
+  onCreate: (payload: CreateUserFormData) => void;
+  onUpdate: (id: number, payload: UpdateUserFormData) => void;
   filters: FiltersInterface;
   user?: AdminUser | null;
 }
+
+const EMPTY_FORM: Partial<CreateUserFormData> = {
+  username: "",
+  name: "",
+  email: "",
+  password: "",
+  userType: "INTERNO",
+  regionalId: undefined,
+  partnerId: undefined,
+  areaId: undefined,
+  isAdmin: false,
+  editPermission: false,
+};
 
 function FormSection({
   title,
@@ -50,72 +67,86 @@ export function UserFormModal({
 }: UserFormModalProps) {
   const isEditing = !!user;
 
+  const isEditingRef = useRef(isEditing);
+  isEditingRef.current = isEditing;
+
+  const resolver: Resolver<CreateUserFormData> = (values, context, options) => {
+    const schema = isEditingRef.current ? updateUserSchema : createUserSchema;
+    return (zodResolver(schema) as Resolver<CreateUserFormData>)(
+      values,
+      context,
+      options,
+    );
+  };
+
   const {
     register,
     handleSubmit,
     control,
     watch,
     reset,
+    setValue,
     formState: { errors },
   } = useForm<CreateUserFormData>({
-    resolver: zodResolver(createUserSchema),
-    defaultValues: {
-      is_admin: false,
-      permissao_edicao: false,
-      tipo_usuario: "INTERNO",
-    },
+    resolver,
+    defaultValues: EMPTY_FORM,
   });
 
-  const tipoUsuario = watch("tipo_usuario");
+  const userType = watch("userType");
+  const isPartner = userType === "PARCEIRA";
 
   useEffect(() => {
     if (!open) return;
 
-    if (user) {
-      reset({
-        username: user.username,
-        nome: user.nome,
-        email: user.email,
-        tipo_usuario: user.tipo_usuario,
-        id_regional: user.id_regional ?? undefined,
-        id_turma: user.id_turma ?? undefined,
-        id_area: user.id_area ?? undefined,
-        is_admin: user.is_admin,
-        permissao_edicao: user.permissao_edicao,
-        senha: "",
-      });
-    } else {
-      reset({
-        username: "",
-        nome: "",
-        email: "",
-        senha: "",
-        tipo_usuario: "INTERNO",
-        id_regional: undefined,
-        id_turma: undefined,
-        id_area: undefined,
-        is_admin: false,
-        permissao_edicao: false,
-      });
-    }
+    reset(
+      user
+        ? {
+            username: user.username,
+            name: user.name,
+            email: user.email,
+            password: "",
+            userType: user.userType,
+            regionalId: user.regionalId ?? undefined,
+            partnerId: user.partnerId ?? undefined,
+            areaId: user.areaId ?? undefined,
+            isAdmin: user.isAdmin,
+            editPermission: user.editPermission,
+          }
+        : EMPTY_FORM,
+    );
   }, [open, user, reset]);
+  useEffect(() => {
+    if (isPartner) setValue("areaId", undefined, { shouldValidate: false });
+  }, [isPartner, setValue]);
 
   function handleClose() {
-    reset();
+    reset(EMPTY_FORM);
     onClose();
   }
 
   function handleFormSubmit(data: CreateUserFormData) {
+    // Os mesmos campos nos dois modos
+    const permissions: UpdateUserFormData = {
+      userType: data.userType,
+      isAdmin: data.isAdmin,
+      editPermission: data.editPermission,
+      regionalId: data.regionalId,
+      partnerId: data.partnerId,
+      areaId: data.userType === "INTERNO" ? data.areaId : undefined,
+    };
+
     if (isEditing && user) {
-      const { senha, ...rest } = data;
-      const payload: UserPayload = {
-        ...rest,
-        ...(senha ? { senha } : {}),
-      };
-      onUpdate(user.id, payload);
-    } else {
-      onCreate(data as UserPayload);
+      onUpdate(user.id, permissions);
+      return;
     }
+
+    onCreate({
+      username: data.username,
+      password: data.password,
+      name: data.name,
+      email: data.email,
+      ...permissions,
+    });
   }
 
   return (
@@ -123,133 +154,161 @@ export function UserFormModal({
       open={open}
       onClose={handleClose}
       title={isEditing ? "Editar usuário" : "Novo usuário"}
-      width="w-[920px]"
     >
       <form
         onSubmit={handleSubmit(handleFormSubmit)}
-        className="flex flex-col gap-6 pb-4 "
+        className="flex flex-col gap-6 pb-4"
       >
-        <FormSection title="Credenciais de acesso">
-          <TextField
-            label="Usuário"
-            {...register("username")}
-            error={!!errors.username}
-            helperText={errors.username?.message}
-            disabled={isEditing}
-            fullWidth
-          />
-
-          <TextField
-            label={isEditing ? "Nova senha (opcional)" : "Senha"}
-            type="password"
-            {...register("senha")}
-            error={!!errors.senha}
-            helperText={
-              errors.senha?.message ??
-              (isEditing
-                ? "Deixe em branco para manter a senha atual"
-                : undefined)
-            }
-            fullWidth
-          />
-        </FormSection>
-
         <FormSection title="Dados pessoais">
-          <TextField
-            label="Nome"
-            {...register("nome")}
-            error={!!errors.nome}
-            helperText={errors.nome?.message}
-            fullWidth
-          />
-
-          <TextField
-            label="E-mail"
-            {...register("email")}
-            error={!!errors.email}
-            helperText={errors.email?.message}
-            fullWidth
-          />
+          <div className="sm:col-span-2 grid grid-cols-1 gap-4 md:grid-flow-col md:auto-cols-fr">
+            <TextField
+              label="Usuário"
+              {...register("username")}
+              error={!!errors.username}
+              helperText={errors.username?.message}
+              disabled={isEditing}
+              fullWidth
+            />
+            <TextField
+              label="Nome"
+              {...register("name")}
+              error={!!errors.name}
+              helperText={errors.name?.message}
+              disabled={isEditing}
+              fullWidth
+            />
+            <TextField
+              label="E-mail"
+              {...register("email")}
+              error={!!errors.email}
+              helperText={errors.email?.message}
+              disabled={isEditing}
+              fullWidth
+            />
+            {!isEditing && (
+              <TextField
+                label="Senha"
+                type="password"
+                autoComplete="new-password"
+                {...register("password")}
+                error={!!errors.password}
+                helperText={errors.password?.message}
+                fullWidth
+              />
+            )}
+          </div>
         </FormSection>
 
         <FormSection title="Acesso e permissões">
-          <Controller
-            name="tipo_usuario"
-            control={control}
-            render={({ field }) => (
-              <TextField {...field} select label="Tipo de usuário" fullWidth>
-                <MenuItem value="INTERNO">Interno</MenuItem>
-                <MenuItem value="PARCEIRA">Parceira</MenuItem>
-              </TextField>
-            )}
-          />
-
-          <Controller
-            name="id_regional"
-            control={control}
-            render={({ field }) => (
-              <TextField
-                {...field}
-                select
-                label="Regional"
-                value={field.value ?? ""}
-                onChange={(event) => field.onChange(Number(event.target.value))}
-                error={!!errors.id_regional}
-                helperText={errors.id_regional?.message}
-                fullWidth
-              >
-                {(filters.regional ?? []).map((item) => (
-                  <MenuItem key={item.id} value={Number(item.id)}>
-                    {item.regional}
-                  </MenuItem>
-                ))}
-              </TextField>
-            )}
-          />
-
-          <Controller
-            name="id_turma"
-            control={control}
-            render={({ field }) => (
-              <TextField
-                {...field}
-                select
-                label="Turma / Parceira"
-                value={field.value ?? ""}
-                onChange={(event) => field.onChange(Number(event.target.value))}
-                error={!!errors.id_turma}
-                helperText={errors.id_turma?.message}
-                fullWidth
-              >
-                {(filters.parceira ?? []).map((item) => (
-                  <MenuItem key={item.id} value={Number(item.id)}>
-                    {item.turma}
-                  </MenuItem>
-                ))}
-              </TextField>
-            )}
-          />
-
-          {tipoUsuario === "INTERNO" && (
-            <TextField
-              label="Área"
-              type="number"
-              {...register("id_area", { valueAsNumber: true })}
-              error={!!errors.id_area}
-              helperText={errors.id_area?.message}
-              fullWidth
+          <div className="sm:col-span-2 grid grid-cols-1 gap-4 md:grid-flow-col md:auto-cols-fr">
+            <Controller
+              name="userType"
+              control={control}
+              render={({ field }) => (
+                <TextField
+                  {...field}
+                  select
+                  label="Tipo de usuário"
+                  error={!!errors.userType}
+                  helperText={errors.userType?.message}
+                  fullWidth
+                >
+                  <MenuItem value="INTERNO">Interno</MenuItem>
+                  <MenuItem value="PARCEIRA">Parceira</MenuItem>
+                </TextField>
+              )}
             />
-          )}
+
+            <Controller
+              name="regionalId"
+              control={control}
+              render={({ field }) => (
+                <TextField
+                  {...field}
+                  select
+                  label="Regional"
+                  value={field.value ?? ""}
+                  onChange={(e) => field.onChange(Number(e.target.value))}
+                  error={!!errors.regionalId}
+                  helperText={errors.regionalId?.message}
+                  fullWidth
+                >
+                  {(filters.regional ?? []).map((item: any) => (
+                    <MenuItem key={item.id} value={Number(item.id)}>
+                      {item.regional}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              )}
+            />
+
+            <Controller
+              name="partnerId"
+              control={control}
+              render={({ field }) => (
+                <TextField
+                  {...field}
+                  select
+                  label="Turma / Parceira"
+                  value={field.value ?? ""}
+                  onChange={(e) => field.onChange(Number(e.target.value))}
+                  error={!!errors.partnerId}
+                  helperText={errors.partnerId?.message}
+                  fullWidth
+                >
+                  {(
+                    filters.parceira?.filter(
+                      (item) =>
+                        !EXCLUDE_PARCEIRAS.has(item.turma.toUpperCase().trim()),
+                    ) ?? []
+                  ).map((item: any) => (
+                    <MenuItem key={item.id} value={Number(item.id)}>
+                      {item.turma}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              )}
+            />
+
+            <Controller
+              name="areaId"
+              control={control}
+              render={({ field }) => (
+                <TextField
+                  {...field}
+                  select
+                  label="Área"
+                  value={field.value ?? ""}
+                  onChange={(e) => field.onChange(Number(e.target.value))}
+                  disabled={isPartner}
+                  error={!!errors.areaId}
+                  helperText={
+                    errors.areaId?.message ??
+                    (isPartner
+                      ? "Não se aplica a usuários de parceira"
+                      : undefined)
+                  }
+                  fullWidth
+                >
+                  {(filters.area ?? []).map((item: any) => (
+                    <MenuItem key={item.id} value={Number(item.id)}>
+                      {item.nome}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              )}
+            />
+          </div>
 
           <div className="sm:col-span-2 flex flex-col sm:flex-row gap-1 sm:gap-6 bg-zinc-50 rounded-md px-4 py-2">
             <Controller
-              name="is_admin"
+              name="isAdmin"
               control={control}
               render={({ field }) => (
                 <FormControlLabel
                   control={
                     <Checkbox
-                      checked={field.value}
+                      checked={!!field.value}
                       onChange={(e) => field.onChange(e.target.checked)}
                     />
                   }
@@ -257,15 +316,14 @@ export function UserFormModal({
                 />
               )}
             />
-
             <Controller
-              name="permissao_edicao"
+              name="editPermission"
               control={control}
               render={({ field }) => (
                 <FormControlLabel
                   control={
                     <Checkbox
-                      checked={field.value}
+                      checked={!!field.value}
                       onChange={(e) => field.onChange(e.target.checked)}
                     />
                   }
