@@ -1,14 +1,15 @@
-import type { Mocked } from 'vitest';
 import { NotFoundException } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
+import type { Mocked } from 'vitest';
 
-import { ExportServicesService } from 'src/application/usecases/services/exportServices.service';
+import { ExportExcelServicesService } from 'src/application/usecases/export/services/exportExcelServices.service';
 import {
   ExportPdfServicesService,
   ExportServicesPdfOutput,
 } from 'src/application/usecases/export/services/exportPdfServices.service';
-import { ExportExcelServicesService } from 'src/application/usecases/export/services/exportExcelServices.service';
-import { ExportServicesExcelOutput } from 'src/interface/types/servicesInterface';
+import { ExportServicesService } from 'src/application/usecases/services/exportServices.service';
+
+import { ExportServicesExcelOutput } from 'src/domain/types';
 import { ExportServicesController } from 'src/interface/controllers/export/exportServices.controller';
 import {
   assertPdfHeaders,
@@ -106,11 +107,7 @@ describe('ExportServicesController', () => {
         expect.objectContaining({ idParceira: 5, fileType: 'excel' }),
       );
       assertXlsxHeaders(res, 'Exportacao Serviços e Materiais');
-      expect(exportExcelServicesService.export).toHaveBeenCalledWith(
-        data,
-        res,
-        true,
-      );
+      expect(exportExcelServicesService.export).toHaveBeenCalledWith(data, res);
       expect(exportPdfServicesService.export).not.toHaveBeenCalled();
     });
 
@@ -134,11 +131,7 @@ describe('ExportServicesController', () => {
           insufficientPermission: true,
         }),
       );
-      expect(exportExcelServicesService.export).toHaveBeenCalledWith(
-        data,
-        res,
-        false,
-      );
+      expect(exportExcelServicesService.export).toHaveBeenCalledWith(data, res);
     });
 
     it('should throw NotFoundException and not touch the response when no data is returned', async () => {

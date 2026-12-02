@@ -242,17 +242,20 @@ export class AdvancePartnerRepository implements IAdvancePartnerRepository {
   async getWeeksByPartner(
     filters: GetRestrictionsAdvancePartnerInput,
   ): Promise<GetWeeksByPartnerResponse[]> {
-    // Motivos = restricao_execucao (razão pela qual a obra não foi executada).
-    // Exclui REPROVADO, REPROG. PREVISTA e valores nulos/vazios.
+    // Início da semana atual (domingo). As semanas anteriores não entram na contagem.
+    const inicioSemanaAtual = Prisma.sql`(CURRENT_DATE - EXTRACT(DOW FROM CURRENT_DATE)::integer)::date`;
+
+    // Exclui programações reprovadas e com reprogramação prevista, além das parceiras excluídas.
     const where = this.applyCommonFilters(
-      Prisma.sql`WHERE data_prog >= DATE_TRUNC('year', CURRENT_DATE)::date
-      AND (status_programacao IS NULL OR UPPER(TRIM(status_programacao)) NOT IN ('REPROVADO', 'REPROG. PREVISTA'))
-      AND ${this.excludedPartnersFilter()}`,
+      Prisma.sql`WHERE data_prog >= ${inicioSemanaAtual}
+        AND (status_programacao IS NULL OR UPPER(TRIM(status_programacao)) NOT IN ('REPROVADO', 'REPROG. PREVISTA'))
+        AND ${this.excludedPartnersFilter()}`,
       { ...filters, dataFinal: undefined, dataInicial: undefined },
     );
 
     const query = Prisma.sql`
       WITH semana_equipes AS (
+        -- Equipas alocadas por parceira e semana (domingo a sábado)
         SELECT
           parceira,
           (data_prog - EXTRACT(DOW FROM data_prog)::integer)::date AS semana_inicio,
@@ -263,63 +266,44 @@ export class AdvancePartnerRepository implements IAdvancePartnerRepository {
           ) AS equipes_alocadas
         FROM ${this.programacoesView}
         ${where}
-        GROUP BY
-          parceira,
-          (data_prog - EXTRACT(DOW FROM data_prog)::integer)
+        GROUP BY 1, 2
       ),
-      cap_por_mes AS (
+      cap_mes AS (
+        -- Capacidade semanal por parceira, ANO e mês (colunas jan..dez passam a linhas)
         SELECT
           t.turma AS parceira,
-          SUM(COALESCE(ce.jan, 0)) * 5   AS cap_01,
-          SUM(COALESCE(ce.fev, 0)) * 5   AS cap_02,
-          SUM(COALESCE(ce.mar, 0)) * 5   AS cap_03,
-          SUM(COALESCE(ce.abr, 0)) * 5   AS cap_04,
-          SUM(COALESCE(ce.mai, 0)) * 5   AS cap_05,
-          SUM(COALESCE(ce.jun, 0)) * 5   AS cap_06,
-          SUM(COALESCE(ce.jul, 0)) * 5   AS cap_07,
-          SUM(COALESCE(ce.ago, 0)) * 5   AS cap_08,
-          SUM(COALESCE(ce.set, 0)) * 5   AS cap_09,
-          SUM(COALESCE(ce."out", 0)) * 5 AS cap_10,
-          SUM(COALESCE(ce.nov, 0)) * 5   AS cap_11,
-          SUM(COALESCE(ce.dez, 0)) * 5   AS cap_12
+          ce.ano,
+          v.mes,
+          SUM(COALESCE(v.cap, 0)) * 5 AS cap
         FROM ${this.executionCapacity} AS ce
         JOIN ${this.partners} t ON t.id = ce.id_turma
-        WHERE ce.ano = TO_CHAR(CURRENT_DATE, 'YYYY')
-        GROUP BY t.turma
+        CROSS JOIN LATERAL (VALUES
+          (1, ce.jan), (2, ce.fev), (3, ce.mar), (4, ce.abr),
+          (5, ce.mai), (6, ce.jun), (7, ce.jul), (8, ce.ago),
+          (9, ce.set), (10, ce."out"), (11, ce.nov), (12, ce.dez)
+        ) AS v(mes, cap)
+        WHERE ce.ano >= TO_CHAR(CURRENT_DATE, 'YYYY')
+        GROUP BY t.turma, ce.ano, v.mes
       ),
       semana_com_cap AS (
+        -- Cada semana usa a capacidade do seu próprio ano e mês
         SELECT
           s.parceira,
           s.semana_inicio,
           s.equipes_alocadas,
-          COALESCE(
-            CASE EXTRACT(MONTH FROM s.semana_inicio)::integer
-              WHEN 1  THEN c.cap_01
-              WHEN 2  THEN c.cap_02
-              WHEN 3  THEN c.cap_03
-              WHEN 4  THEN c.cap_04
-              WHEN 5  THEN c.cap_05
-              WHEN 6  THEN c.cap_06
-              WHEN 7  THEN c.cap_07
-              WHEN 8  THEN c.cap_08
-              WHEN 9  THEN c.cap_09
-              WHEN 10 THEN c.cap_10
-              WHEN 11 THEN c.cap_11
-              WHEN 12 THEN c.cap_12
-            END,
-            0
-          ) AS equipes_disponiveis
+          COALESCE(c.cap, 0) AS equipes_disponiveis
         FROM semana_equipes s
-        LEFT JOIN cap_por_mes c ON c.parceira = s.parceira
+        LEFT JOIN cap_mes c
+          ON  c.parceira = s.parceira
+          AND c.ano      = TO_CHAR(s.semana_inicio, 'YYYY')
+          AND c.mes      = EXTRACT(MONTH FROM s.semana_inicio)::integer
       )
       SELECT
         parceira,
-        COUNT(*) FILTER (
-          WHERE
-            equipes_disponiveis > 0
+        (COUNT(*) FILTER (
+          WHERE equipes_disponiveis > 0
             AND equipes_alocadas::float / equipes_disponiveis >= 0.7
-            AND semana_inicio >= (CURRENT_DATE - EXTRACT(DOW FROM CURRENT_DATE)::integer)::date
-        ) + 1 AS semanas
+        ) + 1)::int AS semanas
       FROM semana_com_cap
       GROUP BY parceira
       ORDER BY parceira

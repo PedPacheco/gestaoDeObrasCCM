@@ -99,6 +99,13 @@ const SCHEDULE_FILTER_SCHEMA: FilterFieldConfig[] = [
     valueKey: "id",
     displayKey: "conjunto",
   },
+  {
+    type: "select",
+    dataKey: "tecnico",
+    filterKey: "idTecnico",
+    valueKey: "id",
+    displayKey: "tecnico",
+  },
   { type: "text", key: "ovnota", label: "Ov/nota" },
   { type: "checkbox", key: "executado", label: "Executadas" },
   { type: "checkbox", key: "pendente", label: "Pendentes" },
