@@ -64,7 +64,6 @@ export class ExportServicesController {
     return this.exportExcelServicesService.export(
       servicesData as ExportServicesExcelOutput[],
       res,
-      req.user.tipo_usuario === 'INTERNO',
     );
   }
 }

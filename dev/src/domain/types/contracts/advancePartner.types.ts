@@ -40,6 +40,5 @@ export type GetSparklinesByPartnerEliminacaoResponse = {
 
 export type GetWeeksByPartnerResponse = {
   parceira: string;
-
   semanas: number;
 };
