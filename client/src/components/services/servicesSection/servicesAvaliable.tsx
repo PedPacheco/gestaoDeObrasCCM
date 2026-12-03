@@ -15,7 +15,6 @@ import { FormatCurrency } from "@/utils/formatValue";
 import { PlusIcon, TrashIcon } from "@heroicons/react/20/solid";
 import {
   Box,
-  Button,
   Checkbox,
   FormControl,
   IconButton,
@@ -32,12 +31,13 @@ import {
   Typography,
 } from "@mui/material";
 
+import ConfirmationModalComponent from "@/components/common/confirmationModal";
+import { MATERIAL_OR_SERVICE_OPTIONS } from "@/constants/services/services";
+import { useUser } from "@/contexts/userContext";
+import { useServicesFilters } from "@/hooks/services/useServicesFilters";
+import { ServiceQuantityToBt0Modal } from "./serviceQuantityToBt0Modal";
 import { TableFilter } from "./servicesFilters";
 import { TeamModal } from "./teamsModal";
-import { useServicesFilters } from "@/hooks/services/useServicesFilters";
-import { MATERIAL_OR_SERVICE_OPTIONS } from "@/constants/services/services";
-import ConfirmationModalComponent from "@/components/common/confirmationModal";
-import { ServiceQuantityToBt0Modal } from "./serviceQuantityToBt0Modal";
 
 interface ServicesAvaliableProps {
   servicesData: any[];
@@ -96,6 +96,8 @@ export function NewServicesAvaliable({
   const [isPending, startTransition] = useTransition();
 
   const { showError, showSuccess } = useFeedback();
+
+  const { permissions } = useUser();
 
   const router = useRouter();
 
@@ -232,6 +234,10 @@ export function NewServicesAvaliable({
   });
 
   const allSelected = selectedServices.length === filteredServicesData.length;
+
+  const deleteButtonDisabled = (item: any) => {
+    return item.qtdePlanejada > 0 && permissions?.tipo_usuario === "PARCEIRA";
+  };
 
   return (
     <>
@@ -398,19 +404,22 @@ export function NewServicesAvaliable({
 
                     <TableCell>
                       <Tooltip title="Excluir Serviço/Material" placement="top">
-                        <IconButton
-                          size="small"
-                          color="error"
-                          onClick={() => handleOpenDeleteModal(row)}
-                          sx={{
-                            padding: "4px",
-                            "&:hover": {
-                              backgroundColor: "rgba(211, 47, 47, 0.08)",
-                            },
-                          }}
-                        >
-                          <TrashIcon width={24} height={24} />
-                        </IconButton>
+                        <span style={{ display: "inline-flex" }}>
+                          <IconButton
+                            disabled={deleteButtonDisabled(row)}
+                            size="small"
+                            color="error"
+                            onClick={() => handleOpenDeleteModal(row)}
+                            sx={{
+                              padding: "4px",
+                              "&:hover": {
+                                backgroundColor: "rgba(211, 47, 47, 0.08)",
+                              },
+                            }}
+                          >
+                            <TrashIcon width={24} height={24} />
+                          </IconButton>
+                        </span>
                       </Tooltip>
                     </TableCell>
 

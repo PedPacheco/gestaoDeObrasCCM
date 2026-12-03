@@ -43,7 +43,7 @@ export class FeasibilityService {
     const works = await this.feasibilityRepository.exportFeasibility(
       46,
       partnerIds,
-    ); // 6d: WorkStatus
+    );
     return works.flatMap((w) =>
       w.services.map((s) => toFeasibilityApprovalExport(w, s)),
     );
@@ -55,7 +55,7 @@ export class FeasibilityService {
     const works = await this.feasibilityRepository.exportFeasibility(
       45,
       partnerIds,
-    ); // 6d: WorkStatus
+    );
     return works.flatMap((w) =>
       w.services.map((s) => toFeasibilityPendingExport(w, s)),
     );

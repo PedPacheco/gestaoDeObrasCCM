@@ -189,6 +189,7 @@ export class WorkServicesQueryRepository implements IWorkServicesQueryRepository
       },
       select: buildWorkToExportSelect(dateFilter, programacoesServicosFilter),
     });
+
     return rows.map(toWorkToExport);
   }
 

@@ -95,7 +95,7 @@ export const toFeasibilityApprovalExport = (
     tipo,
     valorUnit: unitPrice,
     valorTotal: totalPrice,
-    diferença: (s.plannedQuantity ?? 0) - (s.feasibleQuantity ?? 0),
+    diferenca: (s.plannedQuantity ?? 0) - (s.feasibleQuantity ?? 0),
     alterado: s.feasibleQuantity !== s.plannedQuantity ? 'Sim' : 'Não',
   };
 };

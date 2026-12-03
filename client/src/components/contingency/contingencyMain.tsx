@@ -9,8 +9,8 @@ import { ContingencyDashboardData } from "@/app/(dashboard)/programacao/recursos
 import { useFeedback } from "@/hooks/useFeedback";
 import { FiltersInterface } from "@/types/genericFilterSchema";
 import { mountUrl } from "@/utils/mountUrl";
-import { ChevronUpIcon } from "@heroicons/react/20/solid";
 
+import { ChevronDownIcon } from "@heroicons/react/20/solid";
 import { MonthRange } from "../common/filter/monthFilter";
 import { ContingencyDashboard } from "./contingencyDashboard";
 import { ContingencyFilters } from "./contingencyFilters";
@@ -79,6 +79,8 @@ export function ContingencyMain({
   const [formOpen, setFormOpen] = useState(false);
   const [isPending, setIsPending] = useState(false);
 
+  const [formKey, setFormKey] = useState(0);
+
   // Estado dos filtros
   const [period, setPeriod] = useState<MonthRange>(defaultPeriod);
   const [partners, setPartners] = useState<string[]>([]);
@@ -131,8 +133,6 @@ export function ContingencyMain({
     fetchDashboard(appliedParamsRef.current);
   }, [fetchDashboard]);
 
-  const toggleForm = useCallback(() => setFormOpen((prev) => !prev), []);
-
   const generateExcel = useCallback(
     async (params: DashboardParams) => {
       const exportUrl = mountUrl(
@@ -166,6 +166,18 @@ export function ContingencyMain({
     generateExcel(appliedParamsRef.current);
   }, [generateExcel]);
 
+  const toggleForm = useCallback(() => {
+    setFormOpen((prev) => {
+      if (!prev) setFormKey((k) => k + 1); // formulário limpo a cada abertura
+      return !prev;
+    });
+  }, []);
+
+  const handleSaved = useCallback(() => {
+    reloadDashboard();
+    setFormOpen(false); // fecha o formulário com animação depois de guardar
+  }, [reloadDashboard]);
+
   return (
     <div className="w-full flex-1 min-h-0 overflow-y-auto flex flex-col">
       <ContingencyFilters
@@ -198,34 +210,53 @@ export function ContingencyMain({
               type="button"
               onClick={handleExport}
               disabled={isPending}
-              className="shrink-0 flex items-center gap-1 rounded-md bg-[#53FF75] px-4 py-2 text-base font-bold text-[#0f1a26] hover:bg-[#3de062] transition-colors"
+              className="shrink-0 flex items-center gap-1 rounded-md bg-[#53FF75] px-4 py-2 text-base font-bold text-[#0f1a26] hover:bg-[#3de062] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Exportar
             </button>
 
             <button
               type="button"
-              onClick={() => toggleForm}
+              onClick={toggleForm}
+              aria-expanded={formOpen}
+              aria-controls="contingency-form"
               className="shrink-0 flex items-center gap-1 rounded-md bg-[#53FF75] px-4 py-2 text-base font-bold text-[#0f1a26] hover:bg-[#3de062] transition-colors"
             >
-              {formOpen ? (
-                <>
-                  Ocultar perguntas
-                  <ChevronUpIcon className="h-5 w-5" />
-                </>
-              ) : (
-                <>Adicionar recurso +</>
-              )}
+              {formOpen ? "Ocultar perguntas" : "Adicionar recurso"}
+              <ChevronDownIcon
+                className={`h-5 w-5 transition-transform duration-300 ${
+                  formOpen ? "rotate-180" : ""
+                }`}
+              />
             </button>
           </div>
         </div>
 
-        {formOpen && (
-          <ContingencyForm
-            partnerOptions={partnerOptions}
-            onSaved={reloadDashboard}
-          />
-        )}
+        {/* Contentor animado */}
+        <div
+          id="contingency-form"
+          className={`grid transition-[grid-template-rows,opacity,margin] duration-300 ease-in-out motion-reduce:transition-none ${
+            formOpen
+              ? "grid-rows-[1fr] opacity-100"
+              : "grid-rows-[0fr] opacity-0 -mt-6"
+          }`}
+          aria-hidden={!formOpen}
+          inert={!formOpen}
+        >
+          <div className="overflow-hidden">
+            <div
+              className={`transition-transform duration-300 ${
+                formOpen ? "translate-y-0" : "-translate-y-2"
+              }`}
+            >
+              <ContingencyForm
+                key={formKey}
+                partnerOptions={partnerOptions}
+                onSaved={handleSaved}
+              />
+            </div>
+          </div>
+        </div>
 
         <ContingencyDashboard partnerOptions={partnerOptions} data={data} />
       </div>

@@ -60,6 +60,6 @@ export interface FeasibilityApprovalExportOutput {
   tipo: 'M' | 'S';
   valorUnit: number;
   valorTotal: number;
-  diferença: number;
+  diferenca: number;
   alterado: 'Sim' | 'Não';
 }

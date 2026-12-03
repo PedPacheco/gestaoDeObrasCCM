@@ -314,54 +314,50 @@ describe('AdvancePartnerRepository', () => {
   });
 
   describe('getWeeksByPartner', () => {
-    it('should execute query without filters', async () => {
+    // Normaliza os espaços e as quebras de linha, para que os testes não dependam da indentação da SQL
+    const normalize = (sql: string) => sql.replace(/\s+/g, ' ').trim();
+
+    const executeAndGetQuery = async (filters: any = {}) => {
       prismaService.$queryRaw.mockResolvedValueOnce([]);
+      await repository.getWeeksByPartner(filters);
+      return normalize(getSqlString(prismaService.$queryRaw.mock.calls[0][0]));
+    };
 
-      await repository.getWeeksByPartner({} as any);
-
-      const query = getSqlString(prismaService.$queryRaw.mock.calls[0][0]);
+    it('should execute query without filters', async () => {
+      const query = await executeAndGetQuery();
 
       expect(query).toContain('WITH semana_equipes AS');
-
-      expect(query).toContain('cap_por_mes AS');
-
+      expect(query).toContain('cap_mes AS');
       expect(query).toContain('semana_com_cap AS');
-
       expect(query).toContain('equipes_alocadas');
-
       expect(query).toContain('equipes_disponiveis');
-
       expect(query).toContain(
         'equipes_alocadas::float / equipes_disponiveis >= 0.7',
       );
-
       expect(query).not.toContain('regional IN');
       expect(query).not.toContain('parceira IN');
     });
 
-    it('should apply regional and partner filters correctly', async () => {
-      prismaService.$queryRaw.mockResolvedValueOnce([]);
+    it('should declare WITH only once and not use removed CTEs', async () => {
+      const query = await executeAndGetQuery();
 
-      await repository.getWeeksByPartner({
+      expect(query.match(/\bWITH\b/g)).toHaveLength(1);
+      expect(query).not.toContain('cap_por_mes');
+      expect(query).not.toContain('semana_atual AS');
+    });
+
+    it('should apply regional and partner filters correctly', async () => {
+      const query = await executeAndGetQuery({
         idRegional: [1],
         idParceira: [2],
-      } as any);
-
-      const query = getSqlString(prismaService.$queryRaw.mock.calls[0][0]);
+      });
 
       expect(query).toContain('regional IN');
-
       expect(query).toContain('parceira IN');
     });
 
     it('should return query result correctly', async () => {
-      const mockResponse = [
-        {
-          parceira: 'Parceira A',
-          semanas: 5,
-        },
-      ];
-
+      const mockResponse = [{ parceira: 'Parceira A', semanas: 5 }];
       prismaService.$queryRaw.mockResolvedValueOnce(mockResponse);
 
       const result = await repository.getWeeksByPartner({} as any);
@@ -369,15 +365,55 @@ describe('AdvancePartnerRepository', () => {
       expect(result).toEqual(mockResponse);
     });
 
-    it('should contain adjusted week filter logic', async () => {
-      prismaService.$queryRaw.mockResolvedValueOnce([]);
-
-      await repository.getWeeksByPartner({} as any);
-
-      const query = getSqlString(prismaService.$queryRaw.mock.calls[0][0]);
+    it('should filter programming from the current week onwards', async () => {
+      const query = await executeAndGetQuery();
 
       expect(query).toContain(
+        'data_prog >= (CURRENT_DATE - EXTRACT(DOW FROM CURRENT_DATE)::integer)::date',
+      );
+      expect(query).not.toContain("DATE_TRUNC('year', CURRENT_DATE)");
+      // The date filter moved to the WHERE clause; it is no longer inside COUNT ... FILTER
+      expect(query).not.toContain(
         'semana_inicio >= (CURRENT_DATE - EXTRACT(DOW FROM CURRENT_DATE)::integer)::date',
+      );
+    });
+
+    it('should unpivot capacity by year and month', async () => {
+      const query = await executeAndGetQuery();
+
+      expect(query).toContain('CROSS JOIN LATERAL (VALUES');
+      expect(query).toContain('(1, ce.jan)');
+      expect(query).toContain('(10, ce."out")');
+      expect(query).toContain('(12, ce.dez)');
+      expect(query).toContain('AS v(mes, cap)');
+      expect(query).toContain('SUM(COALESCE(v.cap, 0)) * 5 AS cap');
+      expect(query).toContain("ce.ano >= TO_CHAR(CURRENT_DATE, 'YYYY')");
+      expect(query).toContain('GROUP BY t.turma, ce.ano, v.mes');
+    });
+
+    it('should join capacity by partner, year and month of the week', async () => {
+      const query = await executeAndGetQuery();
+
+      expect(query).toContain('c.parceira = s.parceira');
+      expect(query).toContain("c.ano = TO_CHAR(s.semana_inicio, 'YYYY')");
+      expect(query).toContain(
+        'c.mes = EXTRACT(MONTH FROM s.semana_inicio)::integer',
+      );
+      expect(query).toContain('COALESCE(c.cap, 0) AS equipes_disponiveis');
+      expect(query).not.toContain('CASE EXTRACT(MONTH FROM s.semana_inicio)');
+    });
+
+    it('should cast semanas to int', async () => {
+      const query = await executeAndGetQuery();
+
+      expect(query).toContain(') + 1)::int AS semanas');
+    });
+
+    it('should exclude rejected and rescheduled programming', async () => {
+      const query = await executeAndGetQuery();
+
+      expect(query).toContain(
+        "(status_programacao IS NULL OR UPPER(TRIM(status_programacao)) NOT IN ('REPROVADO', 'REPROG. PREVISTA'))",
       );
     });
   });
