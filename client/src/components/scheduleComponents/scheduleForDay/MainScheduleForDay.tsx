@@ -46,13 +46,13 @@ export default function MainSchduleForDay({
 
   // Ajusta filtros baseado na permissão
   useEffect(() => {
-    if (permissions?.tipo_usuario === "PARCEIRO") {
+    if (permissions?.userType === "PARCEIRO") {
       const { parceira, ...rest } = filtersData;
       setFilteredFilters(rest);
     } else {
       setFilteredFilters(filtersData);
     }
-  }, [filtersData, permissions?.tipo_usuario]);
+  }, [filtersData, permissions?.userType]);
 
   const toggleModal = () => setOpen((prev) => !prev);
 

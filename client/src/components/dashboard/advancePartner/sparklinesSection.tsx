@@ -4,7 +4,7 @@ import { Line, LineChart, ResponsiveContainer } from "recharts";
 
 import { Box, Card, Divider, Stack, Typography } from "@mui/material";
 
-import { EXCLUDE_PARCEIRAS } from "@/constants/excludePartners";
+import { isExcludedPartner } from "@/constants/excludePartners";
 import {
   pctColorGripSchedule,
   pctColorRestrictionsElimination,
@@ -282,7 +282,7 @@ export function SparklinesSection({
   }, [sparklines, filtersPartner]);
 
   const semanasArray = Object.entries(semanasMap).filter(
-    ([parceira]) => !EXCLUDE_PARCEIRAS.has(parceira),
+    ([parceira]) => !isExcludedPartner(parceira),
   );
 
   const cardSx = {

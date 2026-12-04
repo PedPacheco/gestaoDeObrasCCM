@@ -116,7 +116,7 @@ export default function DashboardClient({
 }: Props) {
   const { permissions } = useUser();
 
-  const isRestricted = permissions?.id_area === 9;
+  const isRestricted = permissions?.areaId === 9;
   const isLoaded = permissions !== null && permissions !== undefined;
 
   const tabSwitcherRef = useRef<HTMLDivElement>(null);

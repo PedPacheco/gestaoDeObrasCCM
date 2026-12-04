@@ -3,7 +3,7 @@ import { Dayjs } from "dayjs";
 import { ButtonComponent } from "@/components/common/Button";
 import { DateFilter } from "@/components/common/filter/DateFilter";
 import { MultipleSelectComponent } from "@/components/common/filter/MultipleSelect";
-import { EXCLUDE_PARCEIRAS } from "@/constants/excludePartners";
+import { filterPartners } from "@/constants/excludePartners";
 import { FilterTag } from "../common/FilterTag";
 
 interface FiltersData {
@@ -101,12 +101,7 @@ export function LaborDashboardFilters({
         <div className="min-w-[220px] flex-1">
           <MultipleSelectComponent
             label="Parceiras"
-            menuItems={
-              filtersData.parceira?.filter(
-                (item) =>
-                  !EXCLUDE_PARCEIRAS.has(item.turma.toUpperCase().trim()),
-              ) ?? []
-            }
+            menuItems={filterPartners(filtersData.parceira)}
             selectedItem={selectedParceiras}
             setSelectedItem={setSelectedParceiras}
             valueKey="id"

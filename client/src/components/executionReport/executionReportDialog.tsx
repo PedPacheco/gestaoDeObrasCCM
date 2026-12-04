@@ -95,7 +95,7 @@ export function ExecutionReportDialog({
       </DialogTitle>
 
       <DialogContent dividers>
-        {permissions?.tipo_usuario === "PARCEIRA" &&
+        {permissions?.userType === "PARCEIRA" &&
         !executionReportIsInsert ? undefined : (
           <>
             <AccordionPanel

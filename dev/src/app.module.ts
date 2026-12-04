@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
+import { ScheduleModule as NestScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 
 import { CustomExceptionFilter } from './core/error/customExpection.filter';
@@ -11,8 +12,8 @@ import { PrismaModule } from './infra/prisma/prisma.module';
 import { AdvancePartnerModule } from './interface/modules/advancePartner.module';
 import { AuthModule } from './interface/modules/auth.module';
 import { AuxiliaryBaseModule } from './interface/modules/auxiliaryBase.module';
-import { ContingencyModule } from './interface/modules/contingency.module';
 import { CapexModule } from './interface/modules/capex.module';
+import { ContingencyModule } from './interface/modules/contingency.module';
 
 import { D5NotesModule } from './interface/modules/d5Notes.module';
 import { EntryModule } from './interface/modules/entry.module';
@@ -39,6 +40,7 @@ import { WorksServicesModule } from './interface/modules/worksServices.module';
       envFilePath: './.env',
     }),
     ThrottlerModule.forRoot([{ ttl: 60000, limit: 100 }]),
+    NestScheduleModule.forRoot(),
     WorksModule,
     PrismaModule,
     AuthModule,

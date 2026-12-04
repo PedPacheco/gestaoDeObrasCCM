@@ -42,6 +42,7 @@ export class FiltersService {
       statusSap,
       equipes,
       notaD5,
+      area,
     }: GetFiltersInput,
     condition?: FilterCondition,
   ): Promise<GetFiltersOutput> {
@@ -203,6 +204,12 @@ export class FiltersService {
     if (statusSap) {
       result['statusSap'] = await this.getCachedData('status_sap', () =>
         this.filtersRepository.getData('status_sap', ['id', 'codigo_sap']),
+      );
+    }
+
+    if (area) {
+      result['area'] = await this.getCachedData('areas', () =>
+        this.filtersRepository.getData('areas', ['id', 'nome']),
       );
     }
 

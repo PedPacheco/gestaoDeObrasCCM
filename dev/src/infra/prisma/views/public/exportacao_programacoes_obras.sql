@@ -3,8 +3,8 @@
             count(DISTINCT ps.id_equipe) FILTER (WHERE t.tipo = 'LM'::text) AS equipe_linha_morta,
             count(DISTINCT ps.id_equipe) FILTER (WHERE t.tipo = 'LV'::text) AS equipe_linha_viva,
             count(DISTINCT ps.id_equipe) FILTER (WHERE t.tipo = 'NR'::text) AS equipe_regularizacao
-           FROM public.programacoes_servicos ps
-             JOIN public.equipes e ON e.id = ps.id_equipe
+           FROM construcao_sp.programacoes_servicos ps
+             JOIN construcao_sp.equipes e ON e.id = ps.id_equipe
              CROSS JOIN LATERAL ( SELECT
                         CASE
                             WHEN upper(e.equipe::text) ~~ '%LM%'::text THEN 'LM'::text
@@ -76,17 +76,17 @@
     status_programacao.status_programacao,
     programacoes.observacao_programacao,
     programacoes.id_obra
-   FROM public.programacoes
-     JOIN public.restricoes ON restricoes.id = programacoes.id_restricao_execucao
-     JOIN public.status_programacao ON status_programacao.id = programacoes.id_status_programacao
-     JOIN public.restricoes restricoes_1 ON programacoes.id_restricao_prog1 = restricoes_1.id
-     JOIN public.restricoes restricoes_2 ON programacoes.id_restricao_prog2 = restricoes_2.id
-     JOIN public.obras ON obras.id = programacoes.id_obra
-     JOIN public.status ON status.id = obras.id_status
-     JOIN public.tipos ON tipos.id = obras.id_tipo
-     JOIN public.grupos ON grupos.id = tipos.id_grupo
-     JOIN public.circuitos ON circuitos.id = obras.id_circuito
-     JOIN public.municipios ON municipios.id = obras.id_gpm
-     JOIN public.regionais ON regionais.id = municipios.id_regional
-     JOIN public.turmas ON turmas.id = obras.id_turma
+   FROM construcao_sp.programacoes
+     JOIN construcao_sp.restricoes ON restricoes.id = programacoes.id_restricao_execucao
+     JOIN construcao_sp.status_programacao ON status_programacao.id = programacoes.id_status_programacao
+     JOIN construcao_sp.restricoes restricoes_1 ON programacoes.id_restricao_prog1 = restricoes_1.id
+     JOIN construcao_sp.restricoes restricoes_2 ON programacoes.id_restricao_prog2 = restricoes_2.id
+     JOIN construcao_sp.obras ON obras.id = programacoes.id_obra
+     JOIN construcao_sp.status ON status.id = obras.id_status
+     JOIN construcao_sp.tipos ON tipos.id = obras.id_tipo
+     JOIN construcao_sp.grupos ON grupos.id = tipos.id_grupo
+     JOIN construcao_sp.circuitos ON circuitos.id = obras.id_circuito
+     JOIN construcao_sp.municipios ON municipios.id = obras.id_gpm
+     JOIN construcao_sp.regionais ON regionais.id = municipios.id_regional
+     JOIN construcao_sp.turmas ON turmas.id = obras.id_turma
      LEFT JOIN equipes_servicos es ON es.id_programacao = programacoes.id;

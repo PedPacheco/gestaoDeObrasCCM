@@ -1,4 +1,4 @@
-import { UserSafeResponseDTO } from '../../dtos/userSafeResponseDto';
+import { UserSafeResponseDTO } from 'src/interface/dtos/userDTO';
 import { ApiResponse } from '../shared/apiResponse.types';
 
 export type UserListResponse = ApiResponse<UserSafeResponseDTO[]>;

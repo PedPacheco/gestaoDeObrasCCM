@@ -1,31 +1,30 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { Cookies } from "react-cookie";
 import { jwtDecode } from "jwt-decode";
+import { createContext, useContext, useEffect, useState } from "react";
+import { Cookies } from "react-cookie";
 
 interface UserData {
   id: number;
   username: string;
-  nome_usuario: string;
+  name: string;
   email: string;
-  tipo_usuario: string;
-  is_admin: boolean;
-  permissao_edicao: boolean;
-  id_regional: number | null;
-  id_turma: number | null;
-  id_area: number | null;
+  userType: string;
+  isAdmin: boolean;
+  editPermission: boolean;
+  regionalId: number | null;
+  partnerId: number | null;
+  areaId: number | null;
 }
 
 interface JwtPayload {
   sub: number;
   username: string;
-  tipo_usuario: string;
-  is_admin: boolean;
-  permissao_edicao: boolean;
-  id_turma: number | null;
-  id_area: number | null;
+  userType: string;
+  isAdmin: boolean;
+  editPermission: boolean;
+  partnerId: number | null;
+  areaId: number | null;
   exp: number;
 }
 
@@ -46,8 +45,6 @@ const UserContext = createContext<UserContextType | null>(null);
 const cookies = new Cookies();
 
 export function UserProvider({ children }: { children: React.ReactNode }) {
-  const router = useRouter();
-
   const [user, setUser] = useState<UserData | null>(null);
   const [permissions, setPermissions] = useState<JwtPayload | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -101,7 +98,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   /** 🔹 Logout */
   function logout() {
     clearAuth();
-    router.replace("/login");
+    window.location.replace("/login");
   }
 
   function clearAuth() {

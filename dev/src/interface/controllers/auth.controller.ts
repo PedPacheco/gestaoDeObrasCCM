@@ -1,10 +1,6 @@
 import { plainToInstance } from 'class-transformer';
 import { Response } from 'express';
 import { AuthService } from 'src/application/usecases/auth.service';
-import {
-  RegisterUserDTO,
-  RegisterUserResponseDTO,
-} from 'src/interface/dtos/registerUserDto';
 
 import {
   Body,
@@ -18,7 +14,12 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import { AreaViewGuard } from 'src/core/guards/newPermission.guard';
 import { Public } from '../../shared/costants';
-import { LoginUserDTO, LoginUserResponseDTO } from '../dtos/loginUserDto';
+import {
+  LoginUserDTO,
+  LoginUserResponseDTO,
+  RegisterUserDTO,
+  RegisterUserResponseDTO,
+} from '../dtos/userDTO';
 import { LoginResponse, UserRegisterResponse } from '../types';
 
 @Controller('auth')
@@ -34,7 +35,7 @@ export class AuthController {
   ): Promise<LoginResponse> {
     const data = await this.authService.login({ username: user, password });
 
-    res.cookie('token', data.access_token, {
+    res.cookie('token', data.accessToken, {
       httpOnly: false,
       secure: false,
       sameSite: 'strict',

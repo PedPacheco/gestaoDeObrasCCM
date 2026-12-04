@@ -13,17 +13,19 @@ interface Link {
 }
 
 export function getUserAccessLevel(userPermissions: any): UserAccessLevel {
-  if (userPermissions?.is_admin) return "admin";
-  if (userPermissions?.tipo_usuario === "PARCEIRA") return "parceira";
+  if (userPermissions?.isAdmin) return "admin";
+  if (userPermissions?.userType === "PARCEIRA") return "parceira";
   if (
-    userPermissions?.tipo_usuario === "INTERNO" &&
-    userPermissions?.permissao_edicao
+    userPermissions?.userType === "INTERNO" &&
+    userPermissions?.editPermission
   )
     return "interno_editor";
   return "interno_viewer";
 }
 
 export function canAccessLink(link: Link, userPermissions: any): boolean {
+  if (!userPermissions) return false;
+
   const accessLevel = getUserAccessLevel(userPermissions);
 
   // Admin acessa tudo
@@ -38,7 +40,7 @@ export function canAccessLink(link: Link, userPermissions: any): boolean {
   if (
     link.allowedAreas?.length &&
     !link.allowedAreas.includes(userPermissions?.id_area) &&
-    userPermissions.tipo_usuario === "INTERNO"
+    userPermissions?.userType === "INTERNO"
   ) {
     return false;
   }
@@ -281,7 +283,7 @@ export const links: Link[] = [
     allowedAreas: [8, 1],
   },
   {
-    name: "Usuários",
+    name: "Controle de Usuários",
     href: "/usuarios",
     allowedFor: ["admin"],
   },

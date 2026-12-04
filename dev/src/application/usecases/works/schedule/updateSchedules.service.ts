@@ -6,14 +6,16 @@ import {
   IStatusFlowRepository,
   STATUS_FLOW_REPOSITORY,
 } from 'src/domain/contracts/IStatusFlowRepository';
-import { FIND_SCHEDULE_BY_ID_REPOSITORY } from 'src/domain/contracts/works/schedule/IFindScheduleByIdRepository';
+import {
+  FIND_SCHEDULE_BY_ID_REPOSITORY,
+  IFindScheduleByIdRepository,
+} from 'src/domain/contracts/works/schedule/IFindScheduleByIdRepository';
 import {
   IUpdateSchedulesRepository,
   UPDATE_SCHEDULES_REPOSITORY,
 } from 'src/domain/contracts/works/schedule/IUpdateSchedulesRepository';
 import { WorkSchedule } from 'src/domain/entities/schedules/workSchedule.entity';
 import { Prisma } from 'src/infra/generated/prisma/client';
-import { FindScheduleByIdRepository } from 'src/infra/repositories/works/schedule/findScheduleByIdRepository';
 import { ScheduleExecutionValidatorService } from './scheduleExecutionValidator.service';
 
 @Injectable()
@@ -22,7 +24,7 @@ export class UpdateSchedulesService {
     @Inject(UPDATE_SCHEDULES_REPOSITORY)
     private readonly updateSchedulesRepository: IUpdateSchedulesRepository,
     @Inject(FIND_SCHEDULE_BY_ID_REPOSITORY)
-    private readonly findScheduleByIdRepository: FindScheduleByIdRepository,
+    private readonly findScheduleByIdRepository: IFindScheduleByIdRepository,
     @Inject(STATUS_FLOW_REPOSITORY)
     private readonly statusFlowRepository: IStatusFlowRepository,
     private readonly executionValidator: ScheduleExecutionValidatorService,
@@ -31,7 +33,7 @@ export class UpdateSchedulesService {
   async update(data: UpdateSchedulesInput, tx: Prisma.TransactionClient) {
     if (!data) {
       throw new BadRequestException(
-        'Nenhuma programação fornecida para inserção.',
+        'Nenhuma programação fornecida para atualização.',
       );
     }
 

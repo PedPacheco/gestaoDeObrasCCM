@@ -1,12 +1,11 @@
 import { Response } from 'express';
 import { AuthService } from 'src/application/usecases/auth.service';
-import { TipoUsuario, User } from 'src/domain/entities/user.entity';
+import { TipoUsuario } from 'src/domain/entities/user.entity';
 import { AuthController } from 'src/interface/controllers/auth.controller';
-import { LoginUserDTO } from 'src/interface/dtos/loginUserDto';
-import { RegisterUserDTO } from 'src/interface/dtos/registerUserDto';
 
 import { HttpStatus } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import { LoginUserDTO, RegisterUserDTO } from 'src/interface/dtos/userDTO';
 
 describe('AuthController', () => {
   let authController: AuthController;
@@ -47,16 +46,16 @@ describe('AuthController', () => {
       const mockResponse = {
         id: 1,
         username: 'teste123',
-        id_regional: 1,
-        id_turma: 1,
-        id_area: 8,
-        is_admin: true,
-        nome_usuario: 'Teste',
-        tipo_usuario: TipoUsuario.INTERNO,
-        permissao_edicao: true,
+        regionalId: 1,
+        partnerId: 1,
+        areaId: 8,
+        isAdmin: true,
+        name: 'Teste',
+        userType: TipoUsuario.INTERNO,
+        editPermission: true,
         email: 'teste@gmail.com',
-        access_token: 'token',
-        ativo: true,
+        accessToken: 'token',
+        active: true,
       };
 
       const res = {
@@ -73,7 +72,7 @@ describe('AuthController', () => {
       });
       expect(res.cookie).toHaveBeenCalledWith(
         'token',
-        mockResponse.access_token,
+        mockResponse.accessToken,
         {
           httpOnly: false,
           secure: false,
@@ -87,14 +86,14 @@ describe('AuthController', () => {
         data: {
           id: mockResponse.id,
           username: mockResponse.username,
-          nome_usuario: mockResponse.nome_usuario,
-          id_regional: mockResponse.id_regional,
-          id_area: mockResponse.id_area,
-          id_turma: mockResponse.id_turma,
-          permissao_edicao: mockResponse.permissao_edicao,
-          tipo_usuario: mockResponse.tipo_usuario,
+          name: mockResponse.name,
+          regionalId: mockResponse.regionalId,
+          areaId: mockResponse.areaId,
+          partnerId: mockResponse.partnerId,
+          editPermission: mockResponse.editPermission,
+          userType: mockResponse.userType,
           email: mockResponse.email,
-          is_admin: mockResponse.is_admin,
+          isAdmin: mockResponse.isAdmin,
         },
       });
     });
@@ -121,29 +120,30 @@ describe('AuthController', () => {
 
   describe('Register', () => {
     it('should call AuthService.register and return the result', async () => {
-      const mockResponse = new User({
+      const mockResponse = {
         id: 1,
         username: 'teste123',
-        id_regional: 1,
-        id_turma: 1,
-        id_area: 8,
-        is_admin: true,
-        nome: 'Teste',
-        tipo_usuario: TipoUsuario.INTERNO,
-        permissao_edicao: true,
+        senha: 'hashed-password',
+        name: 'Teste',
         email: 'teste@gmail.com',
-        ativo: true,
-      });
+        userType: TipoUsuario.INTERNO,
+        regionalId: 1,
+        partnerId: 1,
+        areaId: 8,
+        isAdmin: true,
+        editPermission: true,
+        active: true,
+      };
 
       const registerUserDTO: RegisterUserDTO = {
         username: 'teste123',
-        id_regional: 1,
-        id_turma: 1,
-        id_area: 8,
-        is_admin: true,
-        nome: 'Teste',
-        tipo_usuario: TipoUsuario.PARCEIRA,
-        permissao_edicao: true,
+        regionalId: 1,
+        partnerId: 1,
+        areaId: 8,
+        isAdmin: true,
+        name: 'Teste',
+        userType: TipoUsuario.PARCEIRA,
+        editPermission: true,
         email: 'teste@gmail.com',
       };
 
@@ -165,13 +165,13 @@ describe('AuthController', () => {
     it('should return internal server error if authService.register return error', async () => {
       const registerUserDTO: RegisterUserDTO = {
         username: 'teste123',
-        id_regional: 1,
-        id_turma: 1,
-        id_area: 8,
-        is_admin: true,
-        nome: 'Teste',
-        tipo_usuario: TipoUsuario.INTERNO,
-        permissao_edicao: true,
+        regionalId: 1,
+        partnerId: 1,
+        areaId: 8,
+        isAdmin: true,
+        name: 'Teste',
+        userType: TipoUsuario.INTERNO,
+        editPermission: true,
         email: 'teste@gmail.com',
       };
 

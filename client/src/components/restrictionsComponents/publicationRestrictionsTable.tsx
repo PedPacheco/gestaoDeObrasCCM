@@ -64,12 +64,12 @@ export default function PublicationRestrictionsTable({
   }, [data]);
 
   const canEdit =
-    permissions?.is_admin ||
-    (permissions?.id_area === 8 && permissions.permissao_edicao) ||
-    permissions?.tipo_usuario === "PARCEIRA" ||
-    permissions?.id_area === 7;
+    permissions?.isAdmin ||
+    (permissions?.areaId === 8 && permissions.editPermission) ||
+    permissions?.userType === "PARCEIRA" ||
+    permissions?.areaId === 7;
 
-  const canDelete = permissions?.is_admin || permissions?.id_area === 7;
+  const canDelete = permissions?.isAdmin || permissions?.areaId === 7;
 
   const handleOpenConfirmDelete = (id: number) => {
     setRestrictionToDelete(id);

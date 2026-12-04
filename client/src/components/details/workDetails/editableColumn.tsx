@@ -75,7 +75,7 @@ export const EditableColumn = ({
   }, [data.data_empreitamento, data.id_status, options.status]);
 
   const havePermission =
-    permissions?.tipo_usuario === "PARCEIRA" || !permissions?.permissao_edicao;
+    permissions?.userType === "PARCEIRA" || !permissions?.editPermission;
 
   // Obra executada: todos os campos ficam só de leitura
   const isExecuted = Number(data.id_status) === STATUS.EXECUTADA;

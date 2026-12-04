@@ -2,7 +2,6 @@ import { CheckCircleIcon, PlusIcon } from "@heroicons/react/20/solid";
 import { Tab, Tabs } from "@mui/material";
 import { ClockIcon } from "@mui/x-date-pickers";
 import { TabId } from "./editSchedule";
-import { useUser } from "@/contexts/userContext";
 
 interface TabConfig {
   id: TabId;
@@ -28,8 +27,6 @@ export function TabsServices({
   servicesDataLength,
   isVisibleTab,
 }: TabsServicesProps) {
-  const { permissions } = useUser();
-
   const tabs: TabConfig[] = [
     {
       id: "scheduled",

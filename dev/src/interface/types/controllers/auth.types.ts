@@ -1,6 +1,9 @@
 import { Request } from 'express';
-import { LoginUserResponseDTO } from '../../dtos/loginUserDto';
-import { RegisterUserResponseDTO } from '../../dtos/registerUserDto';
+
+import {
+  LoginUserResponseDTO,
+  RegisterUserResponseDTO,
+} from 'src/interface/dtos/userDTO';
 import { ApiResponse } from '../shared/apiResponse.types';
 
 // ---------- request autenticado ----------
