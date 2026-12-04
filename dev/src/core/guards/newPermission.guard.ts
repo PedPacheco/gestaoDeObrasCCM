@@ -70,7 +70,7 @@ export function AreaViewGuard(
       validateBasePermissions(user, options);
 
       if (user.userType === 'PARCEIRA') {
-        request.idParceira = convertParameterValue(`${user.id_turma}`);
+        request.idParceira = convertParameterValue(`${user.partnerId}`);
       }
 
       return true;

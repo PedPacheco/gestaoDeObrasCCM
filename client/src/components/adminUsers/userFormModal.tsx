@@ -115,6 +115,7 @@ export function UserFormModal({
         : EMPTY_FORM,
     );
   }, [open, user, reset]);
+
   useEffect(() => {
     if (isPartner) setValue("areaId", undefined, { shouldValidate: false });
   }, [isPartner, setValue]);
