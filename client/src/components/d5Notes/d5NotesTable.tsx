@@ -147,6 +147,10 @@ export function D5NotesTable({
                           bgColorClass = "bg-black text-white";
                       }
 
+                      if (column === "motivos") {
+                        cellValue = cellValue.join();
+                      }
+
                       return (
                         <TableCell
                           key={column}

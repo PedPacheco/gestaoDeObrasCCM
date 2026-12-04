@@ -91,7 +91,7 @@ export function ExportButton({
 
   return (
     <>
-      {permissions?.tipo_usuario === "PARCEIRA" && !visible ? null : (
+      {permissions?.userType === "PARCEIRA" && !visible ? null : (
         <>
           <Box
             sx={{

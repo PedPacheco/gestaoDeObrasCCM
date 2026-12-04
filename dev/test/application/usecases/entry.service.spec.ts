@@ -1,6 +1,6 @@
 import moment from 'moment';
 import { EntryService } from 'src/application/usecases/entry.service';
-import { ENTRY_REPOSITORY } from 'src/domain/repositories/IEntryRepository';
+import { ENTRY_REPOSITORY } from 'src/domain/contracts/IEntryRepository';
 import {
   GetEntryOfWorksByDayDTO,
   GetEntryOfWorksDTO,
@@ -195,6 +195,10 @@ describe('EntryService', () => {
 
       const response = {
         ...mockObrasByMonth[0],
+        municipios: 'SJC',
+        tipos: 'BTZERO',
+        turmas: 'ENGELMIG',
+        observ_obra: undefined,
         prazo_fim: moment('03/12/2024', 'DD/MM/YYYY', true).toDate(),
       };
 

@@ -1,7 +1,8 @@
-import { BadRequestException } from '@nestjs/common';
+import { ValidationError } from 'src/domain/errors/domain.error';
 import { BaseSchedule, BaseScheduleProps } from './baseSchedule.entity';
 
 export interface D5ScheduleProps extends BaseScheduleProps {
+  fiscalization?: boolean;
   d5NoteId: number;
   creatorUserId?: number;
   modifyingUserId: number;
@@ -14,6 +15,7 @@ export type D5ScheduleChanges = Omit<
 >;
 
 export class D5NoteSchedule extends BaseSchedule {
+  readonly fiscalization?: boolean;
   readonly d5NoteId: number;
   readonly creatorUserId?: number;
   readonly modifyingUserId: number;
@@ -25,6 +27,7 @@ export class D5NoteSchedule extends BaseSchedule {
   constructor(props: D5ScheduleProps) {
     super(props);
 
+    this.fiscalization = props.fiscalization ?? false;
     this.d5NoteId = props.d5NoteId;
     this.creatorUserId = props.creatorUserId;
     this.modifyingUserId = props.modifyingUserId;
@@ -33,7 +36,6 @@ export class D5NoteSchedule extends BaseSchedule {
     this.validate();
     this.validateFiles();
     this.validateExecutionFields();
-    this.validateDpFormat();
   }
 
   private get hasExecution(): boolean {
@@ -42,36 +44,36 @@ export class D5NoteSchedule extends BaseSchedule {
 
   protected validateSpecific(): void {
     if (!this.d5NoteId || this.d5NoteId <= 0) {
-      throw new BadRequestException('ID da nota D5 é obrigatório');
+      throw new ValidationError('ID da nota D5 é obrigatório');
     }
 
     if (this.id == null && (!this.creatorUserId || this.creatorUserId <= 0)) {
-      throw new BadRequestException('Utilizador criador é obrigatório');
+      throw new ValidationError('Utilizador criador é obrigatório');
     }
 
     if (!this.modifyingUserId || this.modifyingUserId <= 0) {
-      throw new BadRequestException('Utilizador modificador é obrigatório');
+      throw new ValidationError('Utilizador modificador é obrigatório');
     }
 
     if (!this.dataProg || isNaN(this.dataProg.getTime())) {
-      throw new BadRequestException('Data de programação inválida');
+      throw new ValidationError('Data de programação inválida');
     }
 
     if (!!this.startTime !== !!this.finishTime) {
-      throw new BadRequestException(
+      throw new ValidationError(
         'Informe hora de início e hora de término em conjunto',
       );
     }
 
     if (!this.serviceType) {
-      throw new BadRequestException('O tipo do serviço deve ser informado!');
+      throw new ValidationError('O tipo do serviço deve ser informado!');
     }
 
     if (
       this.responsibility &&
       this.responsibility.length > D5NoteSchedule.MAX_RESPONSIBILITY
     ) {
-      throw new BadRequestException(
+      throw new ValidationError(
         `Responsável pela restrição deve ter no máximo ${D5NoteSchedule.MAX_RESPONSIBILITY} caracteres`,
       );
     }
@@ -82,8 +84,8 @@ export class D5NoteSchedule extends BaseSchedule {
   private validateTeams(): void {
     const teams = [this.lmTeam, this.lvTeam, this.regulTeam];
 
-    if (teams.every((t) => !t)) {
-      throw new BadRequestException(
+    if (teams.every((t) => !t) && !this.fiscalization) {
+      throw new ValidationError(
         'Informe pelo menos uma equipe(LM, LV ou Regularização)',
       );
     }
@@ -92,12 +94,12 @@ export class D5NoteSchedule extends BaseSchedule {
   private validateExecutionFields(): void {
     if (!this.hasExecution) {
       if (this.filePaths.length > 0) {
-        throw new BadRequestException(
+        throw new ValidationError(
           'Só é possível anexar ficheiros após informar a execução',
         );
       }
       if (this.executionObservation) {
-        throw new BadRequestException(
+        throw new ValidationError(
           'A observação de execução só pode ser preenchida após informar a execução',
         );
       }
@@ -108,7 +110,7 @@ export class D5NoteSchedule extends BaseSchedule {
 
     // Com execução, ambos passam a ser obrigatórios
     if (this.filePaths.length === 0) {
-      throw new BadRequestException(
+      throw new ValidationError(
         'É obrigatório anexar ao menos um ficheiro quando há execução',
       );
     }
@@ -117,7 +119,7 @@ export class D5NoteSchedule extends BaseSchedule {
       !this.executionObservation ||
       this.executionObservation.trim().length === 0
     ) {
-      throw new BadRequestException(
+      throw new ValidationError(
         'A observação de execução é obrigatória quando há execução',
       );
     }
@@ -125,13 +127,13 @@ export class D5NoteSchedule extends BaseSchedule {
 
   private validateFiles(): void {
     if (this.filePaths.length > D5NoteSchedule.MAX_FILES) {
-      throw new BadRequestException(
+      throw new ValidationError(
         `Máximo de ${D5NoteSchedule.MAX_FILES} ficheiros permitidos por programação`,
       );
     }
 
     if (new Set(this.filePaths).size !== this.filePaths.length) {
-      throw new BadRequestException('Existem ficheiros duplicados');
+      throw new ValidationError('Existem ficheiros duplicados');
     }
   }
 
@@ -147,6 +149,7 @@ export class D5NoteSchedule extends BaseSchedule {
   public toPublicProps(): D5ScheduleProps {
     return {
       ...this.baseProps(),
+      fiscalization: this.fiscalization,
       d5NoteId: this.d5NoteId,
       creatorUserId: this.creatorUserId,
       modifyingUserId: this.modifyingUserId,

@@ -1,17 +1,17 @@
-import { BadRequestException } from '@nestjs/common';
+import { ValidationError } from 'src/domain/errors/domain.error';
 import { BaseSchedule, BaseScheduleProps } from './baseSchedule.entity';
 
 export interface WorkScheduleProps extends BaseScheduleProps {
-  idWork: number;
+  workId: number;
 
   // Estreitados: obrigatórios em obras
   startTime: Date;
   finishTime: Date;
 
   equipment?: string;
-  idScheduleStatus?: number;
+  statusId?: number;
   observationRestriction?: string;
-  idUser?: number;
+  userId?: number;
 
   // Restrição de programação 1
   idProgRestriction1?: number;
@@ -35,11 +35,11 @@ export class WorkSchedule extends BaseSchedule {
   declare readonly startTime: Date;
   declare readonly finishTime: Date;
 
-  readonly idWork: number;
+  readonly workId: number;
   readonly equipment?: string;
-  readonly idScheduleStatus: number;
+  readonly statusId: number;
   readonly observationRestriction?: string;
-  readonly idUser?: number;
+  readonly userId?: number;
 
   readonly idProgRestriction1: number;
   readonly responsibilityProg?: string;
@@ -55,15 +55,15 @@ export class WorkSchedule extends BaseSchedule {
   readonly restrictionStatus2?: string;
   readonly resolutionDate2?: Date;
 
-  constructor(props: WorkScheduleProps) {
+  constructor(props: WorkScheduleProps, skipValidation = false) {
     super(props);
 
-    this.idWork = props.idWork;
+    this.workId = props.workId;
     this.equipment = props.equipment;
-    this.idScheduleStatus = props.idScheduleStatus ?? 1;
+    this.statusId = props.statusId ?? 1;
 
     this.observationRestriction = props.observationRestriction;
-    this.idUser = props.idUser;
+    this.userId = props.userId;
 
     this.idProgRestriction1 = props.idProgRestriction1 ?? 1;
     this.responsibilityProg = props.responsibilityProg;
@@ -79,20 +79,20 @@ export class WorkSchedule extends BaseSchedule {
     this.restrictionStatus2 = props.restrictionStatus2;
     this.resolutionDate2 = props.resolutionDate2;
 
-    this.validate(); // ✅ sempre a última instrução
+    if (!skipValidation) this.validate();
   }
 
   protected validateSpecific(): void {
-    if (!this.idWork || this.idWork <= 0) {
-      throw new BadRequestException('ID da obra é obrigatório');
+    if (!this.workId || this.workId <= 0) {
+      throw new ValidationError('ID da obra é obrigatório');
     }
 
     if (!this.startTime || !this.finishTime) {
-      throw new BadRequestException('Horário de início e fim são obrigatórios');
+      throw new ValidationError('Horário de início e fim são obrigatórios');
     }
 
-    if (this.idScheduleStatus <= 0) {
-      throw new BadRequestException('Status da programação inválido');
+    if (this.statusId <= 0) {
+      throw new ValidationError('Status da programação inválido');
     }
   }
 
@@ -114,12 +114,12 @@ export class WorkSchedule extends BaseSchedule {
       startTime: this.startTime,
       finishTime: this.finishTime,
 
-      idWork: this.idWork,
+      workId: this.workId,
       equipment: this.equipment,
-      idScheduleStatus: this.idScheduleStatus,
+      statusId: this.statusId,
       rejected: this.rejected,
       observationRestriction: this.observationRestriction,
-      idUser: this.idUser,
+      userId: this.userId,
 
       idProgRestriction1: this.idProgRestriction1,
       responsibilityProg: this.responsibilityProg,
@@ -139,5 +139,9 @@ export class WorkSchedule extends BaseSchedule {
 
   static create(props: WorkScheduleProps): WorkSchedule {
     return new WorkSchedule(props);
+  }
+
+  static restore(props: WorkScheduleProps): WorkSchedule {
+    return new WorkSchedule(props, true);
   }
 }

@@ -13,17 +13,19 @@ interface Link {
 }
 
 export function getUserAccessLevel(userPermissions: any): UserAccessLevel {
-  if (userPermissions?.is_admin) return "admin";
-  if (userPermissions?.tipo_usuario === "PARCEIRA") return "parceira";
+  if (userPermissions?.isAdmin) return "admin";
+  if (userPermissions?.userType === "PARCEIRA") return "parceira";
   if (
-    userPermissions?.tipo_usuario === "INTERNO" &&
-    userPermissions?.permissao_edicao
+    userPermissions?.userType === "INTERNO" &&
+    userPermissions?.editPermission
   )
     return "interno_editor";
   return "interno_viewer";
 }
 
 export function canAccessLink(link: Link, userPermissions: any): boolean {
+  if (!userPermissions) return false;
+
   const accessLevel = getUserAccessLevel(userPermissions);
 
   // Admin acessa tudo
@@ -38,7 +40,7 @@ export function canAccessLink(link: Link, userPermissions: any): boolean {
   if (
     link.allowedAreas?.length &&
     !link.allowedAreas.includes(userPermissions?.id_area) &&
-    userPermissions.tipo_usuario === "INTERNO"
+    userPermissions?.userType === "INTERNO"
   ) {
     return false;
   }
@@ -50,7 +52,7 @@ export const links: Link[] = [
     name: "Tela inicial",
     href: "/",
     allowedFor: ["interno_editor", "interno_viewer", "parceira"],
-    allowedAreas: [8, 1, 9],
+    allowedAreas: [8, 1, 9, 10],
   },
   {
     name: "Relatórios",
@@ -184,7 +186,7 @@ export const links: Link[] = [
     name: "Programação",
     href: null,
     allowedFor: ["interno_editor", "interno_viewer", "parceira"],
-    allowedAreas: [8, 1, 2, 3, 4, 5, 6, 7, 9],
+    allowedAreas: [8, 1, 2, 3, 4, 5, 6, 7, 9, 10],
     submenu: [
       {
         name: "Resumo mensal - Mão de Obra",
@@ -208,13 +210,19 @@ export const links: Link[] = [
         name: "Programação por data",
         href: "/programacao/por-data",
         allowedFor: ["interno_editor", "interno_viewer", "parceira"],
-        allowedAreas: [8, 1, 2, 3, 4, 5, 6, 7, 9],
+        allowedAreas: [8, 1, 2, 3, 4, 5, 6, 7, 9, 10],
       },
       {
         name: "Programações notas D5",
         href: "/programacao/notas-d5",
         allowedFor: ["interno_editor", "interno_viewer", "parceira"],
         allowedAreas: [8, 1, 9],
+      },
+      {
+        name: "Equipes para Contingência",
+        href: "/programacao/recursos-contingencia",
+        allowedFor: ["interno_editor", "interno_viewer", "parceira"],
+        allowedAreas: [8],
       },
     ],
   },
@@ -236,13 +244,19 @@ export const links: Link[] = [
         allowedFor: ["interno_editor", "interno_viewer", "parceira"],
         allowedAreas: [8, 1, 7],
       },
+      // {
+      //   name: "Reclamações e Ouvidoria",
+      //   href: "/restricoes/reclamacoes-ouvidoria",
+      //   allowedFor: ["interno_editor", "interno_viewer"],
+      //   allowedAreas: [8, 1, 7],
+      // },
     ],
   },
   {
     name: "Mapa de obras",
     href: "/mapa-obras",
     allowedFor: ["interno_editor", "interno_viewer", "parceira"],
-    allowedAreas: [8, 1, 2, 3, 4, 5, 6, 7, 9],
+    allowedAreas: [8, 1, 2, 3, 4, 5, 6, 7, 9, 10],
   },
   {
     name: "Obras em carteira",
@@ -269,7 +283,7 @@ export const links: Link[] = [
     allowedAreas: [8, 1],
   },
   {
-    name: "Usuários",
+    name: "Controle de Usuários",
     href: "/usuarios",
     allowedFor: ["admin"],
   },

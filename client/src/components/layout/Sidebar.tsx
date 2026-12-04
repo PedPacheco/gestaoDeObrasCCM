@@ -26,7 +26,7 @@ export function Sidebar({ open, changeOpen, pathname }: SidebarProps) {
   const [isClient, setIsClient] = useState<boolean>(false);
 
   const router = useRouter();
-  const { permissions } = useUser();
+  const { permissions, logout } = useUser();
   const sidebarRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -75,7 +75,7 @@ export function Sidebar({ open, changeOpen, pathname }: SidebarProps) {
             <div className="flex h-10 items-center gap-2 rounded-lg px-2">
               <Input
                 type="text"
-                className="grow text-sm md:text-base text-zinc-200 px-2 bg-[#404d5e] rounded-xl"
+                className="grow text-sm md:text-base !text-zinc-200 px-2 bg-[#404d5e] rounded-xl"
                 onChange={(e) => setWork(e.target.value)}
               />
               <button type="submit">
@@ -164,7 +164,6 @@ export function Sidebar({ open, changeOpen, pathname }: SidebarProps) {
         </nav>
       </div>
 
-      {/* 🔻 FOOTER FIXO (LOGO) */}
       <div className="flex justify-center items-center pb-4 pr-6 border-t border-[#2f3c4f]">
         <Image
           src="/logo-sigo.png"

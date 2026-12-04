@@ -22,7 +22,6 @@ import {
 } from "@mui/material";
 import { DatePicker, LocalizationProvider } from "@mui/x-date-pickers";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
-import { permission } from "process";
 
 interface RestrictionDrawerProps {
   open: boolean;
@@ -30,7 +29,7 @@ interface RestrictionDrawerProps {
   data: any | null;
   onSave: (updated: any) => void;
   restrictionsValues: any[];
-  idWork?: number;
+  workId?: number;
   idParceira: number;
   isInsert: boolean;
 }
@@ -63,7 +62,7 @@ export default function RestrictionDrawer({
   data,
   onSave,
   restrictionsValues,
-  idWork,
+  workId,
   idParceira,
   isInsert,
 }: RestrictionDrawerProps) {
@@ -90,12 +89,12 @@ export default function RestrictionDrawer({
         {
           ...INITIAL_FORM_DATA,
           responsibleName: responsibleEnginner?.name,
-          idUser: user?.id,
-          id: idWork,
+          userId: user?.id,
+          id: workId,
         },
       ]);
     }
-  }, [data, idWork, responsibleEnginner?.name, user]);
+  }, [data, workId, responsibleEnginner?.name, user]);
 
   const handleChange = (index: number, field: string, value: any) => {
     setForm((prev) =>
@@ -128,8 +127,8 @@ export default function RestrictionDrawer({
         ...prev,
         {
           ...INITIAL_FORM_DATA,
-          id: idWork,
-          idUser: user?.id,
+          id: workId,
+          userId: user?.id,
           responsibleName: responsibleEnginner?.name,
         },
       ];
@@ -162,8 +161,8 @@ export default function RestrictionDrawer({
               <InputLabel>Restrição</InputLabel>
               <Select
                 disabled={
-                  !permissions?.is_admin &&
-                  ![7].includes(permissions?.id_area ?? -1)
+                  !permissions?.isAdmin &&
+                  ![7].includes(permissions?.areaId ?? -1)
                 }
                 value={restriction.idRestriction || 1}
                 onChange={(e) =>
@@ -183,8 +182,8 @@ export default function RestrictionDrawer({
               <InputLabel>Responsabilidade</InputLabel>
               <Select
                 disabled={
-                  !permissions?.is_admin &&
-                  ![7].includes(permissions?.id_area ?? -1)
+                  !permissions?.isAdmin &&
+                  ![7].includes(permissions?.areaId ?? -1)
                 }
                 value={restriction.responsibility || ""}
                 onChange={(e) =>
@@ -231,8 +230,8 @@ export default function RestrictionDrawer({
               }
               disabled={
                 !(
-                  permissions?.is_admin ||
-                  [7].includes(permissions?.id_area ?? -1)
+                  permissions?.isAdmin ||
+                  [7].includes(permissions?.areaId ?? -1)
                 )
               }
               margin="normal"
@@ -246,9 +245,9 @@ export default function RestrictionDrawer({
                 handleChange(index, "constructionObservation", e.target.value)
               }
               disabled={
-                !permissions?.is_admin &&
-                permissions?.id_area !== 8 &&
-                !permissions?.permissao_edicao
+                !permissions?.isAdmin &&
+                permissions?.areaId !== 8 &&
+                !permissions?.editPermission
               }
               margin="normal"
             />
@@ -261,9 +260,9 @@ export default function RestrictionDrawer({
                 <DatePicker
                   label="Data resolução"
                   disabled={
-                    !permissions?.is_admin &&
-                    permissions?.id_area !== 8 &&
-                    !permissions?.permissao_edicao
+                    !permissions?.isAdmin &&
+                    permissions?.areaId !== 8 &&
+                    !permissions?.editPermission
                   }
                   value={
                     restriction.resolutionDate
@@ -310,8 +309,8 @@ export default function RestrictionDrawer({
                 onClick={removeRestriction}
                 disabled={
                   form.length <= 1 ||
-                  !permissions?.is_admin ||
-                  ![7].includes(permissions?.id_area ?? -1)
+                  !permissions?.isAdmin ||
+                  ![7].includes(permissions?.areaId ?? -1)
                 }
               >
                 <TrashIcon />

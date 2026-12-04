@@ -1,8 +1,8 @@
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 
+import ConfirmationModalComponent from "@/components/common/confirmationModal";
 import { LoadingComponent } from "@/components/common/Loading";
-import ConfirmationScheduleModalComponent from "@/components/common/confirmationScheduleModal";
 import {
   MATERIAL_OR_SERVICE_OPTIONS,
   SERVICE_OPERATIONS,
@@ -108,7 +108,7 @@ export function ScheduleHistory({
           disabled={
             ["Programado", "Concluído", "Parcial", "Cancelado"].includes(
               statusSchedule,
-            ) || permissions?.tipo_usuario === "PARCEIRA"
+            ) || permissions?.userType === "PARCEIRA"
           }
         >
           CANCELAR
@@ -255,8 +255,8 @@ export function ScheduleHistory({
       </div>
 
       {idSchedule && (
-        <ConfirmationScheduleModalComponent
-          idSchedule={idSchedule}
+        <ConfirmationModalComponent
+          actionId={idSchedule}
           message="Você deseja realmente cancelar essa programação ?"
           onClose={() => setOpenConfirmationModal(false)}
           onConfirm={cancelServices}

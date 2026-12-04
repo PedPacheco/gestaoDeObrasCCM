@@ -1,5 +1,6 @@
 "use client";
 
+import { EDITABLE_COLUMNS } from "@/constants/executionCapacity";
 import { useUser } from "@/contexts/userContext";
 import {
   Paper,
@@ -28,21 +29,6 @@ export function ExecutionCapacityTable({
 }: ExecutionCapacityTableProps) {
   const { permissions, user } = useUser();
 
-  const editableColumns = [
-    "jan",
-    "fev",
-    "mar",
-    "abr",
-    "mai",
-    "jun",
-    "jul",
-    "ago",
-    "set",
-    "out",
-    "nov",
-    "dez",
-  ];
-
   const handleValueChange = (
     rowIndex: number,
     column: string,
@@ -60,9 +46,9 @@ export function ExecutionCapacityTable({
   };
 
   const havePermission =
-    permissions?.tipo_usuario === "PARCEIRA" ||
-    permissions?.is_admin ||
-    (permissions?.id_area === 8 && permissions.permissao_edicao);
+    permissions?.userType === "PARCEIRA" ||
+    permissions?.isAdmin ||
+    (permissions?.areaId === 8 && permissions.editPermission);
 
   return (
     <TableContainer
@@ -73,7 +59,7 @@ export function ExecutionCapacityTable({
         <TableHead>
           <TableRow>
             {Object.keys(columns).map((column) => {
-              const isEditable = editableColumns.includes(column);
+              const isEditable = EDITABLE_COLUMNS.includes(column);
 
               return (
                 <TableCell
@@ -92,9 +78,9 @@ export function ExecutionCapacityTable({
           {data.map((item, rowIndex) => (
             <TableRow key={rowIndex} className="h-16">
               {Object.keys(columns).map((column, colIndex) => {
-                const isEditable = editableColumns.includes(column);
+                const isEditable = EDITABLE_COLUMNS.includes(column);
                 const canEdit =
-                  user?.id_regional === item.id_regional && havePermission;
+                  user?.regionalId === item.id_regional && havePermission;
 
                 return (
                   <TableCell

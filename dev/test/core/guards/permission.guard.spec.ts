@@ -47,7 +47,7 @@ describe('AreaPermissionGuards', () => {
     it('should throw ForbiddenException when adminOnly is true and user is not admin', async () => {
       const Guard = AreaViewGuard({ adminOnly: true });
       const guard = new Guard();
-      const user = { is_admin: false, tipo_usuario: 'INTERNO', id_area: 1 };
+      const user = { isAdmin: false, userType: 'INTERNO', areaId: 1 };
       const context = createMockExecutionContext(user);
 
       await expect(guard.canActivate(context)).rejects.toThrow(
@@ -60,7 +60,7 @@ describe('AreaPermissionGuards', () => {
     it('should allow access when adminOnly is true and user is admin', async () => {
       const Guard = AreaViewGuard({ adminOnly: true });
       const guard = new Guard();
-      const user = { is_admin: true, tipo_usuario: 'INTERNO', id_area: 1 };
+      const user = { isAdmin: true, userType: 'INTERNO', areaId: 1 };
       const context = createMockExecutionContext(user);
 
       await expect(guard.canActivate(context)).resolves.toBe(true);
@@ -72,7 +72,7 @@ describe('AreaPermissionGuards', () => {
         blockPartner: true,
       });
       const guard = new Guard();
-      const user = { is_admin: true, tipo_usuario: 'PARCEIRA', id_area: 99 };
+      const user = { isAdmin: true, userType: 'PARCEIRA', areaId: 99 };
       const context = createMockExecutionContext(user);
 
       await expect(guard.canActivate(context)).resolves.toBe(true);
@@ -82,8 +82,8 @@ describe('AreaPermissionGuards', () => {
       const Guard = AreaViewGuard({ blockPartner: true });
       const guard = new Guard();
       const user = {
-        is_admin: false,
-        tipo_usuario: 'PARCEIRA',
+        isAdmin: false,
+        userType: 'PARCEIRA',
         id_turma: 10,
       };
       const context = createMockExecutionContext(user);
@@ -95,10 +95,10 @@ describe('AreaPermissionGuards', () => {
       );
     });
 
-    it('should throw ForbiddenException when INTERNO user has no id_area', async () => {
+    it('should throw ForbiddenException when INTERNO user has no areaId', async () => {
       const Guard = AreaViewGuard();
       const guard = new Guard();
-      const user = { is_admin: false, tipo_usuario: 'INTERNO', id_area: null };
+      const user = { isAdmin: false, userType: 'INTERNO', areaId: null };
       const context = createMockExecutionContext(user);
 
       await expect(guard.canActivate(context)).rejects.toThrow(
@@ -109,7 +109,7 @@ describe('AreaPermissionGuards', () => {
     it('should throw ForbiddenException when INTERNO user area is not in allowedAreas', async () => {
       const Guard = AreaViewGuard({ allowedAreas: [1, 2, 3] });
       const guard = new Guard();
-      const user = { is_admin: false, tipo_usuario: 'INTERNO', id_area: 5 };
+      const user = { isAdmin: false, userType: 'INTERNO', areaId: 5 };
       const context = createMockExecutionContext(user);
 
       await expect(guard.canActivate(context)).rejects.toThrow(
@@ -120,7 +120,7 @@ describe('AreaPermissionGuards', () => {
     it('should allow INTERNO user when area is in allowedAreas', async () => {
       const Guard = AreaViewGuard({ allowedAreas: [1, 2, 3] });
       const guard = new Guard();
-      const user = { is_admin: false, tipo_usuario: 'INTERNO', id_area: 2 };
+      const user = { isAdmin: false, userType: 'INTERNO', areaId: 2 };
       const context = createMockExecutionContext(user);
 
       await expect(guard.canActivate(context)).resolves.toBe(true);
@@ -129,7 +129,7 @@ describe('AreaPermissionGuards', () => {
     it('should allow INTERNO user when allowedAreas is empty', async () => {
       const Guard = AreaViewGuard({ allowedAreas: [] });
       const guard = new Guard();
-      const user = { is_admin: false, tipo_usuario: 'INTERNO', id_area: 99 };
+      const user = { isAdmin: false, userType: 'INTERNO', areaId: 99 };
       const context = createMockExecutionContext(user);
 
       await expect(guard.canActivate(context)).resolves.toBe(true);
@@ -138,7 +138,7 @@ describe('AreaPermissionGuards', () => {
     it('should use default options when none are provided', async () => {
       const Guard = AreaViewGuard();
       const guard = new Guard();
-      const user = { is_admin: false, tipo_usuario: 'INTERNO', id_area: 5 };
+      const user = { isAdmin: false, userType: 'INTERNO', areaId: 5 };
       const context = createMockExecutionContext(user);
 
       await expect(guard.canActivate(context)).resolves.toBe(true);
@@ -153,8 +153,8 @@ describe('AreaPermissionGuards', () => {
       const Guard = AreaViewGuard();
       const guard = new Guard();
       const user = {
-        is_admin: false,
-        tipo_usuario: 'PARCEIRA',
+        isAdmin: false,
+        userType: 'PARCEIRA',
         id_turma: 42,
       };
       const request = { user } as any;
@@ -174,7 +174,7 @@ describe('AreaPermissionGuards', () => {
     it('should not set idParceira when user is INTERNO', async () => {
       const Guard = AreaViewGuard();
       const guard = new Guard();
-      const user = { is_admin: false, tipo_usuario: 'INTERNO', id_area: 1 };
+      const user = { isAdmin: false, userType: 'INTERNO', areaId: 1 };
       const request = { user } as any;
 
       const context = {
@@ -191,7 +191,7 @@ describe('AreaPermissionGuards', () => {
     it('should not set idParceira when user is admin', async () => {
       const Guard = AreaViewGuard();
       const guard = new Guard();
-      const user = { is_admin: true, tipo_usuario: 'INTERNO', id_area: 1 };
+      const user = { isAdmin: true, userType: 'INTERNO', areaId: 1 };
       const request = { user } as any;
 
       const context = {
@@ -224,10 +224,10 @@ describe('AreaPermissionGuards', () => {
       const Guard = AreaEditGuard();
       const guard = new Guard();
       const user = {
-        is_admin: true,
-        tipo_usuario: 'INTERNO',
-        id_area: 8,
-        permissao_edicao: false,
+        isAdmin: true,
+        userType: 'INTERNO',
+        areaId: 8,
+        editPermission: false,
       };
       const context = createMockExecutionContext(user);
 
@@ -238,10 +238,10 @@ describe('AreaPermissionGuards', () => {
       const Guard = AreaEditGuard();
       const guard = new Guard();
       const user = {
-        is_admin: false,
-        tipo_usuario: 'INTERNO',
-        id_area: 8,
-        permissao_edicao: false,
+        isAdmin: false,
+        userType: 'INTERNO',
+        areaId: 8,
+        editPermission: false,
       };
       const context = createMockExecutionContext(user);
 
@@ -256,10 +256,10 @@ describe('AreaPermissionGuards', () => {
       const Guard = AreaEditGuard();
       const guard = new Guard();
       const user = {
-        is_admin: false,
-        tipo_usuario: 'INTERNO',
-        id_area: 8,
-        permissao_edicao: true,
+        isAdmin: false,
+        userType: 'INTERNO',
+        areaId: 8,
+        editPermission: true,
       };
       const context = createMockExecutionContext(user);
 
@@ -270,10 +270,10 @@ describe('AreaPermissionGuards', () => {
       const Guard = AreaEditGuard();
       const guard = new Guard();
       const user = {
-        is_admin: false,
-        tipo_usuario: 'INTERNO',
-        id_area: 3,
-        permissao_edicao: false,
+        isAdmin: false,
+        userType: 'INTERNO',
+        areaId: 3,
+        editPermission: false,
       };
       const context = createMockExecutionContext(user);
 
@@ -284,10 +284,10 @@ describe('AreaPermissionGuards', () => {
       const Guard = AreaEditGuard();
       const guard = new Guard();
       const user = {
-        is_admin: false,
-        tipo_usuario: 'PARCEIRA',
+        isAdmin: false,
+        userType: 'PARCEIRA',
         id_turma: 5,
-        permissao_edicao: false,
+        editPermission: false,
       };
       const context = createMockExecutionContext(user);
 
@@ -298,9 +298,9 @@ describe('AreaPermissionGuards', () => {
       const Guard = AreaEditGuard({ blockPartner: true });
       const guard = new Guard();
       const user = {
-        is_admin: false,
-        tipo_usuario: 'PARCEIRA',
-        id_turma: 5,
+        isAdmin: false,
+        userType: 'PARCEIRA',
+        partnerId: 5,
       };
       const context = createMockExecutionContext(user);
 
@@ -315,9 +315,9 @@ describe('AreaPermissionGuards', () => {
       const Guard = AreaEditGuard({ adminOnly: true });
       const guard = new Guard();
       const user = {
-        is_admin: false,
-        tipo_usuario: 'INTERNO',
-        id_area: 1,
+        isAdmin: false,
+        userType: 'INTERNO',
+        areaId: 1,
       };
       const context = createMockExecutionContext(user);
 
@@ -328,13 +328,13 @@ describe('AreaPermissionGuards', () => {
       );
     });
 
-    it('should throw ForbiddenException when INTERNO user has no id_area', async () => {
+    it('should throw ForbiddenException when INTERNO user has no areaId', async () => {
       const Guard = AreaEditGuard();
       const guard = new Guard();
       const user = {
-        is_admin: false,
-        tipo_usuario: 'INTERNO',
-        id_area: undefined,
+        isAdmin: false,
+        userType: 'INTERNO',
+        areaId: undefined,
       };
       const context = createMockExecutionContext(user);
 
@@ -347,9 +347,9 @@ describe('AreaPermissionGuards', () => {
       const Guard = AreaEditGuard({ allowedAreas: [1, 2] });
       const guard = new Guard();
       const user = {
-        is_admin: false,
-        tipo_usuario: 'INTERNO',
-        id_area: 5,
+        isAdmin: false,
+        userType: 'INTERNO',
+        areaId: 5,
       };
       const context = createMockExecutionContext(user);
 

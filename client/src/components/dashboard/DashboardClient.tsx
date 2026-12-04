@@ -81,16 +81,6 @@ interface Props {
   filtersData: any;
 }
 
-export const EXCLUDE_PARCEIRAS = new Set([
-  "EDP",
-  "ELETROREDE",
-  "MONTELBRAS",
-  "COMPEL",
-  "ROTARY",
-  "NÃO DEFINIDO",
-  "NAO DEFINIDO",
-]);
-
 type Tab =
   | "geral"
   | "mao-de-obra"
@@ -129,7 +119,7 @@ export default function DashboardClient({
 }: Props) {
   const { permissions } = useUser();
 
-  const isRestricted = permissions?.id_area === 9;
+  const isRestricted = permissions?.areaId === 9;
   const isLoaded = permissions !== null && permissions !== undefined;
 
   const tabSwitcherRef = useRef<HTMLDivElement>(null);
@@ -137,24 +127,19 @@ export default function DashboardClient({
   const [activeTab, setActiveTab] = useState<Tab>("mao-de-obra");
 
   useEffect(() => {
-    if (isRestricted) {
-      setActiveTab("metas-recomposicao");
-    }
-  }, [isRestricted]);
+    const measure = () => {
+      if (tabSwitcherRef.current) {
+        setTabSwitcherHeight(tabSwitcherRef.current.offsetHeight);
+      }
+    };
 
-  useEffect(() => {
-    if (!tabSwitcherRef.current) return;
+    measure();
 
-    const observer = new ResizeObserver(([entry]) => {
-      setTabSwitcherHeight(entry.contentRect.height);
-    });
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [activeTab, isLoaded]);
 
-    observer.observe(tabSwitcherRef.current);
-
-    return () => observer.disconnect();
-  }, []);
-
-  const filtersTop = 76 + tabSwitcherHeight;
+  const filtersTop = 64 + tabSwitcherHeight;
 
   const partners = [
     { name: "Engelmig", logo: "/engelmig-logo.png" },

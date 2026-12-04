@@ -3,12 +3,12 @@
 import dayjs from "dayjs";
 import { Dispatch, SetStateAction } from "react";
 
+import { useUser } from "@/contexts/userContext";
+import { FilterOption, FiltersInterface } from "@/types/genericFilterSchema";
 import { capitalize } from "@/utils/formatValue";
 import { FormControl, InputLabel, MenuItem, Select } from "@mui/material";
 import { DatePicker, LocalizationProvider } from "@mui/x-date-pickers";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
-import { useUser } from "@/contexts/userContext";
-import { FilterOption, FiltersInterface } from "@/types/genericFilterSchema";
 
 type SelectItem = string | number;
 
@@ -36,7 +36,7 @@ export function FiltersExecutionCapacity({
   const { permissions } = useUser();
 
   // ✅ Regra de permissão
-  const isPartialView = permissions?.tipo_usuario === "PARCEIRA";
+  const isPartialView = permissions?.userType === "PARCEIRA";
 
   // ✅ Um único filtro, com type predicate -> elimina o "possibly undefined"
   const filteredEntries = Object.entries(filtersData).filter(

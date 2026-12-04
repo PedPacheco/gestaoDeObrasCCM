@@ -1,13 +1,20 @@
 import { Cache } from 'cache-manager';
+
 import {
-  FILTERS_REPOSITORY,
-  IFiltersRepository,
-} from 'src/domain/repositories/IFiltersRepository';
-import { FiltersDto } from 'src/interface/dtos/filtersDto';
+  FilterCondition,
+  GetFiltersInput,
+  GetFiltersOutput,
+  OvnotaFilterRow,
+} from '../types';
 
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { Inject, Injectable } from '@nestjs/common';
-import { resolveOrdemDiagrama } from 'src/utils/resolveOrdemDiagrama';
+import {
+  FILTERS_REPOSITORY,
+  IFiltersRepository,
+} from 'src/domain/contracts/IFiltersRepository';
+import { resolveOrdemDiagrama } from 'src/domain/services/workOrder.rules';
+import { toWorkOrderNumbers } from 'src/infra/shared/workOrderNumbers';
 
 @Injectable()
 export class FiltersService {
@@ -35,10 +42,14 @@ export class FiltersService {
       statusSap,
       equipes,
       notaD5,
-    }: FiltersDto,
-    condition?: any,
-  ) {
-    const result: Record<string, any[]> = {};
+      area,
+    }: GetFiltersInput,
+    condition?: FilterCondition,
+  ): Promise<GetFiltersOutput> {
+    const result = {};
+
+    condition =
+      condition == null || condition === 'undefined' ? undefined : condition;
 
     if (regional) {
       result['regional'] = await this.getCachedData('regionais', () =>
@@ -124,7 +135,7 @@ export class FiltersService {
 
     if (ovnota) {
       result['ovnota'] = await this.getCachedData('ovnota', async () => {
-        const works = await this.filtersRepository.getData(
+        const works = await this.filtersRepository.getData<OvnotaFilterRow>(
           'obras',
           [
             'id',
@@ -143,7 +154,7 @@ export class FiltersService {
           id: work.id,
           ovnota: work.ovnota,
           concluida: work.data_conclusao !== null,
-          ordemDiagrama: resolveOrdemDiagrama(work),
+          ordemDiagrama: resolveOrdemDiagrama(toWorkOrderNumbers(work)),
         }));
       });
     }
@@ -193,6 +204,12 @@ export class FiltersService {
     if (statusSap) {
       result['statusSap'] = await this.getCachedData('status_sap', () =>
         this.filtersRepository.getData('status_sap', ['id', 'codigo_sap']),
+      );
+    }
+
+    if (area) {
+      result['area'] = await this.getCachedData('areas', () =>
+        this.filtersRepository.getData('areas', ['id', 'nome']),
       );
     }
 

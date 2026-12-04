@@ -50,7 +50,7 @@ const columnConfig = [
     wide: true,
   },
   { key: "chi", label: "CHI", type: "text" },
-  { key: "num_dp", label: "Número DP", type: "text" },
+  { key: "num_dp", label: "Número DP/BRA", type: "text" },
   { key: "chave_provisoria", label: "Chave provisória", type: "text" },
   { key: "equipe_linha_morta", label: "Equipe LM", type: "text" },
   { key: "equipe_linha_viva", label: "Equipe LV", type: "text" },
@@ -188,7 +188,7 @@ export default function SchedulePanelItem({
       (key === "confirmada" && status_prog === "Programado") ||
       (key === "reprovada" &&
         ["Parcial", "Concluído", "Cancelado"].includes(status_prog)) ||
-      permissions?.tipo_usuario === "PARCEIRA"
+      permissions?.userType === "PARCEIRA"
     );
   };
 
@@ -196,13 +196,13 @@ export default function SchedulePanelItem({
     permissions: any,
     exec?: number | null,
   ): boolean => {
-    const isAdmin = permissions?.is_admin === true;
+    const isAdmin = permissions?.isAdmin === true;
 
     const isArea8WithEditPermission =
-      permissions?.id_area === 8 && permissions?.permissao_edicao === true;
+      permissions?.areaId === 8 && permissions?.editPermission === true;
 
     const isParceiraAllowedStatus =
-      permissions?.tipo_usuario === "PARCEIRA" &&
+      permissions?.userType === "PARCEIRA" &&
       !statusToDisable.includes(statusWork) &&
       exec === null;
 

@@ -1,5 +1,6 @@
 import { DateFilter } from "@/components/common/filter/DateFilter";
 import { MultipleSelectComponent } from "@/components/common/filter/MultipleSelect";
+import { filterPartners } from "@/constants/excludePartners";
 import {
   FilterMode,
   MotivoTab,
@@ -7,7 +8,6 @@ import {
 import { WEEKS } from "@/utils/weeks";
 import { Dayjs } from "dayjs";
 import { useEffect, useRef, useState } from "react";
-import { EXCLUDE_PARCEIRAS } from "../DashboardClient";
 
 interface FiltersData {
   regional?: Array<Record<string, any>>;
@@ -289,12 +289,7 @@ export function AdvancePartnerFilters({
             <div className="min-w-0 flex-1">
               <MultipleSelectComponent
                 label="Parceira"
-                menuItems={
-                  filtersData.parceira?.filter(
-                    (item) =>
-                      !EXCLUDE_PARCEIRAS.has(item.turma.toUpperCase().trim()),
-                  ) ?? []
-                }
+                menuItems={filterPartners(filtersData.parceira)}
                 selectedItem={selectedParceira}
                 setSelectedItem={setSelectedParceira}
                 valueKey="id"

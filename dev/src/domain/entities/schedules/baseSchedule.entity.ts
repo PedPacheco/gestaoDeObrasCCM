@@ -1,4 +1,11 @@
-import { BadRequestException } from '@nestjs/common';
+import { ValidationError } from 'src/domain/errors/domain.error';
+import {
+  DocumentRule,
+  DP_REGEX,
+  MIN_NUM_BRA,
+  parseDpAndBra,
+  getDocumentRule as resolveDocumentRule,
+} from 'src/domain/services/requireDpNumber.service';
 
 export interface BaseScheduleProps {
   // Obrigatórios
@@ -55,7 +62,12 @@ export abstract class BaseSchedule {
 
   readonly rejected: boolean;
 
-  private static readonly MAX_NUM_DP = 8;
+  private static readonly MISSING_MESSAGES: Record<DocumentRule, string> = {
+    DP: 'Falta inserir número do DP',
+    BRA: 'Falta inserir número do BRA',
+    DP_AND_BRA:
+      'Este tipo de serviço exige o DP e o BRA. Informe os dois separados por "-" ou "/" (ex.: 12345678-BRA000000001)',
+  };
 
   protected constructor(props: BaseScheduleProps) {
     this.dataProg = props.dataProg;
@@ -111,11 +123,11 @@ export abstract class BaseSchedule {
   /** Template method: regras comuns + hook da subclasse. */
   protected validate(): void {
     if (this.prog < 0 || this.prog > 100) {
-      throw new BadRequestException('Programado deve estar entre 0 e 100');
+      throw new ValidationError('Programado deve estar entre 0 e 100');
     }
 
     if (this.exec !== undefined && (this.exec < 0 || this.exec > 100)) {
-      throw new BadRequestException('Executado deve estar entre 0 e 100');
+      throw new ValidationError('Executado deve estar entre 0 e 100');
     }
 
     if (
@@ -123,57 +135,94 @@ export abstract class BaseSchedule {
       this.finishTime &&
       this.startTime >= this.finishTime
     ) {
-      throw new BadRequestException(
-        'Horário de fim deve ser posterior ao início',
-      );
-    }
-
-    if (this.numDp && this.numDp.length > BaseSchedule.MAX_NUM_DP) {
-      throw new BadRequestException(
-        `Número do DP deve ter no máximo ${BaseSchedule.MAX_NUM_DP} caracteres`,
-      );
+      throw new ValidationError('Horário de fim deve ser posterior ao início');
     }
 
     this.validateSpecific();
+    this.validateDpFormat();
   }
 
   /** Regras próprias de cada tipo de programação. */
   protected abstract validateSpecific(): void;
 
-  protected checkTypeOfService(): boolean {
-    if (!this.serviceType) return false;
-
-    const serviceTypeRequireDp = ['dp', 'lv', 'regularização', 'rd'];
-
-    return serviceTypeRequireDp.includes(this.serviceType.toLowerCase());
+  /**
+   * Documento esperado no numDp (regra definida em service-document.rule.ts):
+   * - "dp + lv"                                → DP ou BRA
+   * - "lv", "lv + obra livre"                  → BRA
+   * - "dp", "regularização", "desativação rd"  → DP
+   * - fora da lista                            → null
+   */
+  protected getDocumentRule(): DocumentRule | null {
+    return resolveDocumentRule(this.serviceType);
   }
 
+  /** Valida o formato do número, se estiver preenchido (sem o tornar obrigatório). */
   protected validateDpFormat(): void {
-    const dp = this.numDp?.trim();
+    const value = this.numDp?.trim();
+    if (!value || value === '0') return;
 
-    if (!dp) return;
+    const rule = this.getDocumentRule();
+    if (!rule) return; // fora da lista: sem validação
 
-    if (!/^\d{8}$/.test(dp)) {
-      throw new BadRequestException(
-        'Número do DP deve conter exatamente 8 dígitos',
-      );
-    }
+    this.assertDocumentFormat(value, rule);
   }
 
-  /** Regra de confirmação: DP obrigatório com 8 dígitos. */
+  /** Regra de confirmação: DP (8 dígitos) e/ou BRA (mín. 12 caracteres) obrigatório. */
   public requireDpNumber(): void {
-    if (!this.checkTypeOfService()) return;
+    const rule = this.getDocumentRule();
+    if (!rule) return;
 
-    const dp = this.numDp?.trim();
+    const value = this.numDp?.trim();
 
-    if (!dp || dp === '0') {
-      throw new BadRequestException('Falta inserir número do DP');
+    if (!value || value === '0') {
+      throw new ValidationError(BaseSchedule.MISSING_MESSAGES[rule]);
     }
 
-    if (!/^\d{8}$/.test(dp)) {
-      throw new BadRequestException(
-        'Número do DP deve conter exatamente 8 dígitos',
-      );
+    this.assertDocumentFormat(value, rule);
+  }
+
+  private assertDocumentFormat(value: string, rule: DocumentRule): void {
+    switch (rule) {
+      case 'DP':
+        if (!DP_REGEX.test(value)) {
+          throw new ValidationError(
+            'Número do DP deve conter exatamente 8 dígitos',
+          );
+        }
+        return;
+
+      case 'BRA':
+        if (value.length < MIN_NUM_BRA) {
+          throw new ValidationError(
+            `Número do BRA deve conter no mínimo ${MIN_NUM_BRA} caracteres`,
+          );
+        }
+        return;
+
+      case 'DP_AND_BRA': {
+        const parsed = parseDpAndBra(value);
+
+        if (!parsed) {
+          throw new ValidationError(BaseSchedule.MISSING_MESSAGES.DP_AND_BRA);
+        }
+        if (!parsed.dp) {
+          throw new ValidationError(BaseSchedule.MISSING_MESSAGES.DP);
+        }
+        if (!parsed.bra) {
+          throw new ValidationError(BaseSchedule.MISSING_MESSAGES.BRA);
+        }
+        if (!DP_REGEX.test(parsed.dp)) {
+          throw new ValidationError(
+            'Número do DP deve conter exatamente 8 dígitos',
+          );
+        }
+        if (parsed.bra.length < MIN_NUM_BRA) {
+          throw new ValidationError(
+            `Número do BRA deve conter no mínimo ${MIN_NUM_BRA} caracteres`,
+          );
+        }
+        return;
+      }
     }
   }
 }

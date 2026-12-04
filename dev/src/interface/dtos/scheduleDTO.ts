@@ -10,6 +10,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+import { DisableWhitelist } from 'src/shared/costants';
 import { convertParameterValue } from 'src/utils/convertParameterValue';
 import { ExecutionReportDataDTO } from './executionReportDTO';
 import { ScheduleServicesDTO } from './workServicesDTO';
@@ -223,7 +224,7 @@ export class RejectScheduleDTO {
 
 export class NewSchedulesDataDTO {
   @IsNumber()
-  idWork: number;
+  workId: number;
 
   @IsDate()
   @Type(() => Date)
@@ -343,7 +344,7 @@ export class NewSchedulesDataDTO {
 
 export class SchedulesDataDTO {
   @IsNumber()
-  idWork: number;
+  workId: number;
 
   @IsDate()
   @Type(() => Date)
@@ -513,6 +514,7 @@ export class CreateScheduleWithServicesDTO {
   services: ScheduleServicesDTO[];
 }
 
+@DisableWhitelist()
 export class UpdateSchedulesDataDTO {
   @Transform(({ value }) => {
     const parsed = typeof value === 'string' ? JSON.parse(value) : value;

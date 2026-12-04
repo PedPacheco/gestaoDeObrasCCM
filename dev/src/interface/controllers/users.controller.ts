@@ -1,36 +1,33 @@
-import { plainToInstance } from 'class-transformer';
-import { UsersService } from 'src/application/usecases/users.service';
-import {
-  userChangePasswordController,
-  userListInterfaceController,
-  userAdminCreateInterfaceController,
-  userDeactivateInterfaceController,
-} from 'src/interface/types/userInterface';
-
 import {
   Body,
   Controller,
-  Delete,
   Get,
   HttpStatus,
   Param,
+  ParseIntPipe,
+  Patch,
   Post,
-  Put,
   Req,
   UseGuards,
 } from '@nestjs/common';
-
-import {
-  ChangePasswordDTO,
-  changePasswordResponseDTO,
-} from '../dtos/changePasswordDto';
+import { plainToInstance } from 'class-transformer';
+import { UsersService } from 'src/application/usecases/users.service';
 import {
   AreaEditGuard,
   AreaViewGuard,
 } from 'src/core/guards/newPermission.guard';
+import {
+  RegisterUserDTO,
+  UpdateUserDTO,
+  UpdateUserStatusDTO,
+  UserSafeResponseDTO,
+} from '../dtos/userDTO';
 
-import { RegisterUserDTO } from '../dtos/registerUserDto';
-import { UserSafeResponseDTO } from '../dtos/userSafeResponseDto';
+import {
+  UserAdminCreateResponse,
+  UserDeactivateResponse,
+  UserListResponse,
+} from '../types';
 
 @Controller('user')
 export class UsersController {
@@ -38,7 +35,7 @@ export class UsersController {
 
   @Get()
   @UseGuards(AreaViewGuard({ adminOnly: true }))
-  async list(): Promise<userListInterfaceController> {
+  async list(): Promise<UserListResponse> {
     const users = await this.usersService.listUsers();
 
     return {
@@ -54,9 +51,7 @@ export class UsersController {
 
   @Post()
   @UseGuards(AreaEditGuard({ adminOnly: true }))
-  async create(
-    @Body() dto: RegisterUserDTO,
-  ): Promise<userAdminCreateInterfaceController> {
+  async create(@Body() dto: RegisterUserDTO): Promise<UserAdminCreateResponse> {
     const user = await this.usersService.createUser(dto);
 
     return {
@@ -68,31 +63,32 @@ export class UsersController {
     };
   }
 
-  @Put('/change-password')
+  @Patch('/:id/status')
   @UseGuards(AreaEditGuard({ adminOnly: true }))
-  async changePassword(
-    @Body() { token, newPassword }: ChangePasswordDTO,
-  ): Promise<userChangePasswordController> {
-    const user = await this.usersService.updatePassword(token, newPassword);
+  async updateStatus(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() { active }: UpdateUserStatusDTO,
+    @Req() req: any,
+  ): Promise<UserDeactivateResponse> {
+    await this.usersService.updateStatus(id, active, req.user.sub);
 
     return {
       statusCode: HttpStatus.OK,
-      message: 'Senha alterada com sucesso',
-      data: plainToInstance(changePasswordResponseDTO, user),
+      message: 'Usuário reativado com sucesso',
     };
   }
 
-  @Delete('/:id')
+  @Patch('/:id')
   @UseGuards(AreaEditGuard({ adminOnly: true }))
-  async deactivate(
-    @Param('id') id: string,
-    @Req() req: any,
-  ): Promise<userDeactivateInterfaceController> {
-    const user = await this.usersService.deactivateUser(+id, req.user.sub);
+  async updateUser(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() data: UpdateUserDTO,
+  ) {
+    const user = await this.usersService.updateUserPermissions(id, data);
 
     return {
       statusCode: HttpStatus.OK,
-      message: 'Usuário desativado com sucesso',
+      message: 'Permissão do usuário atualizada com sucesso',
       data: plainToInstance(UserSafeResponseDTO, user, {
         excludeExtraneousValues: true,
       }),

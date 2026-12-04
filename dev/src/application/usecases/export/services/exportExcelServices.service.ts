@@ -2,17 +2,13 @@ import * as ExcelJS from 'exceljs';
 import { Response } from 'express';
 
 import { Injectable } from '@nestjs/common';
-import { ExportServicesExcelOutput } from 'src/interface/types/servicesInterface';
+import { ExportServicesExcelOutput } from 'src/domain/types';
 
 @Injectable()
 export class ExportExcelServicesService {
   constructor() {}
 
-  async export(
-    servicesData: ExportServicesExcelOutput[],
-    response: Response,
-    permission: boolean,
-  ) {
+  async export(servicesData: ExportServicesExcelOutput[], response: Response) {
     try {
       const workbook = new ExcelJS.Workbook();
       const worksheet = workbook.addWorksheet('Serviços e Materiais');
@@ -110,34 +106,30 @@ export class ExportExcelServicesService {
           width: 22,
         },
 
-        ...(permission
-          ? [
-              {
-                header: 'Preço',
-                key: 'preco',
-                width: 15,
-                style: {
-                  numFmt: '"R$" #,##0.00',
-                },
-              },
-              {
-                header: 'Valor Total',
-                key: 'valorTotal',
-                width: 15,
-                style: {
-                  numFmt: '"R$" #,##0.00',
-                },
-              },
-              {
-                header: 'Valor Total Executado',
-                key: 'valorTotalExecutado',
-                width: 15,
-                style: {
-                  numFmt: '"R$" #,##0.00',
-                },
-              },
-            ]
-          : []),
+        {
+          header: 'Preço',
+          key: 'preco',
+          width: 15,
+          style: {
+            numFmt: '"R$" #,##0.00',
+          },
+        },
+        {
+          header: 'Valor Total',
+          key: 'valorTotal',
+          width: 15,
+          style: {
+            numFmt: '"R$" #,##0.00',
+          },
+        },
+        {
+          header: 'Valor Total Executado',
+          key: 'valorTotalExecutado',
+          width: 15,
+          style: {
+            numFmt: '"R$" #,##0.00',
+          },
+        },
       ];
 
       const batchSize = 1000;
