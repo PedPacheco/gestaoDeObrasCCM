@@ -32,5 +32,6 @@ export interface AdminUsersAppliedFilters {
   nome: string;
   regionais: string[];
   parceiras: string[];
+  areas: string[];
   status: AdminUserStatusFilter;
 }

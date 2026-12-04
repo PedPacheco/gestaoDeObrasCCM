@@ -3,6 +3,7 @@ import { FILTERS_REPOSITORY } from 'src/domain/contracts/IFiltersRepository';
 
 import { Cache, CACHE_MANAGER } from '@nestjs/cache-manager';
 import { Test } from '@nestjs/testing';
+import { FilterCondition } from 'src/application/types';
 
 describe('FiltersService', () => {
   let cacheManager: Cache;
@@ -129,6 +130,12 @@ describe('FiltersService', () => {
       cacheKey: 'status_sap',
       data: [{ id: 1, codigo_sap: 51 }],
     },
+    {
+      name: 'area',
+      dto: { area: true },
+      cacheKey: 'areas',
+      data: [{ id: 1, nome: 'CIP' }],
+    },
   ];
 
   testCases.forEach(({ name, dto, cacheKey, data }) => {
@@ -155,6 +162,134 @@ describe('FiltersService', () => {
         expect(cacheManager.set).toHaveBeenCalledWith(cacheKey, data, 120);
       });
     });
+  });
+
+  describe('getFilters - condition', () => {
+    const CONDITION = '3' as unknown as FilterCondition;
+
+    // Filtros que usam o condition no where
+    const conditionCases = [
+      {
+        name: 'regional',
+        dto: { regional: true },
+        table: 'regionais',
+        where: { id: CONDITION },
+      },
+      {
+        name: 'parceira',
+        dto: { parceira: true },
+        table: 'turmas',
+        where: { id_regional: CONDITION, id: { not: 15 } },
+      },
+      {
+        name: 'municipio',
+        dto: { municipio: true },
+        table: 'municipios',
+        where: { id_regional: CONDITION },
+      },
+      {
+        name: 'ovnota',
+        dto: { ovnota: true },
+        table: 'obras',
+        where: { municipios: { id_regional: CONDITION } },
+      },
+      {
+        name: 'notaD5',
+        dto: { notaD5: true },
+        table: 'notas_d5',
+        where: { municipios: { id_regional: CONDITION } },
+      },
+      {
+        name: 'empreendimento',
+        dto: { empreendimento: true },
+        table: 'empreendimento',
+        where: { id_regional: CONDITION },
+      },
+      {
+        name: 'tecnico',
+        dto: { tecnico: true },
+        table: 'tecnicos',
+        where: { id_regional: CONDITION },
+      },
+    ];
+
+    const conditionNames = new Set(conditionCases.map((c) => c.name));
+    const casesWithoutCondition = testCases.filter(
+      (c) => !conditionNames.has(c.name),
+    );
+
+    beforeEach(() => {
+      // Sem cache: força a consulta ao repositório
+      mockCacheManager.get.mockResolvedValue(null);
+      mockCacheManager.set.mockResolvedValue(null);
+      mockRepository.getData.mockResolvedValue([]);
+    });
+
+    it.each(conditionCases)(
+      'should pass the condition to the $name query',
+      async ({ dto, table, where }) => {
+        await filtersService.getFilters(dto, CONDITION);
+
+        expect(mockRepository.getData).toHaveBeenCalledTimes(1);
+        expect(mockRepository.getData).toHaveBeenCalledWith(
+          table,
+          expect.any(Array),
+          where,
+        );
+      },
+    );
+
+    it.each(casesWithoutCondition)(
+      'should not change the $name query when a condition is given',
+      async ({ dto }) => {
+        await filtersService.getFilters(dto);
+        await filtersService.getFilters(dto, CONDITION);
+
+        const [withoutCondition, withCondition] =
+          mockRepository.getData.mock.calls;
+        expect(withCondition).toEqual(withoutCondition);
+      },
+    );
+
+    it('should pass the same condition to every query in a single call', async () => {
+      await filtersService.getFilters(
+        { regional: true, municipio: true, tecnico: true },
+        CONDITION,
+      );
+
+      expect(mockRepository.getData).toHaveBeenCalledTimes(3);
+      expect(mockRepository.getData).toHaveBeenCalledWith(
+        'regionais',
+        expect.any(Array),
+        { id: CONDITION },
+      );
+      expect(mockRepository.getData).toHaveBeenCalledWith(
+        'municipios',
+        expect.any(Array),
+        { id_regional: CONDITION },
+      );
+      expect(mockRepository.getData).toHaveBeenCalledWith(
+        'tecnicos',
+        expect.any(Array),
+        { id_regional: CONDITION },
+      );
+    });
+
+    it.each([null, undefined, 'undefined'])(
+      'should treat condition=%s as no condition',
+      async (value) => {
+        await filtersService.getFilters(
+          { municipio: true },
+          value as unknown as FilterCondition,
+        );
+
+        expect(mockRepository.getData).toHaveBeenCalledWith(
+          'municipios',
+          ['id', 'municipio', 'id_regional'],
+          { id_region: undefined, id_regional: undefined },
+        );
+      },
+    );
   });
 
   describe('getFilters - ovnota', () => {

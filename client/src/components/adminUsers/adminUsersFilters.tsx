@@ -32,6 +32,8 @@ export function AdminUsersFilters({
     setSelectedRegionais,
     selectedParceiras,
     setSelectedParceiras,
+    selectedAreas,
+    setSelectedAreas,
     status,
     setStatus,
     applyFilters,
@@ -40,7 +42,7 @@ export function AdminUsersFilters({
 
   return (
     <>
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-2 w-full">
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-2 w-full">
         <TextField
           fullWidth
           size="small"
@@ -73,6 +75,15 @@ export function AdminUsersFilters({
           setSelectedItem={setSelectedParceiras}
           valueKey="turma"
           displayKey="turma"
+        />
+
+        <MultipleSelectComponent
+          label="Área"
+          menuItems={filters.area ?? []}
+          selectedItem={selectedAreas}
+          setSelectedItem={setSelectedAreas}
+          valueKey="nome"
+          displayKey="nome"
         />
 
         <FormControl

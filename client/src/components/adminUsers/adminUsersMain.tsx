@@ -62,7 +62,6 @@ export function AdminUsersMain({ initialUsers, filters }: AdminUsersMainProps) {
   }
 
   async function handleCreateUser(payload: CreateUserFormData) {
-    console.log(payload);
     const result = await createUser(payload);
 
     if (result.success) {

@@ -30,6 +30,8 @@ export class AuthService {
     // Só depois de validar a palavra-passe, para não revelar contas inativas
     user.assertCanAuthenticate();
 
+    await this.usersService.registerAccess(user.id);
+
     const accessToken = await this.jwtService.signAsync({
       sub: user.id,
       username: user.username,

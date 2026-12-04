@@ -236,7 +236,7 @@ export function NewServicesAvaliable({
   const allSelected = selectedServices.length === filteredServicesData.length;
 
   const deleteButtonDisabled = (item: any) => {
-    return item.qtdePlanejada > 0 && permissions?.tipo_usuario === "PARCEIRA";
+    return item.qtdePlanejada > 0 && permissions?.userType === "PARCEIRA";
   };
 
   return (

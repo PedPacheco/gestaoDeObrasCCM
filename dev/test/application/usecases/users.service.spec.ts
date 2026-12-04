@@ -23,12 +23,10 @@ vi.mock('src/domain/entities/user.entity', () => ({
   User: {
     restore: vi.fn(),
     create: vi.fn(),
+    inactivityCutoffDate: vi.fn(),
   },
 }));
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
 const makeUserRepositoryMock = (): Mocked<IUserRepository> =>
   ({
     findByUsernameWithPassword: vi.fn(),
@@ -38,7 +36,11 @@ const makeUserRepositoryMock = (): Mocked<IUserRepository> =>
     findById: vi.fn(),
     updatePermissions: vi.fn(),
     updateStatus: vi.fn(),
+    updateLastAccess: vi.fn(),
+    deactivateInactiveUsers: vi.fn(),
   }) as unknown as Mocked<IUserRepository>;
+
+const inactivityCutoffDateMock = vi.mocked(User.inactivityCutoffDate);
 
 const hashMock = vi.mocked(hash);
 const userRestoreMock = vi.mocked(User.restore);
@@ -312,5 +314,113 @@ describe('UsersService', () => {
         expect(userRepository.updateStatus).toHaveBeenCalledWith(2, active);
       },
     );
+  });
+
+  describe('registerAccess', () => {
+    const NOW = new Date('2025-06-16T01:00:00.000Z'); // 22:00 de 15/06 em São Paulo
+
+    beforeEach(() => {
+      // Só o Date é simulado; setTimeout e as Promises continuam reais
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(NOW);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('should update the last access of the user with the current instant', async () => {
+      userRepository.updateLastAccess.mockResolvedValue(undefined);
+
+      await service.registerAccess(1);
+
+      expect(userRepository.updateLastAccess).toHaveBeenCalledTimes(1);
+      expect(userRepository.updateLastAccess).toHaveBeenCalledWith(1, NOW);
+    });
+
+    it('should pass the date as a UTC instant, without timezone conversion', async () => {
+      userRepository.updateLastAccess.mockResolvedValue(undefined);
+
+      await service.registerAccess(1);
+
+      const [, date] = userRepository.updateLastAccess.mock.calls[0];
+      expect(date).toBeInstanceOf(Date);
+      expect((date as Date).toISOString()).toBe('2025-06-16T01:00:00.000Z');
+    });
+
+    it('should create a new date on each call', async () => {
+      userRepository.updateLastAccess.mockResolvedValue(undefined);
+
+      await service.registerAccess(1);
+      vi.setSystemTime(new Date('2025-06-16T02:30:00.000Z'));
+      await service.registerAccess(1);
+
+      const [[, first], [, second]] =
+        userRepository.updateLastAccess.mock.calls;
+      expect(first).toEqual(NOW);
+      expect(second).toEqual(new Date('2025-06-16T02:30:00.000Z'));
+    });
+
+    it('should resolve to undefined', async () => {
+      userRepository.updateLastAccess.mockResolvedValue(undefined);
+
+      await expect(service.registerAccess(1)).resolves.toBeUndefined();
+    });
+
+    it('should propagate repository errors', async () => {
+      userRepository.updateLastAccess.mockRejectedValue(new Error('DB error'));
+
+      await expect(service.registerAccess(1)).rejects.toThrow('DB error');
+    });
+  });
+
+  describe('deactivateInactiveUsers', () => {
+    const CUTOFF = new Date('2025-03-18T01:00:00.000Z');
+
+    beforeEach(() => {
+      inactivityCutoffDateMock.mockReturnValue(CUTOFF);
+    });
+
+    it('should use the cutoff date from the domain rule', async () => {
+      userRepository.deactivateInactiveUsers.mockResolvedValue(3);
+
+      await service.deactivateInactiveUsers();
+
+      expect(inactivityCutoffDateMock).toHaveBeenCalledTimes(1);
+      expect(userRepository.deactivateInactiveUsers).toHaveBeenCalledTimes(1);
+      expect(userRepository.deactivateInactiveUsers).toHaveBeenCalledWith(
+        CUTOFF,
+      );
+    });
+
+    it.each([3, 0])(
+      'should return the number of deactivated users (%i)',
+      async (count) => {
+        userRepository.deactivateInactiveUsers.mockResolvedValue(count);
+
+        await expect(service.deactivateInactiveUsers()).resolves.toBe(count);
+      },
+    );
+
+    it('should propagate repository errors', async () => {
+      userRepository.deactivateInactiveUsers.mockRejectedValue(
+        new Error('DB error'),
+      );
+
+      await expect(service.deactivateInactiveUsers()).rejects.toThrow(
+        'DB error',
+      );
+    });
+
+    it('should not call the repository when the cutoff rule fails', async () => {
+      inactivityCutoffDateMock.mockImplementation(() => {
+        throw new Error('Configuração inválida');
+      });
+
+      await expect(service.deactivateInactiveUsers()).rejects.toThrow(
+        'Configuração inválida',
+      );
+      expect(userRepository.deactivateInactiveUsers).not.toHaveBeenCalled();
+    });
   });
 });

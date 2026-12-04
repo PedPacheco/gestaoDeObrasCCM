@@ -92,9 +92,13 @@ export class UsersService {
     await this.userRepository.updateStatus(id, active);
   }
 
-  // async deactivateInactiveUsers(): Promise<number> {
-  //   return await this.userRepository.deactivateInactiveUsers(
-  //     User.inactivityCutoffDate(),
-  //   );
-  // }
+  async registerAccess(id: number) {
+    await this.userRepository.updateLastAccess(id, new Date());
+  }
+
+  async deactivateInactiveUsers(): Promise<number> {
+    return await this.userRepository.deactivateInactiveUsers(
+      User.inactivityCutoffDate(),
+    );
+  }
 }

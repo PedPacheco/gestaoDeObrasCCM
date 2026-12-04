@@ -208,7 +208,7 @@ export class FiltersService {
     }
 
     if (area) {
-      result['area'] = await this.getCachedData('nome', () =>
+      result['area'] = await this.getCachedData('areas', () =>
         this.filtersRepository.getData('areas', ['id', 'nome']),
       );
     }

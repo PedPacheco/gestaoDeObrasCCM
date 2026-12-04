@@ -20,6 +20,7 @@ describe('UserRepository', () => {
       findMany: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
       count: vi.fn(),
     },
   };
@@ -459,6 +460,125 @@ describe('UserRepository', () => {
       prismaMock.novo_tabela_usuarios.update.mockRejectedValue(error);
 
       await expect(userRepository.updateStatus(99, true)).rejects.toBe(error);
+    });
+  });
+
+  describe('deactivateInactiveUsers', () => {
+    const CUTOFF = new Date('2026-10-01T12:00:00.000Z'); // 60 dias antes do NOW
+
+    it('should deactivate only active users whose last access is before the cutoff', async () => {
+      prismaMock.novo_tabela_usuarios.updateMany.mockResolvedValue({
+        count: 3,
+      });
+
+      await userRepository.deactivateInactiveUsers(CUTOFF);
+
+      expect(prismaMock.novo_tabela_usuarios.updateMany).toHaveBeenCalledTimes(
+        1,
+      );
+      expect(prismaMock.novo_tabela_usuarios.updateMany).toHaveBeenCalledWith({
+        where: {
+          ativo: true,
+          ultimo_acesso: { lt: CUTOFF },
+        },
+        data: { ativo: false },
+      });
+    });
+
+    it('should use the cutoff date received, without changing it', async () => {
+      prismaMock.novo_tabela_usuarios.updateMany.mockResolvedValue({
+        count: 0,
+      });
+
+      await userRepository.deactivateInactiveUsers(CUTOFF);
+
+      const [{ where }] =
+        prismaMock.novo_tabela_usuarios.updateMany.mock.calls[0];
+      expect(where.ultimo_acesso.lt).toBe(CUTOFF);
+      expect(CUTOFF.toISOString()).toBe('2026-10-01T12:00:00.000Z');
+    });
+
+    it.each([3, 0])(
+      'should return the number of deactivated users (%i)',
+      async (count) => {
+        prismaMock.novo_tabela_usuarios.updateMany.mockResolvedValue({ count });
+
+        await expect(
+          userRepository.deactivateInactiveUsers(CUTOFF),
+        ).resolves.toBe(count);
+      },
+    );
+
+    it('should not use update or count', async () => {
+      prismaMock.novo_tabela_usuarios.updateMany.mockResolvedValue({
+        count: 1,
+      });
+
+      await userRepository.deactivateInactiveUsers(CUTOFF);
+
+      expect(prismaMock.novo_tabela_usuarios.update).not.toHaveBeenCalled();
+      expect(prismaMock.novo_tabela_usuarios.count).not.toHaveBeenCalled();
+    });
+
+    it('should propagate Prisma errors', async () => {
+      prismaMock.novo_tabela_usuarios.updateMany.mockRejectedValue(
+        new Error('DB error'),
+      );
+
+      await expect(
+        userRepository.deactivateInactiveUsers(CUTOFF),
+      ).rejects.toThrow('DB error');
+    });
+  });
+
+  describe('updateLastAccess', () => {
+    it('should update ultimo_acesso of the given user', async () => {
+      prismaMock.novo_tabela_usuarios.update.mockResolvedValue(baseRow);
+
+      await userRepository.updateLastAccess(1, NOW);
+
+      expect(prismaMock.novo_tabela_usuarios.update).toHaveBeenCalledTimes(1);
+      expect(prismaMock.novo_tabela_usuarios.update).toHaveBeenCalledWith({
+        where: { id: 1 },
+        data: { ultimo_acesso: NOW },
+      });
+    });
+
+    it('should only change ultimo_acesso', async () => {
+      prismaMock.novo_tabela_usuarios.update.mockResolvedValue(baseRow);
+
+      await userRepository.updateLastAccess(1, NOW);
+
+      const [{ data }] = prismaMock.novo_tabela_usuarios.update.mock.calls[0];
+      expect(Object.keys(data)).toEqual(['ultimo_acesso']);
+    });
+
+    it('should pass the date as the original UTC instant', async () => {
+      prismaMock.novo_tabela_usuarios.update.mockResolvedValue(baseRow);
+
+      await userRepository.updateLastAccess(1, NOW);
+
+      const [{ data }] = prismaMock.novo_tabela_usuarios.update.mock.calls[0];
+      expect(data.ultimo_acesso).toBe(NOW);
+      expect(data.ultimo_acesso.toISOString()).toBe('2026-11-30T12:00:00.000Z');
+    });
+
+    it('should resolve to undefined, without returning the updated row', async () => {
+      prismaMock.novo_tabela_usuarios.update.mockResolvedValue(rowWithPassword);
+
+      await expect(
+        userRepository.updateLastAccess(1, NOW),
+      ).resolves.toBeUndefined();
+    });
+
+    it('should propagate Prisma errors', async () => {
+      prismaMock.novo_tabela_usuarios.update.mockRejectedValue(
+        new Error('Record not found'),
+      );
+
+      await expect(userRepository.updateLastAccess(999, NOW)).rejects.toThrow(
+        'Record not found',
+      );
     });
   });
 });

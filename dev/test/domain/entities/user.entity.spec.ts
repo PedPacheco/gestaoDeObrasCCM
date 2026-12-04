@@ -1,3 +1,5 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import {
   TipoUsuario,
   User,
@@ -6,293 +8,361 @@ import {
 } from 'src/domain/entities/user.entity';
 import { ValidationError } from 'src/domain/errors/domain.error';
 
-// ─── Mensagens ────────────────────────────────────────────────────────
-const INTERNAL_AREA_ERROR =
-  'Usuários internos devem possuir uma área vinculada.';
-const PARTNER_ERROR =
-  'Usuários Parceiros devem possuir uma parceira vinculada.';
-const INACTIVE_ERROR = 'Usuário está inativo no sistema';
-
-// ─── Fixtures ─────────────────────────────────────────────────────────
-const LAST_ACCESS = new Date('2026-11-01T08:00:00.000Z');
-
-/** Dados de criação (entrada do User.create). */
-const createProps: CreateUserProps = {
-  username: 'teste123',
-  password: 'hashPassword',
-  name: 'teste',
-  email: 'teste@gmail.com',
-  userType: TipoUsuario.INTERNO,
-  isAdmin: false,
-  editPermission: false,
-  regionalId: 1,
-  partnerId: 1,
-  areaId: 8,
+const MESSAGES = {
+  internalArea: 'Usuários internos devem possuir uma área vinculada.',
+  partner: 'Usuários Parceiros devem possuir uma parceira vinculada.',
+  inactive: 'Usuário está inativo no sistema',
 };
 
-/** Utilizador persistido (entrada do User.restore). */
-const persistedProps: UserProps = {
-  id: 1,
-  username: 'teste123',
-  password: 'hashPassword',
-  name: 'teste',
-  email: 'teste@gmail.com',
+const LAST_ACCESS = new Date('2025-06-16T01:00:00.000Z');
+
+const buildCreateProps = (
+  overrides: Partial<CreateUserProps> = {},
+): CreateUserProps => ({
+  username: 'joao.silva',
+  password: 'hashed-password',
+  name: 'João Silva',
+  email: 'joao.silva@edp.com',
   userType: TipoUsuario.INTERNO,
   isAdmin: false,
-  editPermission: false,
-  regionalId: 1,
-  partnerId: 1,
+  editPermission: true,
+  regionalId: 5,
+  partnerId: 10,
+  areaId: 8,
+  ...overrides,
+});
+
+const buildStoredProps = (overrides: Partial<UserProps> = {}): UserProps => ({
+  id: 1,
+  ...buildCreateProps(),
   areaId: 8,
   active: true,
   lastAccess: LAST_ACCESS,
-};
+  ...overrides,
+});
 
-const makeCreated = (overrides: Partial<CreateUserProps> = {}) =>
-  User.create({ ...createProps, ...overrides });
-
-const makeRestored = (overrides: Partial<UserProps> = {}) =>
-  User.restore({ ...persistedProps, ...overrides });
-
-/** Verifica o tipo e a mensagem do erro. */
 const expectValidationError = (fn: () => unknown, message: string) => {
-  expect(fn).toThrow(ValidationError);
-  expect(fn).toThrow(message);
+  let error: unknown;
+  try {
+    fn();
+  } catch (e) {
+    error = e;
+  }
+  expect(error).toBeInstanceOf(ValidationError);
+  expect((error as Error).message).toBe(message);
 };
 
-// ─── Suite ────────────────────────────────────────────────────────────
-describe('User entity', () => {
-  // ─── create ─────────────────────────────────────────────────────────
+describe('User', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   describe('create', () => {
-    it('should copy the provided props', () => {
-      const user = makeCreated({ isAdmin: true, editPermission: true });
+    it('should create an active user without id and last access', () => {
+      const user = User.create(buildCreateProps());
 
       expect(user).toMatchObject({
-        username: 'teste123',
-        password: 'hashPassword',
-        name: 'teste',
-        email: 'teste@gmail.com',
+        username: 'joao.silva',
+        password: 'hashed-password',
+        name: 'João Silva',
+        email: 'joao.silva@edp.com',
         userType: TipoUsuario.INTERNO,
-        isAdmin: true,
+        isAdmin: false,
         editPermission: true,
-        regionalId: 1,
-        partnerId: 1,
+        regionalId: 5,
+        partnerId: 10,
         areaId: 8,
+        active: true,
+        lastAccess: null,
+      });
+      expect(user.id).toBeUndefined();
+    });
+
+    it('should default isAdmin and editPermission to false', () => {
+      const user = User.create(
+        buildCreateProps({
+          isAdmin: undefined,
+          editPermission: undefined,
+        } as never),
+      );
+
+      expect(user.isAdmin).toBe(false);
+      expect(user.editPermission).toBe(false);
+    });
+
+    it('should keep isAdmin=true when given', () => {
+      expect(User.create(buildCreateProps({ isAdmin: true })).isAdmin).toBe(
+        true,
+      );
+    });
+
+    describe('utilizador interno', () => {
+      it.each([
+        ['undefined', undefined],
+        ['null', null],
+        ['0', 0],
+      ])('should throw when areaId is %s', (_, areaId) => {
+        expectValidationError(
+          () => User.create(buildCreateProps({ areaId: areaId as never })),
+          MESSAGES.internalArea,
+        );
       });
     });
 
-    it('should start active, without id and without last access', () => {
-      const user = makeCreated();
-
-      expect(user.active).toBe(true);
-      expect(user.id).toBeUndefined();
-      expect(user.lastAccess).toBeNull();
-    });
-
-    it('should accept INTERNO users with an area', () => {
-      expect(makeCreated({ areaId: 8 }).areaId).toBe(8);
-    });
-
-    it.each([undefined, null])(
-      'should require an area for INTERNO users (areaId = %s)',
-      (areaId) => {
-        expectValidationError(
-          () => makeCreated({ areaId }),
-          INTERNAL_AREA_ERROR,
+    describe('utilizador parceiro', () => {
+      it('should ignore the areaId and store null', () => {
+        const user = User.create(
+          buildCreateProps({ userType: TipoUsuario.PARCEIRA, areaId: 8 }),
         );
-      },
-    );
 
-    it('should force areaId to null for PARCEIRA users', () => {
-      const user = makeCreated({ userType: TipoUsuario.PARCEIRA, areaId: 8 });
+        expect(user.areaId).toBeNull();
+      });
 
-      expect(user.areaId).toBeNull();
-    });
+      it('should not require an area', () => {
+        expect(() =>
+          User.create(
+            buildCreateProps({
+              userType: TipoUsuario.PARCEIRA,
+              areaId: undefined,
+            }),
+          ),
+        ).not.toThrow();
+      });
 
-    it('should accept PARCEIRA users without an area', () => {
-      expect(() =>
-        makeCreated({ userType: TipoUsuario.PARCEIRA, areaId: undefined }),
-      ).not.toThrow();
-    });
-
-    it('should require a partner for PARCEIRA users', () => {
-      expectValidationError(
-        () => makeCreated({ userType: TipoUsuario.PARCEIRA, partnerId: 0 }),
-        PARTNER_ERROR,
-      );
+      it.each([
+        ['undefined', undefined],
+        ['null', null],
+        ['0', 0],
+      ])('should throw when partnerId is %s', (_, partnerId) => {
+        expectValidationError(
+          () =>
+            User.create(
+              buildCreateProps({
+                userType: TipoUsuario.PARCEIRA,
+                partnerId: partnerId as never,
+              }),
+            ),
+          MESSAGES.partner,
+        );
+      });
     });
   });
 
-  // ─── restore ────────────────────────────────────────────────────────
   describe('restore', () => {
-    it('should keep all persisted props, including id and last access', () => {
-      const user = makeRestored();
+    it('should rebuild the user with every stored field', () => {
+      const user = User.restore(buildStoredProps({ isAdmin: true }));
 
       expect(user).toMatchObject({
-        ...persistedProps,
+        id: 1,
+        username: 'joao.silva',
+        isAdmin: true,
+        areaId: 8,
+        active: true,
         lastAccess: LAST_ACCESS,
       });
     });
 
-    it('should build an inactive user without throwing', () => {
-      const user = makeRestored({ active: false });
-
-      expect(user.active).toBe(false);
-    });
-
-    it('should not validate legacy data (INTERNO without area)', () => {
-      expect(() => makeRestored({ areaId: null })).not.toThrow();
-    });
-
-    it('should not validate legacy data (PARCEIRA without partner)', () => {
+    it('should not validate (accepts legacy internal users without area)', () => {
       expect(() =>
-        makeRestored({ userType: TipoUsuario.PARCEIRA, partnerId: 0 }),
+        User.restore(
+          buildStoredProps({ userType: TipoUsuario.INTERNO, areaId: null }),
+        ),
       ).not.toThrow();
     });
 
-    it('should force areaId to null for PARCEIRA users', () => {
-      const user = makeRestored({ userType: TipoUsuario.PARCEIRA, areaId: 8 });
+    it('should keep inactive users', () => {
+      expect(User.restore(buildStoredProps({ active: false })).active).toBe(
+        false,
+      );
+    });
+
+    it.each([undefined, null])(
+      'should store lastAccess=%s as null',
+      (lastAccess) => {
+        expect(
+          User.restore(buildStoredProps({ lastAccess })).lastAccess,
+        ).toBeNull();
+      },
+    );
+
+    it('should force areaId to null for partner users', () => {
+      const user = User.restore(
+        buildStoredProps({ userType: TipoUsuario.PARCEIRA, areaId: 8 }),
+      );
 
       expect(user.areaId).toBeNull();
     });
-
-    it('should default lastAccess to null when not provided', () => {
-      const user = makeRestored({ lastAccess: undefined });
-
-      expect(user.lastAccess).toBeNull();
-    });
   });
 
-  // ─── updatePermissions ──────────────────────────────────────────────
   describe('updatePermissions', () => {
     const changes = {
       userType: TipoUsuario.INTERNO,
       isAdmin: true,
-      editPermission: true,
-      regionalId: 2,
-      partnerId: 3,
-      areaId: 9,
+      editPermission: false,
+      regionalId: 7,
+      partnerId: 20,
+      areaId: 1,
     };
 
-    it('should apply the permission changes', () => {
-      const updated = makeRestored().updatePermissions(changes);
-
-      expect(updated).toMatchObject({
-        userType: TipoUsuario.INTERNO,
-        isAdmin: true,
-        editPermission: true,
-        regionalId: 2,
-        partnerId: 3,
-        areaId: 9,
-      });
-    });
-
-    it('should return a new instance without mutating the original', () => {
-      const original = makeRestored();
+    it('should return a new user with the permissions changed', () => {
+      const original = User.restore(buildStoredProps());
 
       const updated = original.updatePermissions(changes);
 
       expect(updated).not.toBe(original);
-      expect(original.isAdmin).toBe(false);
-      expect(original.regionalId).toBe(1);
-      expect(original.areaId).toBe(8);
+      expect(updated).toMatchObject({
+        isAdmin: true,
+        editPermission: false,
+        regionalId: 7,
+        partnerId: 20,
+        areaId: 1,
+      });
     });
 
     it('should keep the fields that are not permissions', () => {
-      const updated = makeRestored({ active: false }).updatePermissions(
-        changes,
-      );
+      const updated = User.restore(
+        buildStoredProps({ active: false }),
+      ).updatePermissions(changes);
 
       expect(updated).toMatchObject({
         id: 1,
-        username: 'teste123',
-        password: 'hashPassword',
-        name: 'teste',
-        email: 'teste@gmail.com',
+        username: 'joao.silva',
+        password: 'hashed-password',
+        name: 'João Silva',
+        email: 'joao.silva@edp.com',
         active: false,
         lastAccess: LAST_ACCESS,
       });
     });
 
-    it('should keep the current area when areaId is not sent', () => {
-      const { areaId: _ignored, ...withoutArea } = changes;
+    it('should not change the original user', () => {
+      const original = User.restore(buildStoredProps());
 
-      const updated = makeRestored({ areaId: 8 }).updatePermissions(
-        withoutArea,
-      );
+      original.updatePermissions(changes);
+
+      expect(original).toMatchObject({
+        isAdmin: false,
+        regionalId: 5,
+        partnerId: 10,
+        areaId: 8,
+      });
+    });
+
+    it('should keep the current area when areaId is not sent', () => {
+      const { areaId: _, ...withoutArea } = changes;
+
+      const updated = User.restore(
+        buildStoredProps({ areaId: 8 }),
+      ).updatePermissions(withoutArea);
 
       expect(updated.areaId).toBe(8);
     });
 
-    it('should clear the area when changing to PARCEIRA', () => {
-      const updated = makeRestored().updatePermissions({
+    it('should keep the current area when areaId is null (comportamento atual: ver nota 2)', () => {
+      const updated = User.restore(
+        buildStoredProps({ areaId: 8 }),
+      ).updatePermissions({
+        ...changes,
+        areaId: null,
+      });
+
+      expect(updated.areaId).toBe(8);
+    });
+
+    it('should clear the area when changing to a partner user', () => {
+      const updated = User.restore(buildStoredProps()).updatePermissions({
         ...changes,
         userType: TipoUsuario.PARCEIRA,
       });
 
-      expect(updated.userType).toBe(TipoUsuario.PARCEIRA);
       expect(updated.areaId).toBeNull();
     });
 
-    it('should require an area when changing from PARCEIRA to INTERNO', () => {
-      const partner = makeRestored({
-        userType: TipoUsuario.PARCEIRA,
-        areaId: null,
-      });
-      const { areaId: _ignored, ...withoutArea } = changes;
+    it('should throw when a partner becomes internal without an area', () => {
+      const partner = User.restore(
+        buildStoredProps({ userType: TipoUsuario.PARCEIRA, areaId: null }),
+      );
+      const { areaId: _, ...withoutArea } = changes;
 
       expectValidationError(
         () => partner.updatePermissions(withoutArea),
-        INTERNAL_AREA_ERROR,
+        MESSAGES.internalArea,
       );
     });
 
-    it('should accept changing from PARCEIRA to INTERNO with an area', () => {
-      const partner = makeRestored({
-        userType: TipoUsuario.PARCEIRA,
-        areaId: null,
-      });
-
-      const updated = partner.updatePermissions({ ...changes, areaId: 5 });
-
-      expect(updated.userType).toBe(TipoUsuario.INTERNO);
-      expect(updated.areaId).toBe(5);
-    });
-
-    it('should require a partner for PARCEIRA users', () => {
+    it('should throw when a partner user has no partner', () => {
       expectValidationError(
         () =>
-          makeRestored().updatePermissions({
+          User.restore(buildStoredProps()).updatePermissions({
             ...changes,
             userType: TipoUsuario.PARCEIRA,
             partnerId: 0,
           }),
-        PARTNER_ERROR,
+        MESSAGES.partner,
       );
     });
 
-    it('should validate even when the original was restored with invalid data', () => {
-      const legacy = makeRestored({ areaId: null }); // INTERNO sem área, vindo da BD
-      const { areaId: _ignored, ...withoutArea } = changes;
+    it('should validate even when the stored user was legacy (no area)', () => {
+      const legacy = User.restore(buildStoredProps({ areaId: null }));
+      const { areaId: _, ...withoutArea } = changes;
 
       expectValidationError(
         () => legacy.updatePermissions(withoutArea),
-        INTERNAL_AREA_ERROR,
+        MESSAGES.internalArea,
       );
     });
   });
 
-  // ─── assertCanAuthenticate ──────────────────────────────────────────
   describe('assertCanAuthenticate', () => {
     it('should not throw for an active user', () => {
-      const user = makeRestored({ userType: TipoUsuario.PARCEIRA });
-
-      expect(() => user.assertCanAuthenticate()).not.toThrow();
+      expect(() =>
+        User.restore(
+          buildStoredProps({ active: true }),
+        ).assertCanAuthenticate(),
+      ).not.toThrow();
     });
 
-    it('should throw ValidationError for an inactive user', () => {
-      const user = makeRestored({ active: false });
+    it('should throw a ValidationError for an inactive user', () => {
+      expectValidationError(
+        () =>
+          User.restore(
+            buildStoredProps({ active: false }),
+          ).assertCanAuthenticate(),
+        MESSAGES.inactive,
+      );
+    });
+  });
 
-      expectValidationError(() => user.assertCanAuthenticate(), INACTIVE_ERROR);
+  describe('inactivityCutoffDate', () => {
+    it('should define the inactivity limit as 60 days', () => {
+      expect(User.INACTIVITY_LIMIT_DAYS).toBe(60);
+    });
+
+    it.each([
+      ['2025-06-16T01:00:00.000Z', '2025-04-17T01:00:00.000Z'], // 22:00 em SP (dia anterior)
+      ['2025-03-01T12:00:00.000Z', '2024-12-31T12:00:00.000Z'], // mudança de ano
+      ['2024-04-29T12:00:00.000Z', '2024-02-29T12:00:00.000Z'], // ano bissexto
+    ])('should be 60 days before %s', (now, expected) => {
+      expect(User.inactivityCutoffDate(new Date(now)).toISOString()).toBe(
+        expected,
+      );
+    });
+
+    it('should use the current date by default', () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2025-06-16T01:00:00.000Z'));
+
+      expect(User.inactivityCutoffDate().toISOString()).toBe(
+        '2025-04-17T01:00:00.000Z',
+      );
+    });
+
+    it('should not mutate the given date', () => {
+      const now = new Date('2025-06-16T01:00:00.000Z');
+
+      User.inactivityCutoffDate(now);
+
+      expect(now.toISOString()).toBe('2025-06-16T01:00:00.000Z');
     });
   });
 });

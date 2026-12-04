@@ -74,6 +74,14 @@ export class User {
     this.areaId = props.userType === TipoUsuario.PARCEIRA ? null : props.areaId;
   }
 
+  static readonly INACTIVITY_LIMIT_DAYS = 60;
+
+  static inactivityCutoffDate(now: Date = new Date()): Date {
+    const cutoff = new Date(now);
+    cutoff.setDate(cutoff.getDate() - User.INACTIVITY_LIMIT_DAYS);
+    return cutoff;
+  }
+
   /** Novo utilizador: aplica valores por omissão, começa ativo e é validado. */
   static create(props: CreateUserProps): User {
     const user = new User({

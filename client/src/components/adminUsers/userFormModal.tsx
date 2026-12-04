@@ -9,7 +9,7 @@ import { ButtonComponent } from "@/components/common/Button";
 import ModalComponent from "@/components/common/Modal";
 import { AdminUser } from "@/types/adminUsers";
 
-import { EXCLUDE_PARCEIRAS } from "@/constants/excludePartners";
+import { filterPartners } from "@/constants/excludePartners";
 import { FiltersInterface } from "@/types/genericFilterSchema";
 import {
   CreateUserFormData,
@@ -256,12 +256,9 @@ export function UserFormModal({
                   helperText={errors.partnerId?.message}
                   fullWidth
                 >
-                  {(
-                    filters.parceira?.filter(
-                      (item) =>
-                        !EXCLUDE_PARCEIRAS.has(item.turma.toUpperCase().trim()),
-                    ) ?? []
-                  ).map((item: any) => (
+                  {filterPartners(filters.parceira, {
+                    includeUndefined: true,
+                  }).map((item: any) => (
                     <MenuItem key={item.id} value={Number(item.id)}>
                       {item.turma}
                     </MenuItem>

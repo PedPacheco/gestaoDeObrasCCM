@@ -323,11 +323,11 @@ export class AuxiliaryBaseRepository implements IAuxiliaryBaseRepository {
         ${item.denominacao},
         ${item.ehRda},
         ${item.ordem_dcdm}
-        )::public.base_auxiliar_input
+        )::construcao_sp.base_auxiliar_input
         `,
       );
 
-      const query = Prisma.sql`SELECT public.insert_base_auxiliar_bulk(ARRAY[${Prisma.join(rows)}]::public.base_auxiliar_input[])`;
+      const query = Prisma.sql`SELECT construcao_sp.insert_base_auxiliar_bulk(ARRAY[${Prisma.join(rows)}]::construcao_sp.base_auxiliar_input[])`;
 
       await this.prisma.$executeRaw(query);
 

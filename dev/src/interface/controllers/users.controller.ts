@@ -70,7 +70,6 @@ export class UsersController {
     @Body() { active }: UpdateUserStatusDTO,
     @Req() req: any,
   ): Promise<UserDeactivateResponse> {
-    console.log(active);
     await this.usersService.updateStatus(id, active, req.user.sub);
 
     return {

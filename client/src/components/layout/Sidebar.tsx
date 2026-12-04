@@ -75,7 +75,7 @@ export function Sidebar({ open, changeOpen, pathname }: SidebarProps) {
             <div className="flex h-10 items-center gap-2 rounded-lg px-2">
               <Input
                 type="text"
-                className="grow text-sm md:text-base text-zinc-200 px-2 bg-[#404d5e] rounded-xl"
+                className="grow text-sm md:text-base !text-zinc-200 px-2 bg-[#404d5e] rounded-xl"
                 onChange={(e) => setWork(e.target.value)}
               />
               <button type="submit">

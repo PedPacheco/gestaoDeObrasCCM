@@ -102,4 +102,23 @@ export class UserRepository implements IUserRepository {
       data: { ativo: active, ...(active && { ultimo_acesso: new Date() }) },
     });
   }
+
+  async deactivateInactiveUsers(cutoffDate: Date): Promise<number> {
+    const result = await this.prisma.novo_tabela_usuarios.updateMany({
+      where: {
+        ativo: true,
+        ultimo_acesso: { lt: cutoffDate },
+      },
+      data: { ativo: false },
+    });
+
+    return result.count;
+  }
+
+  async updateLastAccess(id: number, lastAccess: Date): Promise<void> {
+    await this.prisma.novo_tabela_usuarios.update({
+      where: { id },
+      data: { ultimo_acesso: lastAccess },
+    });
+  }
 }

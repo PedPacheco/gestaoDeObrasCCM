@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
+import { ScheduleModule as NestScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 
 import { CustomExceptionFilter } from './core/error/customExpection.filter';
@@ -39,6 +40,7 @@ import { WorksServicesModule } from './interface/modules/worksServices.module';
       envFilePath: './.env',
     }),
     ThrottlerModule.forRoot([{ ttl: 60000, limit: 100 }]),
+    NestScheduleModule.forRoot(),
     WorksModule,
     PrismaModule,
     AuthModule,

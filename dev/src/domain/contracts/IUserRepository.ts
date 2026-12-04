@@ -15,6 +15,8 @@ export interface IUserRepository {
   create(user: User): Promise<UserRecord>;
   updatePermissions(user: User): Promise<UserRecord>;
   updateStatus(id: number, active: boolean): Promise<void>;
+  updateLastAccess(id: number, lastAccess: Date): Promise<void>;
+  deactivateInactiveUsers(cutoffDate: Date): Promise<number>;
 }
 
 export const USER_REPOSITORY = Symbol('UserRepository');

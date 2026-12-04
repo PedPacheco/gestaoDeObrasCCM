@@ -10,6 +10,7 @@ const EMPTY_FILTERS: AdminUsersAppliedFilters = {
   nome: "",
   regionais: [],
   parceiras: [],
+  areas: [],
   status: "Todos",
 };
 
@@ -17,6 +18,7 @@ export function useAdminUsersFilters(users: AdminUser[]) {
   const [nome, setNome] = useState("");
   const [selectedRegionais, setSelectedRegionais] = useState<string[]>([]);
   const [selectedParceiras, setSelectedParceiras] = useState<string[]>([]);
+  const [selectedAreas, setSelectedAreas] = useState<string[]>([]);
   const [status, setStatus] = useState<AdminUserStatusFilter>("Todos");
 
   const [appliedFilters, setAppliedFilters] =
@@ -27,6 +29,7 @@ export function useAdminUsersFilters(users: AdminUser[]) {
       nome,
       regionais: selectedRegionais,
       parceiras: selectedParceiras,
+      areas: selectedAreas,
       status,
     });
   }
@@ -35,6 +38,7 @@ export function useAdminUsersFilters(users: AdminUser[]) {
     setNome("");
     setSelectedRegionais([]);
     setSelectedParceiras([]);
+    setSelectedAreas([]);
     setStatus("Todos");
     setAppliedFilters(EMPTY_FILTERS);
   }
@@ -56,6 +60,10 @@ export function useAdminUsersFilters(users: AdminUser[]) {
         ? appliedFilters.parceiras.includes(user.partner)
         : true;
 
+      const matchesAreas = appliedFilters.areas.length
+        ? appliedFilters.areas.includes(user.area)
+        : true;
+
       const matchesStatus = (() => {
         switch (appliedFilters.status) {
           case "Ativos":
@@ -67,7 +75,13 @@ export function useAdminUsersFilters(users: AdminUser[]) {
         }
       })();
 
-      return matchesNome && matchesRegional && matchesParceira && matchesStatus;
+      return (
+        matchesNome &&
+        matchesRegional &&
+        matchesParceira &&
+        matchesStatus &&
+        matchesAreas
+      );
     });
   }, [users, appliedFilters]);
 
@@ -78,6 +92,8 @@ export function useAdminUsersFilters(users: AdminUser[]) {
     setSelectedRegionais,
     selectedParceiras,
     setSelectedParceiras,
+    setSelectedAreas,
+    selectedAreas,
     status,
     setStatus,
     applyFilters,
