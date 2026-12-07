@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useUser } from "@/contexts/userContext";
 import { LoadingComponent } from "../common/Loading";
 import AdvancePartnerDashboard from "./advancePartner/advancePartner";
+import { AdvancePartnerPillarResult } from "./advancePartner/indicators/types";
 import LaborDashboard from "./laborDashboard/laborDashboard";
 import MonitoringExecutionDashboard from "./monitoringExecutionDashboard/monitoringExecutionDashboard";
 import RecompositionGoalsDashboard from "./recompositionGoalsDashboard/RecompositionGoalsDashboard";
@@ -76,6 +77,7 @@ interface Props {
   initialReasonsReascheduling: any[];
   initialLaborMoveForwardPartner: any;
   initialDailyGoalMoveForwardPartner: number;
+  initialIndicators: AdvancePartnerPillarResult[];
   filtersData: any;
 }
 
@@ -112,6 +114,7 @@ export default function DashboardClient({
   initialSparklinesPartners,
   initialLaborMoveForwardPartner,
   initialDailyGoalMoveForwardPartner,
+  initialIndicators,
   filtersData,
 }: Props) {
   const { permissions } = useUser();
@@ -242,6 +245,7 @@ export default function DashboardClient({
           initialSummary={initialLaborMoveForwardPartner}
           initialReasonsReascheduling={initialReasonsReascheduling}
           initialDailyGoal={initialDailyGoalMoveForwardPartner}
+          initialIndicators={initialIndicators}
           filtersData={goalsFilters}
           filtersTop={filtersTop}
           token={token}

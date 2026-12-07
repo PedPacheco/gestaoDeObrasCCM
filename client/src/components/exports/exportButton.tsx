@@ -115,7 +115,7 @@ export function ExportButton({
             <ButtonComponent
               text="Exportar"
               onClick={() => {
-                if (filterType === "none") {
+                if (!filterType) {
                   generateFile();
                   return;
                 }

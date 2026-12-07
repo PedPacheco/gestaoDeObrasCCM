@@ -1,10 +1,12 @@
 "use client";
 
+import { useAdvancePartnerFilters } from "@/hooks/dashboard/advancePartner/useAdvancePartnerFilters";
 import { AdvancePartnerFilters } from "./advancePartnerFilters";
+import { ChartReasonsReascheduling } from "./chartReasonsReascheduling";
+import { AdvancePartnerIndicatorsSection } from "./indicators/components/advancePartnerIndicator";
+import { AdvancePartnerPillarResult } from "./indicators/types";
 import { KpiSection } from "./kpiSection";
 import { SparklinesSection } from "./sparklinesSection";
-import { ChartReasonsReascheduling } from "./chartReasonsReascheduling";
-import { useAdvancePartnerFilters } from "@/hooks/dashboard/advancePartner/useAdvancePartnerFilters";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -42,14 +44,13 @@ interface Props {
   initialSparklinesPartners: any[];
   initialPartnerWeeks: any[];
   initialReasonsReascheduling: any[];
+  initialIndicators: AdvancePartnerPillarResult[];
   initialSummary: any;
   initialDailyGoal: number;
   filtersData: any;
   token: string;
   filtersTop: number;
 }
-
-// ── Helpers ────────────────────────────────────────────────────────────────
 
 export function pctExact(num: number, den: number) {
   if (den === 0) return 0;
@@ -112,6 +113,7 @@ export default function AdvancePartnerDashboard({
   initialReasonsReascheduling,
   initialSparklinesPartners,
   initialDailyGoal,
+  initialIndicators,
   filtersData,
   filtersTop,
   token,
@@ -120,6 +122,7 @@ export default function AdvancePartnerDashboard({
     aderencia,
     applyFilters,
     eliminacao,
+    indicadores,
     startDate,
     endDate,
     finalWeek,
@@ -153,6 +156,7 @@ export default function AdvancePartnerDashboard({
     initialSparklinesPartners,
     initialSummary,
     initialDailyGoal,
+    initialIndicators,
   });
 
   return (
@@ -208,6 +212,13 @@ export default function AdvancePartnerDashboard({
           motivos={motivos}
           aderencia={aderencia}
           isPending={isPending}
+        />
+      </div>
+
+      <div className="w-full px-4 sm:px-5">
+        <AdvancePartnerIndicatorsSection
+          indicators={indicadores}
+          partners={filtersData.parceira || []}
         />
       </div>
     </div>
