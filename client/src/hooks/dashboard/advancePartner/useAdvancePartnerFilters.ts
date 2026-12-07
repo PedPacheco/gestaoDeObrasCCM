@@ -285,7 +285,13 @@ export function useAdvancePartnerFilters({
         ),
         await fetchData(
           `${process.env.NEXT_PUBLIC_API_URL}/avanca-parceira/indicadores`,
-          selParceira ? { idParceira: selParceira } : undefined,
+          selParceira
+            ? {
+                dataInicial: startDate?.format("YYYY-MM-DD") ?? null,
+                dataFinal: endDate?.format("YYYY-MM-DD") ?? null,
+                idParceira: selParceira,
+              }
+            : undefined,
           token,
           { cache: "no-store" },
         ),
@@ -301,7 +307,7 @@ export function useAdvancePartnerFilters({
         indicadores: indicadoresRes,
       };
     },
-    [motivoTab, token, selParceira],
+    [motivoTab, token, selParceira, startDate, endDate],
   );
 
   /* -------------------------------------------------------------------------- */

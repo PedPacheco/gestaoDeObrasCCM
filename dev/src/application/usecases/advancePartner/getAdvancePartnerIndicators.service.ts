@@ -1,13 +1,16 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import moment from 'moment';
+import { MonitoringInput, Period } from 'src/application/types';
 import {
   ADVANCE_PARTNER_REPOSITORY,
   IAdvancePartnerRepository,
-} from 'src/domain/repositories/IAdvancePartnerRepository';
-import { avanca_parceiro_monitoramento } from 'src/infra/generated/prisma/client';
-import { IndicatorsDTO } from 'src/interface/dtos/advancePartnerDTO';
-
-type IndicatorFormat =
-  'number' | 'percentage' | 'currency' | 'days' | 'minutes';
+} from 'src/domain/contracts/IAdvancePartnerRepository';
+import {
+  AdvancePartnerMonitoring,
+  MonitoringFilter,
+  MonitoringIndicatorField,
+  MonitoringReflectionField,
+} from 'src/domain/types';
 
 @Injectable()
 export class GetAdvancePartnerIndicatorsService {
@@ -16,215 +19,238 @@ export class GetAdvancePartnerIndicatorsService {
     private readonly advancePartnerRepository: IAdvancePartnerRepository,
   ) {}
 
-  async execute(params: IndicatorsDTO): Promise<any[]> {
+  private toPeriod(d: string): Period {
+    const m = moment.utc(d, ['YYYY-MM-DD', 'YYYY-MM'], true);
+    if (!m.isValid()) {
+      throw new BadRequestException(`Data inválida: ${d}`);
+    }
+    return { ano: m.year(), mes: m.month() + 1 };
+  }
+
+  async execute(params: MonitoringInput): Promise<any[]> {
+    // 1. Filtro por período de referência
+    const start = params.dataInicial
+      ? this.toPeriod(params.dataInicial)
+      : undefined;
+    const end = params.dataFinal ? this.toPeriod(params.dataFinal) : undefined;
+
+    if (start && end && start.ano * 100 + start.mes > end.ano * 100 + end.mes) {
+      throw new BadRequestException(
+        'A data inicial não pode ser posterior à data final.',
+      );
+    }
+
+    const filter: MonitoringFilter = {
+      start,
+      end,
+      partnerId: params.idParceira,
+    };
+
     const [config, monitoringList] = await Promise.all([
       this.advancePartnerRepository.getIndicatorsAdvancePartner(),
-      this.advancePartnerRepository.getLatestMonitoringAdvancePartner(params),
+      this.advancePartnerRepository.getLatestMonitoringAdvancePartner(filter),
     ]);
 
+    // 2. Funções auxiliares
+    const toNumber = (value: unknown, fallback = 0): number => {
+      const n = Number(value ?? fallback);
+      return Number.isFinite(n) ? n : fallback;
+    };
+
+    const periodKey = (m: AdvancePartnerMonitoring) =>
+      m.referenceYear * 100 + m.referenceMonth;
+
+    /** Média simples de todos os registos do filtro (parceiras × meses) */
+    const avg = (field: MonitoringIndicatorField): number => {
+      if (monitoringList.length === 0) return 0;
+      const total = monitoringList.reduce(
+        (acc, m) => acc + toNumber(m[field]),
+        0,
+      );
+      return total / monitoringList.length;
+    };
+
+    // 3. Reflexões: só com uma parceira e a partir do mês de referência mais recente
     const isSinglePartner = (params.idParceira?.length ?? 0) === 1;
 
-    // registro mais recente do range, usado só para os campos de reflexão
-    const latestMonitoring = [...monitoringList].sort(
-      (a, b) =>
-        new Date(b.criado_em).getTime() - new Date(a.criado_em).getTime(),
-    )[0];
+    const latestMonitoring = monitoringList.reduce<
+      AdvancePartnerMonitoring | undefined
+    >(
+      (latest, curr) =>
+        !latest || periodKey(curr) > periodKey(latest) ? curr : latest,
+      undefined,
+    );
 
-    /** Reflexão só é exposta quando o filtro está restrito a uma única parceira */
-    const getReflection = (
-      field: keyof avanca_parceiro_monitoramento,
-    ): string | null => {
-      console.log(isSinglePartner, params.idParceira);
+    const getReflection = (field: MonitoringReflectionField): string | null => {
       if (!isSinglePartner || !latestMonitoring) return null;
-
       const value = latestMonitoring[field];
-      console.log(value);
-
       return typeof value === 'string' && value.trim() !== '' ? value : null;
     };
 
-    const sum = (field: keyof avanca_parceiro_monitoramento): number =>
-      monitoringList.reduce((acc, m) => acc + (Number(m?.[field]) || 0), 0);
-
-    const avg = (field: keyof avanca_parceiro_monitoramento): number => {
-      if (monitoringList.length === 0) return 0;
-      return sum(field) / monitoringList.length;
-    };
-
-    /** number e currency somam; os demais formatos (percentage, days, minutes) tiram média */
-    const aggregate = (
-      field: keyof avanca_parceiro_monitoramento,
-      format: IndicatorFormat,
-    ): number =>
-      format === 'number' || format === 'currency' ? sum(field) : avg(field);
-
+    // 4. Resultado
     return [
       {
         pillar: 'Processos',
-        reflection: getReflection('proc_reflexao'),
+        reflection: getReflection('processReflection'),
         indicators: [
           {
             name: 'Nº Semanas Programadas',
-            baseline: Number(config?.baseline_proc_num_semanas_prog) ?? 0,
-            current: aggregate('proc_num_semanas_prog', 'number'),
-            target: Number(config?.meta_proc_num_semanas_prog),
+            baseline: toNumber(config?.baseline_proc_num_semanas_prog),
+            current: avg('processScheduledWeeks'),
+            target: toNumber(config?.meta_proc_num_semanas_prog),
             format: 'number',
             direction: 'up',
           },
           {
             name: 'Aderência à Programação',
-            baseline: Number(config?.baseline_proc_aderencia_prog) ?? 0,
-            current: aggregate('proc_aderencia_prog', 'percentage'),
-            target: Number(config?.meta_proc_aderencia_prog),
+            baseline: toNumber(config?.baseline_proc_aderencia_prog),
+            current: avg('processScheduleAdherence'),
+            target: toNumber(config?.meta_proc_aderencia_prog),
             format: 'percentage',
             direction: 'up',
           },
           {
             name: 'Aderência à Eliminação de Restrições',
-            baseline: Number(config?.baseline_proc_aderencia_restr) ?? 0,
-            current: aggregate('proc_aderencia_elim_restr', 'percentage'),
-            target: Number(config?.meta_proc_aderencia_restr),
+            baseline: toNumber(config?.baseline_proc_aderencia_restr),
+            current: avg('processConstraintRemovalAdherence'),
+            target: toNumber(config?.meta_proc_aderencia_restr),
             format: 'percentage',
             direction: 'up',
           },
         ],
       },
-
       {
         pillar: 'Prazo',
-        reflection: getReflection('prazo_reflexao'),
+        reflection: getReflection('deadlineReflection'),
         indicators: [
           {
             name: 'Aderência aos Prazos de Execução',
-            baseline: Number(config?.baseline_prazo_aderencia_exec) ?? 0,
-            current: aggregate('prazo_aderencia_exec', 'percentage'),
-            target: Number(config?.meta_prazo_aderencia_exec),
+            baseline: toNumber(config?.baseline_prazo_aderencia_exec),
+            current: avg('deadlineExecutionAdherence'),
+            target: toNumber(config?.meta_prazo_aderencia_exec),
             format: 'percentage',
             direction: 'up',
           },
           {
             name: 'Multas por Transgressões de Prazo',
-            baseline: Number(config?.baseline_prazo_multas) ?? 0,
-            current: aggregate('prazo_multas', 'currency'),
-            target: Number(config?.meta_prazo_multas),
+            baseline: toNumber(config?.baseline_prazo_multas),
+            current: avg('deadlineFines'),
+            target: toNumber(config?.meta_prazo_multas),
             format: 'currency',
             direction: 'down',
           },
           {
             name: 'Backlog de Obras Vencidas',
-            baseline: config?.baseline_prazo_backlog ?? 0,
-            current: aggregate('prazo_backlog_vencidas', 'number'),
-            target: config?.meta_prazo_backlog,
+            baseline: toNumber(config?.baseline_prazo_backlog),
+            current: avg('deadlineOverdueBacklog'),
+            target: toNumber(config?.meta_prazo_backlog),
             format: 'number',
             direction: 'down',
           },
         ],
       },
-
       {
         pillar: 'Retrabalhos',
-        reflection: getReflection('retr_reflexao'),
+        reflection: getReflection('reworkReflection'),
         indicators: [
           {
             name: 'Tempo Médio de Resolução Notas D5',
-            baseline: config?.baseline_retr_tempo_d5 ?? 0,
-            current: aggregate('retr_tempo_resol_d5', 'days'),
-            target: config?.meta_retr_tempo_d5,
+            baseline: toNumber(config?.baseline_retr_tempo_d5),
+            current: avg('reworkD5ResolutionTime'),
+            target: toNumber(config?.meta_retr_tempo_d5),
             format: 'days',
             direction: 'down',
           },
           {
             name: 'Backlog de Notas D5',
-            baseline: config?.baseline_retr_backlog_d5_qtd ?? 0,
-            current: aggregate('retr_backlog_d5_qtd', 'number'),
-            target: config?.meta_retr_backlog_d5_qtd,
+            baseline: toNumber(config?.baseline_retr_backlog_d5_qtd),
+            current: avg('reworkD5BacklogQuantity'),
+            target: toNumber(config?.meta_retr_backlog_d5_qtd),
             format: 'number',
             direction: 'down',
           },
           {
             name: 'Backlog de Notas D5 (Valor R$)',
-            baseline: Number(config?.baseline_retr_backlog_d5_valor) ?? 0,
-            current: aggregate('retr_backlog_d5_valor', 'currency'),
-            target: Number(config?.meta_retr_backlog_d5_valor),
+            baseline: toNumber(config?.baseline_retr_backlog_d5_valor),
+            current: avg('reworkD5BacklogValue'),
+            target: toNumber(config?.meta_retr_backlog_d5_valor),
             format: 'currency',
             withoutCurrency: true,
             direction: 'down',
           },
           {
             name: 'Taxa de Retrabalho',
-            baseline: Number(config?.baseline_retr_taxa) ?? 0,
-            current: aggregate('retr_taxa', 'percentage'),
-            target: Number(config?.meta_retr_taxa),
+            baseline: toNumber(config?.baseline_retr_taxa),
+            current: avg('reworkRate'),
+            target: toNumber(config?.meta_retr_taxa),
             format: 'percentage',
             direction: 'down',
           },
         ],
       },
-
       {
         pillar: 'WPA',
-        reflection: getReflection('wpa_reflexao'),
+        reflection: getReflection('wpaReflection'),
         indicators: [
           {
             name: 'Ociosidade',
-            baseline: config?.baseline_wpa_ociosidade ?? 0,
-            current: aggregate('wpa_ociosidade', 'minutes'),
-            target: config?.meta_wpa_ociosidade,
+            baseline: toNumber(config?.baseline_wpa_ociosidade),
+            current: avg('wpaIdleTime'),
+            target: toNumber(config?.meta_wpa_ociosidade),
             format: 'minutes',
             direction: 'down',
           },
           {
             name: 'Tempo Médio Saída Base TMS',
-            baseline: config?.baseline_wpa_saida_base_tms ?? 0,
-            current: aggregate('wpa_tms_saida_base', 'minutes'),
-            target: config?.meta_wpa_saida_base_tms,
+            baseline: toNumber(config?.baseline_wpa_saida_base_tms),
+            current: avg('wpaBaseDepartureTime'),
+            target: toNumber(config?.meta_wpa_saida_base_tms),
             format: 'minutes',
             direction: 'down',
           },
           {
             name: 'Ocupação via WPA',
-            baseline: Number(config?.baseline_wpa_ocupacao) ?? 0,
-            current: aggregate('wpa_ocupacao', 'percentage'),
-            target: Number(config?.meta_wpa_ocupacao),
+            baseline: toNumber(config?.baseline_wpa_ocupacao),
+            current: avg('wpaOccupancy'),
+            target: toNumber(config?.meta_wpa_ocupacao),
             format: 'percentage',
             direction: 'up',
           },
           {
             name: 'Aderência à Disponibilidade',
-            baseline: Number(config?.baseline_wpa_aderencia_disp) ?? 0,
-            current: aggregate('wpa_aderencia_disp', 'percentage'),
-            target: Number(config?.meta_wpa_aderencia_disp),
+            baseline: toNumber(config?.baseline_wpa_aderencia_disp),
+            current: avg('wpaAvailabilityAdherence'),
+            target: toNumber(config?.meta_wpa_aderencia_disp),
             format: 'percentage',
             direction: 'up',
           },
         ],
       },
-
       {
         pillar: 'Clientes',
-        reflection: getReflection('cli_reflexao'),
+        reflection: getReflection('customerReflection'),
         indicators: [
           {
             name: 'Entrada de Reclamações por Mês',
-            baseline: config?.baseline_clientes_entrada_reclamacoes ?? 0,
-            current: aggregate('cli_entrada_reclamacoes', 'number'),
-            target: config?.meta_clientes_entrada_reclamacoes,
+            baseline: toNumber(config?.baseline_clientes_entrada_reclamacoes),
+            current: avg('customerComplaintsReceived'),
+            target: toNumber(config?.meta_clientes_entrada_reclamacoes),
             format: 'number',
             direction: 'down',
           },
           {
             name: 'Reclamações Fora do Prazo',
-            baseline: Number(config?.baseline_clientes_fora_prazo) ?? 0,
-            current: aggregate('cli_reclamacoes_fora_prazo', 'percentage'),
-            target: Number(config?.meta_clientes_fora_prazo),
+            baseline: toNumber(config?.baseline_clientes_fora_prazo),
+            current: avg('customerOverdueComplaints'),
+            target: toNumber(config?.meta_clientes_fora_prazo),
             format: 'percentage',
             direction: 'down',
           },
           {
             name: 'Procedência de Reclamações',
-            baseline: Number(config?.baseline_clientes_procedencia) ?? 0,
-            current: aggregate('cli_procedencia_reclamacoes', 'percentage'),
-            target: Number(config?.meta_clientes_procedencia),
+            baseline: toNumber(config?.baseline_clientes_procedencia),
+            current: avg('customerComplaintsValidity'),
+            target: toNumber(config?.meta_clientes_procedencia),
             format: 'percentage',
             direction: 'down',
           },

@@ -1,8 +1,14 @@
 import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
+import { MonitoringFilter } from 'src/domain/types';
+import {
+  avanca_parceiro_monitoramento,
+  Prisma,
+} from 'src/infra/generated/prisma/client';
 import { DbSchema } from 'src/infra/prisma/dbSchema.provider';
 import { PrismaService } from 'src/infra/prisma/prisma.service';
 import { AdvancePartnerRepository } from 'src/infra/repositories/advancePartnerRepository';
+import { CreateAdvancePartnerMonitoringDTO } from 'src/interface/dtos/advancePartnerDTO';
 import type { Mocked } from 'vitest';
 
 const getSqlString = (query: any): string => {
@@ -14,12 +20,120 @@ const getSqlString = (query: any): string => {
 
 const SCHEMA = 'schema_teste';
 
+const CREATED_AT = new Date('2026-12-01T10:00:00.000Z');
+
+const makeMonitoringRow = (
+  overrides: Partial<avanca_parceiro_monitoramento> = {},
+): avanca_parceiro_monitoramento => ({
+  id: 1,
+  id_parceira: 10,
+  ano_referencia: 2026,
+  mes_referencia: 11,
+
+  proc_num_semanas_prog: new Prisma.Decimal('4.00'),
+  proc_aderencia_elim_restr: new Prisma.Decimal('85.50'),
+  proc_aderencia_prog: new Prisma.Decimal('90.25'),
+  prazo_aderencia_exec: new Prisma.Decimal('75.75'),
+  prazo_multas: new Prisma.Decimal('15000.50'),
+  prazo_backlog_vencidas: 12,
+  retr_tempo_resol_d5: 5,
+  retr_backlog_d5_qtd: 30,
+  retr_backlog_d5_valor: new Prisma.Decimal('25000.99'),
+  retr_taxa: new Prisma.Decimal('3.50'),
+  wpa_ociosidade: 45,
+  wpa_tms_saida_base: 31,
+  wpa_ocupacao: new Prisma.Decimal('80.10'),
+  wpa_aderencia_disp: new Prisma.Decimal('95.00'),
+  cli_entrada_reclamacoes: 20,
+  cli_reclamacoes_fora_prazo: new Prisma.Decimal('10.01'),
+  cli_procedencia_reclamacoes: new Prisma.Decimal('15.15'),
+
+  proc_reflexao: 'proc text',
+  prazo_reflexao: 'prazo text',
+  retr_reflexao: 'retr text',
+  wpa_reflexao: 'wpa text',
+  cli_reflexao: 'cli text',
+
+  criado_em: CREATED_AT,
+  ...overrides,
+});
+
+const makeMonitoringDto = (
+  overrides: Partial<CreateAdvancePartnerMonitoringDTO> = {},
+): CreateAdvancePartnerMonitoringDTO =>
+  ({
+    idParceira: 10,
+    anoReferencia: 2026,
+    mesReferencia: 11,
+    procNumSemanasProg: 1,
+    procAderenciaElimRestr: 2,
+    procAderenciaProg: 3,
+    prazoAderenciaExec: 4,
+    prazoMultas: 5,
+    prazoBacklogVencidas: 6,
+    retrTempoResolD5: 7,
+    retrBacklogD5Qtd: 8,
+    retrBacklogD5Valor: 9,
+    retrTaxa: 10,
+    wpaOciosidade: 11,
+    wpaTmsSaidaBase: 12,
+    wpaOcupacao: 13,
+    wpaAderenciaDisp: 14,
+    cliEntradaReclamacoes: 15,
+    cliReclamacoesForaPrazo: 16,
+    cliProcedenciaReclamacoes: 17,
+    procReflexao: 'proc',
+    prazoReflexao: 'prazo',
+    retrReflexao: 'retr',
+    wpaReflexao: 'wpa',
+    cliReflexao: 'cli',
+    ...overrides,
+  }) as CreateAdvancePartnerMonitoringDTO;
+
+const EXPECTED_COLUMNS = {
+  proc_num_semanas_prog: 1,
+  proc_aderencia_elim_restr: 2,
+  proc_aderencia_prog: 3,
+  prazo_aderencia_exec: 4,
+  prazo_multas: 5,
+  prazo_backlog_vencidas: 6,
+  retr_tempo_resol_d5: 7,
+  retr_backlog_d5_qtd: 8,
+  retr_backlog_d5_valor: 9,
+  retr_taxa: 10,
+  wpa_ociosidade: 11,
+  wpa_tms_saida_base: 12,
+  wpa_ocupacao: 13,
+  wpa_aderencia_disp: 14,
+  cli_entrada_reclamacoes: 15,
+  cli_reclamacoes_fora_prazo: 16,
+  cli_procedencia_reclamacoes: 17,
+  proc_reflexao: 'proc',
+  prazo_reflexao: 'prazo',
+  retr_reflexao: 'retr',
+  wpa_reflexao: 'wpa',
+  cli_reflexao: 'cli',
+};
+
+const makePrismaError = (code: string) =>
+  new Prisma.PrismaClientKnownRequestError(`Prisma error ${code}`, {
+    code,
+    clientVersion: 'test',
+  });
+
 describe('AdvancePartnerRepository', () => {
   let repository: AdvancePartnerRepository;
   let prismaService: Mocked<PrismaService>;
 
   const mockPrismaService = {
     $queryRaw: vi.fn(),
+    avanca_parceiro_indicadores: {
+      findFirst: vi.fn(),
+    },
+    avanca_parceiro_monitoramento: {
+      findMany: vi.fn(),
+      upsert: vi.fn(),
+    },
   };
 
   beforeEach(async () => {
@@ -128,6 +242,10 @@ describe('AdvancePartnerRepository', () => {
         {
           semana: '01/2025',
           total: 10,
+          executada: 8,
+          executada_parcial: 1,
+          nao_executada: 1,
+          nao_informada: 0,
         },
       ];
 
@@ -182,8 +300,13 @@ describe('AdvancePartnerRepository', () => {
     it('should return query result correctly', async () => {
       const mockResponse = [
         {
+          data_prog: new Date('2024-01-01'),
           ovnota: '123',
           motivo: 'Falta material',
+          id_obra: 234,
+          mo_nao_executada: 5,
+          observacao_execucao: 'Observação teste',
+          responsavel: 'João da Silva',
         },
       ];
 
@@ -416,5 +539,271 @@ describe('AdvancePartnerRepository', () => {
         "(status_programacao IS NULL OR UPPER(TRIM(status_programacao)) NOT IN ('REPROVADO', 'REPROG. PREVISTA'))",
       );
     });
+  });
+
+  // ─── Monitoring (Prisma Client) ──────────────────────────────────
+
+  describe('getIndicatorsAdvancePartner', () => {
+    const { findFirst } = mockPrismaService.avanca_parceiro_indicadores;
+
+    it('fetches the most recent config ordered by id desc', async () => {
+      findFirst.mockResolvedValue({ id: 3 });
+
+      await repository.getIndicatorsAdvancePartner();
+
+      expect(findFirst).toHaveBeenCalledTimes(1);
+      expect(findFirst).toHaveBeenCalledWith({ orderBy: { id: 'desc' } });
+    });
+
+    it('returns the config unchanged', async () => {
+      const config = {
+        id: 3,
+        baseline_prazo_multas: new Prisma.Decimal('1000.00'),
+        meta_prazo_multas: new Prisma.Decimal('800.00'),
+      };
+      findFirst.mockResolvedValue(config);
+
+      await expect(repository.getIndicatorsAdvancePartner()).resolves.toBe(
+        config,
+      );
+    });
+
+    it('returns null when there is no config', async () => {
+      findFirst.mockResolvedValue(null);
+
+      await expect(
+        repository.getIndicatorsAdvancePartner(),
+      ).resolves.toBeNull();
+    });
+
+    it('does not use raw queries', async () => {
+      findFirst.mockResolvedValue(null);
+
+      await repository.getIndicatorsAdvancePartner();
+
+      expect(mockPrismaService.$queryRaw).not.toHaveBeenCalled();
+    });
+
+    it('propagates database errors', async () => {
+      findFirst.mockRejectedValue(new Error('db down'));
+
+      await expect(repository.getIndicatorsAdvancePartner()).rejects.toThrow(
+        'db down',
+      );
+    });
+  });
+
+  describe('getLatestMonitoringAdvancePartner', () => {
+    const { findMany } = mockPrismaService.avanca_parceiro_monitoramento;
+
+    const ORDER_BY = [{ ano_referencia: 'asc' }, { mes_referencia: 'asc' }];
+
+    it('queries with an empty AND when no filters are provided', async () => {
+      findMany.mockResolvedValue([]);
+
+      await repository.getLatestMonitoringAdvancePartner({});
+
+      expect(findMany).toHaveBeenCalledTimes(1);
+      expect(findMany).toHaveBeenCalledWith({
+        where: { AND: [] },
+        orderBy: ORDER_BY,
+      });
+    });
+
+    it('translates the filter into reference year/month conditions', async () => {
+      findMany.mockResolvedValue([]);
+      const filter: MonitoringFilter = {
+        start: { ano: 2025, mes: 11 },
+        end: { ano: 2026, mes: 2 },
+        partnerId: [10, 20],
+      };
+
+      await repository.getLatestMonitoringAdvancePartner(filter);
+
+      expect(findMany).toHaveBeenCalledWith({
+        where: {
+          AND: [
+            {
+              OR: [
+                { ano_referencia: { gt: 2025 } },
+                { ano_referencia: 2025, mes_referencia: { gte: 11 } },
+              ],
+            },
+            {
+              OR: [
+                { ano_referencia: { lt: 2026 } },
+                { ano_referencia: 2026, mes_referencia: { lte: 2 } },
+              ],
+            },
+            { id_parceira: { in: [10, 20] } },
+          ],
+        },
+        orderBy: ORDER_BY,
+      });
+    });
+
+    it('no longer filters by criado_em', async () => {
+      findMany.mockResolvedValue([]);
+
+      await repository.getLatestMonitoringAdvancePartner({
+        start: { ano: 2026, mes: 1 },
+        end: { ano: 2026, mes: 12 },
+      });
+
+      const [args] = findMany.mock.calls[0];
+      expect(JSON.stringify(args)).not.toContain('criado_em');
+    });
+
+    it('maps the rows to the camelCase domain entity', async () => {
+      findMany.mockResolvedValue([makeMonitoringRow()]);
+
+      const [result] = await repository.getLatestMonitoringAdvancePartner({});
+
+      expect(result).toEqual({
+        id: 1,
+        partnerId: 10,
+        referenceYear: 2026,
+        referenceMonth: 11,
+        processScheduledWeeks: 4,
+        processScheduleAdherence: 90.25,
+        processConstraintRemovalAdherence: 85.5,
+        processReflection: 'proc text',
+        deadlineExecutionAdherence: 75.75,
+        deadlineFines: 15000.5,
+        deadlineOverdueBacklog: 12,
+        deadlineReflection: 'prazo text',
+        reworkD5ResolutionTime: 5,
+        reworkD5BacklogQuantity: 30,
+        reworkD5BacklogValue: 25000.99,
+        reworkRate: 3.5,
+        reworkReflection: 'retr text',
+        wpaIdleTime: 45,
+        wpaBaseDepartureTime: 31,
+        wpaOccupancy: 80.1,
+        wpaAvailabilityAdherence: 95,
+        wpaReflection: 'wpa text',
+        customerComplaintsReceived: 20,
+        customerOverdueComplaints: 10.01,
+        customerComplaintsValidity: 15.15,
+        customerReflection: 'cli text',
+        createdAt: CREATED_AT,
+      });
+    });
+
+    it('returns no Prisma Decimal instances', async () => {
+      findMany.mockResolvedValue([makeMonitoringRow()]);
+
+      const [result] = await repository.getLatestMonitoringAdvancePartner({});
+
+      Object.values(result).forEach((v) =>
+        expect(v).not.toBeInstanceOf(Prisma.Decimal),
+      );
+    });
+
+    it('keeps the order returned by the database', async () => {
+      findMany.mockResolvedValue([
+        makeMonitoringRow({ id: 1, mes_referencia: 9 }),
+        makeMonitoringRow({ id: 2, mes_referencia: 10 }),
+        makeMonitoringRow({ id: 3, mes_referencia: 11 }),
+      ]);
+
+      const result = await repository.getLatestMonitoringAdvancePartner({});
+
+      expect(result.map((m) => m.id)).toEqual([1, 2, 3]);
+    });
+
+    it('returns an empty list when there are no rows', async () => {
+      findMany.mockResolvedValue([]);
+
+      await expect(
+        repository.getLatestMonitoringAdvancePartner({}),
+      ).resolves.toEqual([]);
+    });
+
+    it('propagates database errors', async () => {
+      findMany.mockRejectedValue(new Error('db down'));
+
+      await expect(
+        repository.getLatestMonitoringAdvancePartner({}),
+      ).rejects.toThrow('db down');
+    });
+  });
+
+  describe('upsertIndicators', () => {
+    const { upsert } = mockPrismaService.avanca_parceiro_monitoramento;
+
+    const KEY = { id_parceira: 10, ano_referencia: 2026, mes_referencia: 11 };
+
+    it('upserts by the unique partner/period key', async () => {
+      upsert.mockResolvedValue(makeMonitoringRow());
+
+      await repository.upsertIndicators(makeMonitoringDto());
+
+      expect(upsert).toHaveBeenCalledTimes(1);
+      expect(upsert).toHaveBeenCalledWith({
+        where: { uk_parceira_periodo: KEY },
+        update: EXPECTED_COLUMNS,
+        create: { ...KEY, ...EXPECTED_COLUMNS },
+      });
+    });
+
+    it('does not change the key columns on update', async () => {
+      upsert.mockResolvedValue(makeMonitoringRow());
+
+      await repository.upsertIndicators(makeMonitoringDto());
+
+      const [{ update }] = upsert.mock.calls[0];
+      expect(update).not.toHaveProperty('id_parceira');
+      expect(update).not.toHaveProperty('ano_referencia');
+      expect(update).not.toHaveProperty('mes_referencia');
+    });
+
+    it('uses the partner and period from the DTO', async () => {
+      upsert.mockResolvedValue(makeMonitoringRow());
+
+      await repository.upsertIndicators(
+        makeMonitoringDto({
+          idParceira: 3,
+          anoReferencia: 2025,
+          mesReferencia: 1,
+        }),
+      );
+
+      const key = { id_parceira: 3, ano_referencia: 2025, mes_referencia: 1 };
+      const [args] = upsert.mock.calls[0];
+      expect(args.where).toEqual({ uk_parceira_periodo: key });
+      expect(args.create).toMatchObject(key);
+    });
+
+    it('sends the reflections as received (normalisation belongs to the service)', async () => {
+      upsert.mockResolvedValue(makeMonitoringRow());
+
+      await repository.upsertIndicators(
+        makeMonitoringDto({ procReflexao: '  text  ' }),
+      );
+
+      const [{ update }] = upsert.mock.calls[0];
+      expect(update.proc_reflexao).toBe('  text  ');
+    });
+
+    it('resolves to undefined instead of returning the row', async () => {
+      upsert.mockResolvedValue(makeMonitoringRow());
+
+      await expect(
+        repository.upsertIndicators(makeMonitoringDto()),
+      ).resolves.toBeUndefined();
+    });
+
+    it.each(['P2002', 'P2003', 'P2020'])(
+      'rethrows Prisma %s unchanged (mapping is done by the service)',
+      async (code) => {
+        const error = makePrismaError(code);
+        upsert.mockRejectedValue(error);
+
+        await expect(
+          repository.upsertIndicators(makeMonitoringDto()),
+        ).rejects.toBe(error);
+      },
+    );
   });
 });

@@ -1,6 +1,7 @@
 import { Transform, Type } from 'class-transformer';
 import {
   IsArray,
+  IsDateString,
   IsInt,
   IsNumber,
   IsOptional,
@@ -9,12 +10,12 @@ import {
 import { convertParameterValue } from 'src/utils/convertParameterValue';
 
 export class IndicatorsDTO {
-  @IsString()
   @IsOptional()
-  dataInicial: string;
+  @IsDateString({ strict: true }) // aceita YYYY-MM-DD; DD/MM/YYYY vira 400
+  dataInicial?: string;
 
-  @IsString()
   @IsOptional()
+  @IsDateString({ strict: true })
   dataFinal: string;
 
   @IsOptional()

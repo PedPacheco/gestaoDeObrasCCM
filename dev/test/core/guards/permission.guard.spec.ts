@@ -155,7 +155,7 @@ describe('AreaPermissionGuards', () => {
       const user = {
         isAdmin: false,
         userType: 'PARCEIRA',
-        id_turma: 42,
+        partnerId: 42,
       };
       const request = { user } as any;
 
@@ -171,7 +171,7 @@ describe('AreaPermissionGuards', () => {
       expect(request.idParceira).toBe(42);
     });
 
-    it('should not set idParceira when user is INTERNO', async () => {
+    it('should not set partnerId when user is INTERNO', async () => {
       const Guard = AreaViewGuard();
       const guard = new Guard();
       const user = { isAdmin: false, userType: 'INTERNO', areaId: 1 };

@@ -67,6 +67,7 @@ export interface PartnerOption {
 
 export interface AdvancePartnerFormValues {
   idParceira: number;
+  anoReferencia: number;
   mesReferencia: number;
   pillars: Record<
     string,
@@ -76,10 +77,14 @@ export interface AdvancePartnerFormValues {
 
 export type CreateAdvancePartnerPayload = {
   idParceira: number;
+  anoReferencia: number;
   mesReferencia: number;
 } & Record<IndicatorKey, number> &
   Record<ReflectionKey, string>;
 
 export type FieldErrors = Partial<
-  Record<IndicatorKey | "idParceira" | "mesReferencia", string>
+  Record<
+    IndicatorKey | "idParceira" | "anoReferencia" | "mesReferencia",
+    string
+  >
 >;

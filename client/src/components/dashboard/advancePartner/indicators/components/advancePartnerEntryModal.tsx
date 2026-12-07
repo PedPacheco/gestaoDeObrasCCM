@@ -28,6 +28,9 @@ const MESES = [
   "Dezembro",
 ];
 
+const ANOS_ANTERIORES = 5;
+const ANOS_POSTERIORES = 1;
+
 interface AdvancePartnerEntryModalProps {
   open: boolean;
   onClose: () => void;
@@ -58,9 +61,19 @@ export function AdvancePartnerEntryModal({
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
 
+  const anos = useMemo(() => {
+    const atual = new Date().getFullYear();
+    const lista: number[] = [];
+    for (let a = atual + ANOS_POSTERIORES; a >= atual - ANOS_ANTERIORES; a--) {
+      lista.push(a);
+    }
+    return lista;
+  }, [open]); // recalcula a cada abertura
+
   // Reinicia o formulário ao abrir
   useEffect(() => {
     if (!open) return;
+
     setFormValues(buildInitialValues(pillars, partners));
     setActivePillar(pillars[0]?.pillar ?? "");
     setErrors({});
@@ -69,11 +82,14 @@ export function AdvancePartnerEntryModal({
   // Esc fecha (exceto durante o envio) e o scroll do body fica bloqueado
   useEffect(() => {
     if (!open) return;
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !submitting) onClose();
     };
+
     document.addEventListener("keydown", handleKeyDown);
     document.body.style.overflow = "hidden";
+
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = "";
@@ -112,6 +128,7 @@ export function AdvancePartnerEntryModal({
 
   function handleValueChange(pillar: string, key: IndicatorKey, value: string) {
     clearError(key);
+
     setFormValues((prev) => ({
       ...prev,
       pillars: {
@@ -141,13 +158,16 @@ export function AdvancePartnerEntryModal({
       formValues,
       pillars,
     );
+
     if (!payload) {
       setErrors(validationErrors);
       // Muda para o primeiro pilar com erro
       const first = pillars.find((p) =>
         p.indicators.some((i) => validationErrors[i.key]),
       );
+
       if (first) setActivePillar(first.pillar);
+
       return;
     }
 
@@ -156,7 +176,6 @@ export function AdvancePartnerEntryModal({
       await onSubmit(payload);
       onClose();
     } catch {
-      // o erro já foi mostrado pelo pai (showError); o modal mantém-se aberto
     } finally {
       setSubmitting(false);
     }
@@ -195,7 +214,7 @@ export function AdvancePartnerEntryModal({
         </div>
 
         {/* Parceira e mês */}
-        <div className="mx-4 mb-5 mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="mx-4 mb-5 mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
           <div>
             <label
               htmlFor="ap-parceira"
@@ -256,6 +275,39 @@ export function AdvancePartnerEntryModal({
             {errors.mesReferencia && (
               <p className="mt-1 text-sm text-red-400">
                 {errors.mesReferencia}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label
+              htmlFor="ap-ano"
+              className="mb-1 block text-base font-medium text-zinc-300"
+            >
+              Ano de referência
+            </label>
+            <select
+              id="ap-ano"
+              value={formValues.anoReferencia || ""}
+              onChange={(e) => {
+                clearError("anoReferencia");
+                setFormValues((prev) => ({
+                  ...prev,
+                  anoReferencia: Number(e.target.value) || 0,
+                }));
+              }}
+              className={`w-full px-3 py-2 text-base ${inputBase} ${borderFor(errors.anoReferencia)}`}
+            >
+              <option value="">Selecionar</option>
+              {anos.map((ano) => (
+                <option key={ano} value={ano}>
+                  {ano}
+                </option>
+              ))}
+            </select>
+            {errors.anoReferencia && (
+              <p className="mt-1 text-sm text-red-400">
+                {errors.anoReferencia}
               </p>
             )}
           </div>

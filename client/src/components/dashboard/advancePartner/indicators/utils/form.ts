@@ -143,10 +143,12 @@ export function buildInitialValues(
   pillars: AdvancePartnerPillarConfig[],
   partners: PartnerOption[],
 ): AdvancePartnerFormValues {
+  const now = new Date();
+
   return {
-    // Com uma só parceira, fica pré-selecionada; com várias, o utilizador escolhe
     idParceira: partners.length === 1 ? partners[0].id : 0,
-    mesReferencia: new Date().getMonth() + 1,
+    anoReferencia: now.getFullYear(),
+    mesReferencia: now.getMonth() + 1,
     pillars: Object.fromEntries(
       pillars.map((p) => [
         p.pillar,
@@ -166,10 +168,13 @@ export function toPayload(
   const errors: FieldErrors = {};
   const payload: Record<string, unknown> = {
     idParceira: form.idParceira,
+    anoReferencia: form.anoReferencia,
     mesReferencia: form.mesReferencia,
   };
 
   if (!form.idParceira) errors.idParceira = "Selecione a parceira.";
+  if (!form.anoReferencia)
+    errors.anoReferencia = "Selecione o ano de referência.";
   if (!form.mesReferencia)
     errors.mesReferencia = "Selecione o mês de referência.";
 

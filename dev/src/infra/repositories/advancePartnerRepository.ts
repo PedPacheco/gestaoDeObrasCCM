@@ -1,33 +1,50 @@
 import { GetRestrictionsAdvancePartnerInput } from 'src/application/types';
 import { IAdvancePartnerRepository } from 'src/domain/contracts/IAdvancePartnerRepository';
 import {
+  AdvancePartnerMonitoring,
   GetGripPartnerResponse,
   GetReaschedulingReasonsResponse,
   GetRestrictionsAdvancePartnerResponse,
   GetSparklinesByPartnerAderenciaResponse,
   GetSparklinesByPartnerEliminacaoResponse,
   GetWeeksByPartnerResponse,
+  MonitoringFilter,
 } from 'src/domain/types';
 
 import { Injectable } from '@nestjs/common';
 
 import {
   avanca_parceiro_indicadores,
-  avanca_parceiro_monitoramento,
   Prisma,
 } from '../generated/prisma/client';
 import { DbSchema } from '../prisma/dbSchema.provider';
 import { PrismaService } from '../prisma/prisma.service';
 
-import {
-  CreateAdvancePartnerMonitoringDTO,
-  IndicatorsDTO,
-} from 'src/interface/dtos/advancePartnerDTO';
+import { CreateAdvancePartnerMonitoringDTO } from 'src/interface/dtos/advancePartnerDTO';
 
-type IndicatorColumns = Omit<
-  Prisma.avanca_parceiro_monitoramentoUncheckedCreateInput,
-  'id' | 'id_parceira' | 'ano_referencia' | 'mes_referencia' | 'criado_em'
->;
+import {
+  AdvancePartnerFilterTables,
+  monitoringOrderBy,
+  toAdvancePartnerMonitoring,
+  toCommonFiltersSql,
+  toExcludedPartnersSql,
+  toGripResponse,
+  toMonitoringUpsertArgs,
+  toMonitoringWhere,
+  toReschedulingReasonResponse,
+  toRestrictionsResponse,
+  toSparklineAderencia,
+  toSparklineEliminacao,
+  toWeeksByPartnerResponse,
+} from '../mappers/advancePartner.mapper';
+import type {
+  GripRow,
+  ReschedulingReasonRow,
+  RestrictionsRow,
+  SparklineAderenciaRow,
+  SparklineEliminacaoRow,
+  WeeksByPartnerRow,
+} from '../types/repositories/advancePartner.types';
 
 @Injectable()
 export class AdvancePartnerRepository implements IAdvancePartnerRepository {
@@ -36,9 +53,8 @@ export class AdvancePartnerRepository implements IAdvancePartnerRepository {
     private readonly schema: DbSchema,
   ) {}
 
-  private readonly excludedPartners = [1, 6, 10, 11, 14, 15, 16];
+  // ─── Tabelas/views resolvidas pelo schema do ambiente ──────────
 
-  // Referências de tabelas/views resolvidas pelo schema do ambiente
   private get programacoesView() {
     return this.schema.table('exportacao_programacoes_obras');
   }
@@ -55,41 +71,34 @@ export class AdvancePartnerRepository implements IAdvancePartnerRepository {
     return this.schema.table('regionais');
   }
 
-  /** Exclui as parceiras que não devem entrar nos indicadores */
-  private excludedPartnersFilter(): Prisma.Sql {
-    return Prisma.sql`parceira NOT IN (SELECT turma FROM ${this.partners} WHERE id IN (${Prisma.join(this.excludedPartners)}))`;
+  private get filterTables(): AdvancePartnerFilterTables {
+    return { partners: this.partners, regionais: this.regionais };
   }
 
-  private applyCommonFilters(
-    where: Prisma.Sql,
+  /**
+   * Monta: WHERE <condições específicas> AND <parceiras excluídas> + filtros comuns.
+   * As condições recebidas não devem incluir a palavra WHERE.
+   */
+  private buildWhere(
+    conditions: Prisma.Sql,
     filters: GetRestrictionsAdvancePartnerInput,
   ): Prisma.Sql {
-    const { dataInicial, dataFinal, idRegional, idParceira, responsabilidade } =
-      filters;
-
-    if (dataInicial && dataFinal)
-      where = Prisma.sql`${where} AND data_prog BETWEEN ${dataInicial} AND ${dataFinal}`;
-
-    if (idRegional?.length)
-      where = Prisma.sql`${where} AND regional IN (SELECT regional FROM ${this.regionais} WHERE id IN (${Prisma.join(idRegional)}))`;
-
-    if (idParceira?.length)
-      where = Prisma.sql`${where} AND parceira IN (SELECT turma FROM ${this.partners} WHERE id IN (${Prisma.join(idParceira)}))`;
-
-    if (responsabilidade)
-      where = Prisma.sql`${where} AND nome_do_responsavel_execucao = ${responsabilidade}`;
-
-    return where;
+    const tables = this.filterTables;
+    return toCommonFiltersSql(
+      Prisma.sql`WHERE ${conditions} AND ${toExcludedPartnersSql(tables)}`,
+      filters,
+      tables,
+    );
   }
+
+  // ─── Consultas raw ─────────────────────────────────────────────
 
   async getRestrictionsAdvancePartner(
     filters: GetRestrictionsAdvancePartnerInput,
   ): Promise<GetRestrictionsAdvancePartnerResponse[]> {
     // Filtro base: exclui REPROVADO e REPROG. PREVISTA — validado contra BI em 05/05/2026
-    const where = this.applyCommonFilters(
-      Prisma.sql`WHERE
-        (status_programacao IS NULL OR UPPER(TRIM(status_programacao)) NOT IN ('REPROVADO', 'REPROG. PREVISTA'))
-        AND ${this.excludedPartnersFilter()}`,
+    const where = this.buildWhere(
+      Prisma.sql`(status_programacao IS NULL OR UPPER(TRIM(status_programacao)) NOT IN ('REPROVADO', 'REPROG. PREVISTA'))`,
       filters,
     );
 
@@ -111,20 +120,17 @@ export class AdvancePartnerRepository implements IAdvancePartnerRepository {
       ORDER BY MIN(data_prog)
     `;
 
-    return this.prisma.$queryRaw<GetRestrictionsAdvancePartnerResponse[]>(
-      query,
-    );
+    const rows = await this.prisma.$queryRaw<RestrictionsRow[]>(query);
+    return rows.map(toRestrictionsResponse);
   }
 
   async getGripPartner(
     filters: GetRestrictionsAdvancePartnerInput,
   ): Promise<GetGripPartnerResponse[]> {
-    const where = this.applyCommonFilters(
-      Prisma.sql`WHERE
-        UPPER(TRIM(status_programacao)) NOT IN ('REPROVADO', 'REPROVADA')
+    const where = this.buildWhere(
+      Prisma.sql`UPPER(TRIM(status_programacao)) NOT IN ('REPROVADO', 'REPROVADA')
         AND UPPER(TRIM(COALESCE(restricao_execucao, ''))) NOT IN ('REPROGRAMAÇÃO PREVISTA', 'REPROGRAMACAO PREVISTA', 'REPROG. PREVISTA')
-        AND prog IS NOT NULL AND prog > 0
-        AND ${this.excludedPartnersFilter()}`,
+        AND prog IS NOT NULL AND prog > 0`,
       filters,
     );
 
@@ -153,7 +159,8 @@ export class AdvancePartnerRepository implements IAdvancePartnerRepository {
       ORDER BY MIN(data_ref)
     `;
 
-    return this.prisma.$queryRaw<GetGripPartnerResponse[]>(query);
+    const rows = await this.prisma.$queryRaw<GripRow[]>(query);
+    return rows.map(toGripResponse);
   }
 
   async getReaschedulingReasons(
@@ -161,13 +168,11 @@ export class AdvancePartnerRepository implements IAdvancePartnerRepository {
   ): Promise<GetReaschedulingReasonsResponse[]> {
     // Motivos = restricao_execucao (razão pela qual a obra não foi executada).
     // Exclui REPROVADO, REPROG. PREVISTA e valores nulos/vazios.
-    const where = this.applyCommonFilters(
-      Prisma.sql`WHERE
-        (status_programacao IS NULL OR UPPER(TRIM(status_programacao)) NOT IN ('REPROVADO', 'REPROG. PREVISTA'))
+    const where = this.buildWhere(
+      Prisma.sql`(status_programacao IS NULL OR UPPER(TRIM(status_programacao)) NOT IN ('REPROVADO', 'REPROG. PREVISTA'))
         AND restricao_execucao IS NOT NULL
         AND TRIM(restricao_execucao) != ''
-        AND UPPER(TRIM(restricao_execucao)) NOT IN ('REPROG. PREVISTA', 'REPROGRAMAÇÃO PREVISTA', 'REPROGRAMACAO PREVISTA')
-        AND ${this.excludedPartnersFilter()}`,
+        AND UPPER(TRIM(restricao_execucao)) NOT IN ('REPROG. PREVISTA', 'REPROGRAMAÇÃO PREVISTA', 'REPROGRAMACAO PREVISTA')`,
       filters,
     );
 
@@ -179,7 +184,8 @@ export class AdvancePartnerRepository implements IAdvancePartnerRepository {
       ORDER BY ovnota
     `;
 
-    return this.prisma.$queryRaw<GetReaschedulingReasonsResponse[]>(query);
+    const rows = await this.prisma.$queryRaw<ReschedulingReasonRow[]>(query);
+    return rows.map(toReschedulingReasonResponse);
   }
 
   async getSparklinesByPartner(
@@ -188,13 +194,10 @@ export class AdvancePartnerRepository implements IAdvancePartnerRepository {
     aderencia: GetSparklinesByPartnerAderenciaResponse[];
     eliminacao: GetSparklinesByPartnerEliminacaoResponse[];
   }> {
-    // Motivos = restricao_execucao (razão pela qual a obra não foi executada).
-    // Exclui REPROVADO, REPROG. PREVISTA e valores nulos/vazios.
-    const where = this.applyCommonFilters(
-      Prisma.sql`WHERE
-      UPPER(TRIM(status_programacao)) NOT IN ('REPROVADO', 'REPROVADA')
-      AND UPPER(TRIM(COALESCE(restricao_execucao, ''))) NOT IN ('REPROGRAMAÇÃO PREVISTA', 'REPROGRAMACAO PREVISTA', 'REPROG. PREVISTA')
-      AND ${this.excludedPartnersFilter()}`,
+    // Exclui REPROVADO/REPROVADA e reprogramação prevista.
+    const where = this.buildWhere(
+      Prisma.sql`UPPER(TRIM(status_programacao)) NOT IN ('REPROVADO', 'REPROVADA')
+        AND UPPER(TRIM(COALESCE(restricao_execucao, ''))) NOT IN ('REPROGRAMAÇÃO PREVISTA', 'REPROGRAMACAO PREVISTA', 'REPROG. PREVISTA')`,
       filters,
     );
 
@@ -243,14 +246,15 @@ export class AdvancePartnerRepository implements IAdvancePartnerRepository {
       ORDER BY parceira
     `;
 
-    const [aderencia, eliminacao] = await Promise.all([
-      this.prisma.$queryRaw<GetSparklinesByPartnerAderenciaResponse[]>(adQuery),
-      this.prisma.$queryRaw<GetSparklinesByPartnerEliminacaoResponse[]>(
-        elQuery,
-      ),
+    const [aderenciaRows, eliminacaoRows] = await Promise.all([
+      this.prisma.$queryRaw<SparklineAderenciaRow[]>(adQuery),
+      this.prisma.$queryRaw<SparklineEliminacaoRow[]>(elQuery),
     ]);
 
-    return { aderencia, eliminacao };
+    return {
+      aderencia: aderenciaRows.map(toSparklineAderencia),
+      eliminacao: eliminacaoRows.map(toSparklineEliminacao),
+    };
   }
 
   async getWeeksByPartner(
@@ -260,11 +264,11 @@ export class AdvancePartnerRepository implements IAdvancePartnerRepository {
     const inicioSemanaAtual = Prisma.sql`(CURRENT_DATE - EXTRACT(DOW FROM CURRENT_DATE)::integer)::date`;
 
     // Exclui programações reprovadas e com reprogramação prevista, além das parceiras excluídas.
-    const where = this.applyCommonFilters(
-      Prisma.sql`WHERE data_prog >= ${inicioSemanaAtual}
-        AND (status_programacao IS NULL OR UPPER(TRIM(status_programacao)) NOT IN ('REPROVADO', 'REPROG. PREVISTA'))
-        AND ${this.excludedPartnersFilter()}`,
-      { ...filters, dataFinal: undefined, dataInicial: undefined },
+    // O filtro de datas é ignorado: a contagem parte sempre da semana atual.
+    const where = this.buildWhere(
+      Prisma.sql`data_prog >= ${inicioSemanaAtual}
+        AND (status_programacao IS NULL OR UPPER(TRIM(status_programacao)) NOT IN ('REPROVADO', 'REPROG. PREVISTA'))`,
+      { ...filters, dataInicial: undefined, dataFinal: undefined },
     );
 
     const query = Prisma.sql`
@@ -323,81 +327,34 @@ export class AdvancePartnerRepository implements IAdvancePartnerRepository {
       ORDER BY parceira
     `;
 
-    return this.prisma.$queryRaw<GetWeeksByPartnerResponse[]>(query);
+    const rows = await this.prisma.$queryRaw<WeeksByPartnerRow[]>(query);
+    return rows.map(toWeeksByPartnerResponse);
   }
 
-  async getIndicatorsAdvancePartner(): Promise<avanca_parceiro_indicadores> {
-    return await this.prisma.avanca_parceiro_indicadores.findFirst({
+  // ─── Monitoramento (Prisma Client) ─────────────────────────────
+
+  async getIndicatorsAdvancePartner(): Promise<avanca_parceiro_indicadores | null> {
+    return this.prisma.avanca_parceiro_indicadores.findFirst({
       orderBy: { id: 'desc' },
     });
   }
 
   async getLatestMonitoringAdvancePartner(
-    params: IndicatorsDTO,
-  ): Promise<avanca_parceiro_monitoramento[]> {
-    return this.prisma.avanca_parceiro_monitoramento.findMany({
-      where: {
-        criado_em: { gte: params.dataInicial, lte: params.dataFinal },
-        ...(params.idParceira?.length > 0
-          ? {
-              id_parceira: {
-                in: params.idParceira,
-              },
-            }
-          : {}),
-      },
+    filter: MonitoringFilter,
+  ): Promise<AdvancePartnerMonitoring[]> {
+    const rows = await this.prisma.avanca_parceiro_monitoramento.findMany({
+      where: toMonitoringWhere(filter),
+      orderBy: monitoringOrderBy,
     });
+
+    return rows.map(toAdvancePartnerMonitoring);
   }
 
   async upsertIndicators(
     data: CreateAdvancePartnerMonitoringDTO,
   ): Promise<void> {
-    const columns = this.toInidcatorColumns(data);
-
-    await this.prisma.avanca_parceiro_monitoramento.upsert({
-      where: {
-        uk_parceira_periodo: {
-          id_parceira: data.idParceira,
-          ano_referencia: data.anoReferencia,
-          mes_referencia: data.mesReferencia,
-        },
-      },
-      update: columns,
-      create: {
-        id_parceira: data.idParceira,
-        ano_referencia: data.anoReferencia,
-        mes_referencia: data.mesReferencia,
-        ...columns,
-      },
-    });
-  }
-
-  private toInidcatorColumns(
-    data: CreateAdvancePartnerMonitoringDTO,
-  ): IndicatorColumns {
-    return {
-      proc_num_semanas_prog: data.procNumSemanasProg,
-      proc_aderencia_elim_restr: data.procAderenciaElimRestr,
-      proc_aderencia_prog: data.procAderenciaProg,
-      prazo_aderencia_exec: data.prazoAderenciaExec,
-      prazo_multas: data.prazoMultas,
-      prazo_backlog_vencidas: data.prazoBacklogVencidas,
-      retr_tempo_resol_d5: data.retrTempoResolD5,
-      retr_backlog_d5_qtd: data.retrBacklogD5Qtd,
-      retr_backlog_d5_valor: data.retrBacklogD5Valor,
-      retr_taxa: data.retrTaxa,
-      wpa_ociosidade: data.wpaOciosidade,
-      wpa_tms_saida_base: data.wpaTmsSaidaBase,
-      wpa_ocupacao: data.wpaOcupacao,
-      wpa_aderencia_disp: data.wpaAderenciaDisp,
-      cli_entrada_reclamacoes: data.cliEntradaReclamacoes,
-      cli_reclamacoes_fora_prazo: data.cliReclamacoesForaPrazo,
-      cli_procedencia_reclamacoes: data.cliProcedenciaReclamacoes,
-      proc_reflexao: data.procReflexao,
-      prazo_reflexao: data.prazoReflexao,
-      retr_reflexao: data.retrReflexao,
-      wpa_reflexao: data.wpaReflexao,
-      cli_reflexao: data.cliReflexao,
-    };
+    await this.prisma.avanca_parceiro_monitoramento.upsert(
+      toMonitoringUpsertArgs(data),
+    );
   }
 }
