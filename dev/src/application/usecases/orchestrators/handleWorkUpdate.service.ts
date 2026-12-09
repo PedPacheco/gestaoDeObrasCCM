@@ -16,6 +16,8 @@ import { SuspensionWorkService } from '../works/management/suspensionWork.servic
 import { UpdateWorkService } from '../works/management/updateWork.service';
 
 import moment from 'moment';
+import { WorkAccessContext } from 'src/application/types';
+import { TipoUsuario } from 'src/domain/entities/user.entity';
 
 @Injectable()
 export class HandleWorkUpdateService {
@@ -28,10 +30,10 @@ export class HandleWorkUpdateService {
     private readonly prisma: PrismaService,
   ) {}
 
-  async update(data: UpdateWorkDTO, id: number, permission: boolean) {
-    const work = await this.getDetailsWorkService.get(id);
+  async update(data: UpdateWorkDTO, id: number, requester: WorkAccessContext) {
+    const work = await this.getDetailsWorkService.get(id, requester);
 
-    if (work.id_status === 42 && permission) {
+    if (work.id_status === 42 && requester.userType !== TipoUsuario.INTERNO) {
       throw new BadRequestException(
         'Usuário não tem permissão para atualizar essa obra',
       );

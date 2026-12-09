@@ -7,11 +7,9 @@ import { Controller, Get, Query, Req, Res, UseGuards } from '@nestjs/common';
 import { ContingencyService } from 'src/application/usecases/contingency.service';
 import { ExportContingencyService } from 'src/application/usecases/export/exportContingency.service';
 import { DashboardFilterDTO } from 'src/interface/dtos/contingencyDTO';
-import {
-  applyPartnerFilters,
-  ExportRequest,
-  setXlsxHeaders,
-} from './export.helpers';
+import { applyPartnerScope } from 'src/interface/helpers/applyPartnerScope.helper';
+import { setXlsxHeaders } from 'src/interface/helpers/export.helpers';
+import { AuthenticatedRequest } from 'src/interface/types';
 
 @Controller('exportacao')
 export class ExportContingencyController {
@@ -25,9 +23,9 @@ export class ExportContingencyController {
   async exportContingency(
     @Query() workFilters: DashboardFilterDTO,
     @Res() res: Response,
-    @Req() req: ExportRequest,
+    @Req() req: AuthenticatedRequest,
   ) {
-    const filters = applyPartnerFilters(workFilters, req);
+    const filters = applyPartnerScope(workFilters, req);
     const response =
       await this.contingencyService.findContingencyResourceDispatches(filters);
 

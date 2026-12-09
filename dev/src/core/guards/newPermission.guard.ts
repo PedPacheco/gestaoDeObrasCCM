@@ -6,9 +6,9 @@ import {
   Type,
   mixin,
 } from '@nestjs/common';
+import { resolvePartnerScope } from 'src/interface/helpers/applyPartnerScope.helper';
+import { JwtPayload } from 'src/interface/types';
 import { CONSTRUCTION_AREA_ID } from 'src/shared/costants';
-
-import { convertParameterValue } from 'src/utils/convertParameterValue';
 
 interface AreaPermissionOptions {
   allowedAreas?: number[];
@@ -17,7 +17,7 @@ interface AreaPermissionOptions {
 }
 
 function validateBasePermissions(
-  user: any,
+  user: JwtPayload,
   options: AreaPermissionOptions,
 ): void {
   const {
@@ -69,9 +69,7 @@ export function AreaViewGuard(
 
       validateBasePermissions(user, options);
 
-      if (user.userType === 'PARCEIRA') {
-        request.idParceira = convertParameterValue(`${user.partnerId}`);
-      }
+      request.partnerScope = resolvePartnerScope(user);
 
       return true;
     }

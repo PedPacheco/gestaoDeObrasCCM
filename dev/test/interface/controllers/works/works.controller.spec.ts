@@ -12,335 +12,235 @@ import {
   UpdateWorkDTO,
 } from 'src/interface/dtos/worksDto';
 
-import { HttpStatus, NotFoundException } from '@nestjs/common';
+import {
+  HttpStatus,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
+import { TipoUsuario } from 'src/domain/entities/user.entity';
+import {
+  AuthenticatedRequest,
+  JwtPayload,
+  PartnerScope,
+} from 'src/interface/types';
+import { Mocked } from 'vitest';
 import {
   mockAllWorks,
   mockResponseDetails,
   mockWorksInPortfolio,
 } from '../../../mocks/mockWorksController';
 
-interface CustomRequest extends Request {
-  idParceira?: number;
-  insufficientPermission?: boolean;
-  user: any;
-}
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+const buildRequest = (
+  user: Partial<JwtPayload>,
+  partnerScope?: PartnerScope,
+): AuthenticatedRequest =>
+  ({ user, partnerScope }) as unknown as AuthenticatedRequest;
+
+const partnerReq = buildRequest(
+  { userType: TipoUsuario.PARCEIRA, partnerId: 10 },
+  { idParceira: [10] },
+);
+
+// partnerId = 1 ("NÃO DEFINIDO"): internos não devem ser restringidos
+const internalReq = buildRequest(
+  { userType: TipoUsuario.INTERNO, partnerId: 1 },
+  {},
+);
+
+// Pedido que não passou pelo AreaViewGuard
+const unguardedReq = buildRequest({ userType: TipoUsuario.INTERNO });
+
+const makeFilters = (overrides: Partial<GetWorksDTO> = {}): GetWorksDTO => ({
+  idCircuito: undefined,
+  idConjunto: undefined,
+  idEmpreendimento: undefined,
+  ovnota: undefined,
+  idGrupo: undefined,
+  idMunicipio: undefined,
+  idParceira: undefined,
+  idRegional: [1],
+  idStatus: undefined,
+  idTipo: undefined,
+  page: 1,
+  dataInicial: '01/10/2024',
+  dataFinal: '02/10/2024',
+  ...overrides,
+});
 
 describe('WorksController', () => {
   let worksController: WorksController;
-  let getAllWorksService: GetAllWorksService;
-  let getCompletedWorksService: GetCompletedWorksService;
-  let getWorksInPortfolio: GetWorksInPortfolioService;
-  let getWorkDetailsService: GetWorkDetailsService;
-
-  const mockReq: CustomRequest = {
-    idParceira: 1,
-    insufficientPermission: true,
-    user: { tipo_usuario: 'PARCEIRA' },
-  } as unknown as CustomRequest;
+  let getAllWorksService: Mocked<GetAllWorksService>;
+  let getCompletedWorksService: Mocked<GetCompletedWorksService>;
+  let getWorksInPortfolio: Mocked<GetWorksInPortfolioService>;
+  let getWorkDetailsService: Mocked<GetWorkDetailsService>;
 
   beforeEach(async () => {
+    getAllWorksService = {
+      getAllWorks: vi.fn().mockResolvedValue(mockAllWorks),
+    } as unknown as Mocked<GetAllWorksService>;
+
+    getCompletedWorksService = {
+      getCompletedWorks: vi.fn().mockResolvedValue(mockWorksInPortfolio),
+    } as unknown as Mocked<GetCompletedWorksService>;
+
+    getWorksInPortfolio = {
+      getWorksInPortfolio: vi.fn().mockResolvedValue(mockWorksInPortfolio),
+    } as unknown as Mocked<GetWorksInPortfolioService>;
+
+    getWorkDetailsService = {
+      get: vi.fn().mockResolvedValue(mockResponseDetails),
+    } as unknown as Mocked<GetWorkDetailsService>;
+
     const module = await Test.createTestingModule({
       controllers: [WorksController],
       providers: [
-        { provide: GetAllWorksService, useValue: { getAllWorks: vi.fn() } },
+        { provide: GetAllWorksService, useValue: getAllWorksService },
         {
           provide: GetCompletedWorksService,
-          useValue: { getCompletedWorks: vi.fn() },
+          useValue: getCompletedWorksService,
         },
-        {
-          provide: GetWorkDetailsService,
-          useValue: { get: vi.fn() },
-        },
-        {
-          provide: GetWorksInPortfolioService,
-          useValue: { getWorksInPortfolio: vi.fn() },
-        },
+        { provide: GetWorksInPortfolioService, useValue: getWorksInPortfolio },
+        { provide: GetWorkDetailsService, useValue: getWorkDetailsService },
         { provide: UsersService, useValue: { findUser: vi.fn() } },
       ],
     }).compile();
 
-    worksController = module.get<WorksController>(WorksController);
-    getAllWorksService = module.get<GetAllWorksService>(GetAllWorksService);
-    getCompletedWorksService = module.get<GetCompletedWorksService>(
-      GetCompletedWorksService,
-    );
-    getWorksInPortfolio = module.get<GetWorksInPortfolioService>(
-      GetWorksInPortfolioService,
-    );
-    getWorkDetailsService = module.get<GetWorkDetailsService>(
-      GetWorkDetailsService,
-    );
+    worksController = module.get(WorksController);
   });
 
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
   it('Should be defined', () => {
     expect(worksController).toBeDefined();
   });
 
-  describe('getAllWorks', () => {
-    it('Should build filters, get works with filters and return the result with correct format', async () => {
-      const worksDTO: GetAllWorksDTO = {
-        idGrupo: undefined,
-        idMunicipio: undefined,
-        idParceira: undefined,
-        idRegional: [1],
-        idStatus: undefined,
-        idTipo: undefined,
-        page: 0,
-      };
+  describe.each([
+    {
+      method: 'getAllWorks',
+      call: (dto: GetWorksDTO, req: AuthenticatedRequest) =>
+        worksController.getAllWorks(dto as never, req),
+      service: () => getAllWorksService.getAllWorks,
+      message: 'Todas as obras retornadas com sucesso',
+      data: () => mockAllWorks,
+    },
+    {
+      method: 'GetCompletedWorks',
+      call: (dto: GetWorksDTO, req: AuthenticatedRequest) =>
+        worksController.GetCompletedWorks(dto, req),
+      service: () => getCompletedWorksService.getCompletedWorks,
+      message: 'Obras em executadas retornadas com sucesso',
+      data: () => mockWorksInPortfolio,
+    },
+    {
+      method: 'getWorksInPortfolio',
+      call: (dto: GetWorksDTO, req: AuthenticatedRequest) =>
+        worksController.getWorksInPortfolio(dto, req),
+      service: () => getWorksInPortfolio.getWorksInPortfolio,
+      message: 'Obras em carteira retornadas com sucesso',
+      data: () => mockWorksInPortfolio,
+    },
+  ])('$method', ({ call, service, message, data }) => {
+    it('should restrict partner users to their partner and flag insufficient permission', async () => {
+      const filters = makeFilters();
 
-      vi
-        .spyOn(getAllWorksService, 'getAllWorks')
-        .mockResolvedValue(mockAllWorks);
+      const result = await call(filters, partnerReq);
 
-      const result = await worksController.getAllWorks(worksDTO, mockReq);
-
-      const expectedResponse = {
-        statusCode: HttpStatus.OK,
-        message: 'Todas as obras retornadas com sucesso',
-        data: mockAllWorks,
-      };
-
-      expect(getAllWorksService.getAllWorks).toHaveBeenCalledWith(worksDTO);
-      expect(result).toEqual(expectedResponse);
-    });
-
-    it('Should not overwrite filters when req does not have idRegional or insufficientPermission', async () => {
-      const worksDTO: GetWorksDTO = {
-        idCircuito: undefined,
-        idConjunto: undefined,
-        idEmpreendimento: undefined,
-        ovnota: undefined,
-        idGrupo: undefined,
-        idMunicipio: undefined,
-        idParceira: undefined,
-        idRegional: undefined,
-        idStatus: undefined,
-        idTipo: undefined,
-        page: 1,
-
-        dataInicial: '01/10/2024',
-        dataFinal: '02/10/2024',
-      };
-
-      vi
-        .spyOn(getAllWorksService, 'getAllWorks')
-        .mockResolvedValue(mockAllWorks);
-
-      const result = await worksController.getAllWorks(worksDTO, {
-        user: { tipo_usuario: 'INTERNO' },
-      } as CustomRequest);
-
-      expect(getAllWorksService.getAllWorks).toHaveBeenCalledWith(worksDTO);
+      expect(service()).toHaveBeenCalledWith({
+        ...filters,
+        idParceira: [10],
+        insufficientPermission: true,
+      });
       expect(result).toEqual({
         statusCode: HttpStatus.OK,
-        message: 'Todas as obras retornadas com sucesso',
-        data: mockAllWorks,
+        message,
+        data: data(),
       });
     });
-  });
 
-  describe('getCompletedWorks', () => {
-    it('Should build filters, get works with filters and return the result with correct format', async () => {
-      const worksDTO: GetWorksDTO = {
-        idCircuito: undefined,
-        idConjunto: undefined,
-        idEmpreendimento: undefined,
-        ovnota: undefined,
-        idGrupo: undefined,
-        idMunicipio: undefined,
-        idParceira: undefined,
-        idRegional: [1],
-        idStatus: undefined,
-        idTipo: undefined,
-        page: 1,
-        dataInicial: '01/10/2024',
-        dataFinal: '02/10/2024',
-      };
+    it('should override the partner filter sent in the query for partner users', async () => {
+      const filters = makeFilters({ idParceira: [99] });
 
-      vi
-        .spyOn(getCompletedWorksService, 'getCompletedWorks')
-        .mockResolvedValue(mockWorksInPortfolio);
+      await call(filters, partnerReq);
 
-      const result = await worksController.GetCompletedWorks(worksDTO, mockReq);
-
-      const expectedResponse = {
-        statusCode: HttpStatus.OK,
-        message: 'Obras em executadas retornadas com sucesso',
-        data: mockWorksInPortfolio,
-      };
-
-      expect(getCompletedWorksService.getCompletedWorks).toHaveBeenCalledWith(
-        worksDTO,
+      expect(service()).toHaveBeenCalledWith(
+        expect.objectContaining({ idParceira: [10] }),
       );
-      expect(result).toEqual(expectedResponse);
     });
 
-    it('Should not overwrite filters when req does not have idRegional or insufficientPermission', async () => {
-      const worksDTO: GetWorksDTO = {
-        idCircuito: undefined,
-        idConjunto: undefined,
-        idEmpreendimento: undefined,
-        ovnota: undefined,
-        idGrupo: undefined,
-        idMunicipio: undefined,
-        idParceira: undefined,
-        idRegional: undefined,
-        idStatus: undefined,
-        idTipo: undefined,
-        page: 1,
+    it('should not change the filters for internal users', async () => {
+      const filters = makeFilters({ idParceira: [99] });
 
-        dataInicial: '01/10/2024',
-        dataFinal: '02/10/2024',
-      };
+      const result = await call(filters, internalReq);
 
-      vi
-        .spyOn(getCompletedWorksService, 'getCompletedWorks')
-        .mockResolvedValue(mockWorksInPortfolio);
-
-      const result = await worksController.GetCompletedWorks(worksDTO, {
-        user: { tipo_usuario: 'INTERNO' },
-      } as CustomRequest);
-
-      expect(getCompletedWorksService.getCompletedWorks).toHaveBeenCalledWith(
-        worksDTO,
-      );
+      expect(service()).toHaveBeenCalledWith(filters);
       expect(result).toEqual({
         statusCode: HttpStatus.OK,
-        message: 'Obras em executadas retornadas com sucesso',
-        data: mockWorksInPortfolio,
+        message,
+        data: data(),
       });
     });
-  });
 
-  describe('getWorksInPortfolio', () => {
-    it('Should build filters, get works with filters and return the result with correct format', async () => {
-      const worksDTO: GetWorksDTO = {
-        idCircuito: undefined,
-        idConjunto: undefined,
-        idEmpreendimento: undefined,
-        ovnota: undefined,
-        idGrupo: undefined,
-        idMunicipio: undefined,
-        idParceira: undefined,
-        idRegional: [1],
-        idStatus: undefined,
-        idTipo: undefined,
-        page: 1,
-        dataInicial: undefined,
-        dataFinal: undefined,
-      };
+    it('should not mutate the received filters', async () => {
+      const filters = makeFilters();
+      const snapshot = structuredClone(filters);
 
-      vi
-        .spyOn(getWorksInPortfolio, 'getWorksInPortfolio')
-        .mockResolvedValue(mockWorksInPortfolio);
+      await call(filters, partnerReq);
 
-      const result = await worksController.getWorksInPortfolio(
-        worksDTO,
-        mockReq,
-      );
-
-      const expectedResponse = {
-        statusCode: HttpStatus.OK,
-        message: 'Obras em carteira retornadas com sucesso',
-        data: mockWorksInPortfolio,
-      };
-
-      expect(getWorksInPortfolio.getWorksInPortfolio).toHaveBeenCalledWith(
-        worksDTO,
-      );
-      expect(result).toEqual(expectedResponse);
+      expect(filters).toEqual(snapshot);
     });
 
-    it('Should not overwrite filters when req does not have idRegional or insufficientPermission', async () => {
-      const worksDTO: GetWorksDTO = {
-        idCircuito: undefined,
-        idConjunto: undefined,
-        idEmpreendimento: undefined,
-        ovnota: undefined,
-        idGrupo: undefined,
-        idMunicipio: undefined,
-        idParceira: undefined,
-        idRegional: undefined,
-        idStatus: undefined,
-        idTipo: undefined,
-        page: 1,
-
-        dataInicial: '01/10/2024',
-        dataFinal: '02/10/2024',
-      };
-
-      vi
-        .spyOn(getWorksInPortfolio, 'getWorksInPortfolio')
-        .mockResolvedValue(mockWorksInPortfolio);
-
-      const result = await worksController.getWorksInPortfolio(worksDTO, {
-        user: { tipo_usuario: 'INTERNO' },
-      } as CustomRequest);
-
-      expect(getWorksInPortfolio.getWorksInPortfolio).toHaveBeenCalledWith(
-        worksDTO,
+    it('should throw InternalServerErrorException when the partner scope was not resolved by the guard', async () => {
+      await expect(call(makeFilters(), unguardedReq)).rejects.toBeInstanceOf(
+        InternalServerErrorException,
       );
-      expect(result).toEqual({
-        statusCode: HttpStatus.OK,
-        message: 'Obras em carteira retornadas com sucesso',
-        data: mockWorksInPortfolio,
-      });
+      expect(service()).not.toHaveBeenCalled();
     });
   });
 
   describe('getWorkDetails', () => {
-    const workId = 2;
+    const workId = 1;
 
-    const buildRequest = (overrides: Partial<CustomRequest> = {}) =>
-      ({
-        user: { tipo_usuario: 'INTERNO' },
-        ...overrides,
-      }) as unknown as CustomRequest;
+    it('should pass the requester access context for partner users', async () => {
+      await worksController.getWorkDetails(workId, partnerReq);
 
-    beforeEach(() => {
-      vi
-        .spyOn(getWorkDetailsService, 'get')
-        .mockResolvedValue(mockResponseDetails);
+      expect(getWorkDetailsService.get).toHaveBeenCalledWith(workId, {
+        userType: TipoUsuario.PARCEIRA,
+        partnerId: 10,
+      });
     });
 
-    afterEach(() => {
-      vi.clearAllMocks();
+    it('should pass the requester access context for internal users', async () => {
+      await worksController.getWorkDetails(workId, internalReq);
+
+      expect(getWorkDetailsService.get).toHaveBeenCalledWith(workId, {
+        userType: TipoUsuario.INTERNO,
+        partnerId: 1,
+      });
     });
 
-    it('Should get work details without partner restriction for internal users', async () => {
-      const req = buildRequest();
+    it('should return the work details with the correct format', async () => {
+      const result = await worksController.getWorkDetails(workId, internalReq);
 
-      const result = await worksController.getWorkDetails(workId, req);
-
-      expect(getWorkDetailsService.get).toHaveBeenCalledWith(workId, undefined);
-      expect(result).toEqual({
+      expect(result).toMatchObject({
         statusCode: HttpStatus.OK,
-        message: 'Retornado os detalhes da obra',
         data: mockResponseDetails,
       });
     });
 
-    it('Should pass the user partner id to the service for partner users', async () => {
-      const req = buildRequest({
-        user: { tipo_usuario: 'PARCEIRA' },
-        idParceira: 10,
-      } as Partial<CustomRequest>);
-
-      await worksController.getWorkDetails(workId, req);
-
-      expect(getWorkDetailsService.get).toHaveBeenCalledWith(workId, 10);
-    });
-
-    it('Should propagate NotFoundException from the service', async () => {
-      vi
-        .spyOn(getWorkDetailsService, 'get')
-        .mockRejectedValue(new NotFoundException('Obra não encontrada'));
+    it('should propagate NotFoundException from the service', async () => {
+      getWorkDetailsService.get.mockRejectedValue(
+        new NotFoundException('Obra não encontrada'),
+      );
 
       await expect(
-        worksController.getWorkDetails(workId, buildRequest()),
-      ).rejects.toThrow(NotFoundException);
+        worksController.getWorkDetails(workId, internalReq),
+      ).rejects.toBeInstanceOf(NotFoundException);
     });
   });
 

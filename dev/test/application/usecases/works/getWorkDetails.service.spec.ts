@@ -4,6 +4,7 @@ import { GET_WORKS_DETAILS_REPOSITORY } from 'src/domain/contracts/works/managem
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { QueriesServicesService } from 'src/application/usecases/services/queriesServices.service';
+import { TipoUsuario } from 'src/domain/entities/user.entity';
 import {
   mockGetWorkDetailsRepositoryQueryResponse,
   mockGetWorkDetailsRepositoryResponse,
@@ -52,9 +53,12 @@ describe('GetWorkDetailsService', () => {
 
     mockRepository.get.mockResolvedValue(null);
 
-    await expect(getWorkDetailsService.get(id)).rejects.toThrow(
-      new NotFoundException('Obra não encontrada'),
-    );
+    await expect(
+      getWorkDetailsService.get(id, {
+        partnerId: 1,
+        userType: TipoUsuario.INTERNO,
+      }),
+    ).rejects.toThrow(new NotFoundException('Obra não encontrada'));
   });
 
   it('should be return the work details with format correct', async () => {
@@ -80,7 +84,10 @@ describe('GetWorkDetailsService', () => {
       mockGetWorkDetailsRepositoryQueryResponse,
     );
 
-    const result = await getWorkDetailsService.get(id);
+    const result = await getWorkDetailsService.get(id, {
+      partnerId: 1,
+      userType: TipoUsuario.INTERNO,
+    });
 
     expect(result).toEqual(mockGetWorkDetailsRepositoryResponse);
   });
@@ -93,9 +100,12 @@ describe('GetWorkDetailsService', () => {
       id_turma: 3,
     });
 
-    await expect(getWorkDetailsService.get(id, 2)).rejects.toThrow(
-      ForbiddenException,
-    );
+    await expect(
+      getWorkDetailsService.get(id, {
+        partnerId: 2,
+        userType: TipoUsuario.PARCEIRA,
+      }),
+    ).rejects.toThrow(ForbiddenException);
 
     expect(mockRepository.get).toHaveBeenCalledWith(id);
     expect(mockQueriesServicesService.getAllItems).not.toHaveBeenCalled();
@@ -125,7 +135,10 @@ describe('GetWorkDetailsService', () => {
       relatorio_viabilidade: undefined,
     });
 
-    const result = await getWorkDetailsService.get(id);
+    const result = await getWorkDetailsService.get(id, {
+      partnerId: 1,
+      userType: TipoUsuario.INTERNO,
+    });
 
     expect(result).toEqual({
       ...mockGetWorkDetailsRepositoryResponse,

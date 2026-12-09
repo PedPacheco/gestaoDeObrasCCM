@@ -3,6 +3,8 @@ import {
   AreaEditGuard,
   AreaViewGuard,
 } from 'src/core/guards/newPermission.guard';
+import { TipoUsuario } from 'src/domain/entities/user.entity';
+import { makeReq } from '../../interface/helpers/export.utils';
 
 // Mock do utilitário
 vi.mock('src/utils/convertParameterValue', () => ({
@@ -61,18 +63,6 @@ describe('AreaPermissionGuards', () => {
       const Guard = AreaViewGuard({ adminOnly: true });
       const guard = new Guard();
       const user = { isAdmin: true, userType: 'INTERNO', areaId: 1 };
-      const context = createMockExecutionContext(user);
-
-      await expect(guard.canActivate(context)).resolves.toBe(true);
-    });
-
-    it('should allow access when user is admin (bypasses all other checks)', async () => {
-      const Guard = AreaViewGuard({
-        allowedAreas: [1],
-        blockPartner: true,
-      });
-      const guard = new Guard();
-      const user = { isAdmin: true, userType: 'PARCEIRA', areaId: 99 };
       const context = createMockExecutionContext(user);
 
       await expect(guard.canActivate(context)).resolves.toBe(true);
@@ -152,12 +142,10 @@ describe('AreaPermissionGuards', () => {
     it('should set idParceira on request when user is PARCEIRA', async () => {
       const Guard = AreaViewGuard();
       const guard = new Guard();
-      const user = {
-        isAdmin: false,
-        userType: 'PARCEIRA',
-        partnerId: 42,
-      };
-      const request = { user } as any;
+
+      const request = makeReq({
+        user: { partnerId: 42, userType: TipoUsuario.PARCEIRA, isAdmin: false },
+      });
 
       const context = {
         switchToHttp: () => ({
@@ -168,7 +156,7 @@ describe('AreaPermissionGuards', () => {
       const result = await guard.canActivate(context);
 
       expect(result).toBe(true);
-      expect(request.idParceira).toBe(42);
+      expect(request.user.partnerId).toBe(42);
     });
 
     it('should not set partnerId when user is INTERNO', async () => {

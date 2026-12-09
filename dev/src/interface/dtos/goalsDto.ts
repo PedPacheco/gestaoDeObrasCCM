@@ -10,17 +10,22 @@ export class GoalsDTO {
   @IsOptional()
   @IsArray()
   @Transform(({ value }) => convertParameterValue(value))
-  tipo?: number[];
+  idTipo?: number[];
 
   @IsOptional()
   @IsArray()
   @Transform(({ value }) => convertParameterValue(value))
-  regional?: number[];
+  idRegional?: number[];
 
   @IsOptional()
   @IsArray()
   @Transform(({ value }) => convertParameterValue(value))
-  parceira?: number[];
+  idParceira?: number[];
+
+  @IsOptional()
+  @IsArray()
+  @Transform(({ value }) => convertParameterValue(value))
+  idEmpreendimento?: number[];
 
   @IsArray()
   @Transform(({ value }) => convertParameterValue(value))
@@ -30,11 +35,6 @@ export class GoalsDTO {
   @IsOptional()
   @Type(() => Number)
   anoPlan?: number;
-
-  @IsOptional()
-  @IsArray()
-  @Transform(({ value }) => convertParameterValue(value))
-  empreendimento?: number[];
 
   @IsBoolean()
   @Transform(({ value }) => (value === 'true' ? true : false))

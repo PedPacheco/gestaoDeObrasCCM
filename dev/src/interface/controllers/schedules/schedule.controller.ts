@@ -22,6 +22,8 @@ import { GetScheduleValuesService } from 'src/application/usecases/works/schedul
 import { GetTotalValuesScheduleService } from 'src/application/usecases/works/schedule/getTotalValuesSchedule.service';
 import { RejectionsOfSchedulesService } from 'src/application/usecases/works/schedule/rejectionOfSchedules.service';
 import { AreaViewGuard } from 'src/core/guards/newPermission.guard';
+import { applyPartnerScope } from 'src/interface/helpers/applyPartnerScope.helper';
+import { AuthenticatedRequest } from 'src/interface/types';
 
 @Controller('programacao')
 export class ScheduleController {
@@ -33,18 +35,6 @@ export class ScheduleController {
     private getMonthlySummaryForecastService: GetMonthlySummaryForecastService,
     private execMonitoringService: ExecMonitoringService,
   ) {}
-
-  private applyFilters<
-    T extends {
-      idParceira?: number | number[];
-    },
-  >(filters: T, req: { idParceira?: number }): T {
-    if (req.idParceira) {
-      filters.idParceira = req.idParceira;
-    }
-
-    return filters;
-  }
 
   @Get()
   @UseGuards(AreaViewGuard({ allowedAreas: [8, 1], blockPartner: true }))
@@ -63,9 +53,9 @@ export class ScheduleController {
   @UseGuards(AreaViewGuard())
   async getScheduleValues(
     @Query() scheduleFilters: GetScheduleValuesDTO,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
   ) {
-    const filters = this.applyFilters(scheduleFilters, req);
+    const filters = applyPartnerScope(scheduleFilters, req);
 
     const response = await this.getScheduleValuesService.getValues(filters);
 
@@ -80,9 +70,9 @@ export class ScheduleController {
   @UseGuards(AreaViewGuard({ allowedAreas: [8, 1] }))
   async getMonthlySummary(
     @Query() scheduleFilters: GetMonthlySummaryDTO,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
   ) {
-    const filters = this.applyFilters(scheduleFilters, req);
+    const filters = applyPartnerScope(scheduleFilters, req);
 
     const [firstSummary, secondSummary] = await Promise.all([
       this.getMonthlySummaryService.getSummary(filters),
@@ -100,9 +90,9 @@ export class ScheduleController {
   @UseGuards(AreaViewGuard({ allowedAreas: [8, 1], blockPartner: true }))
   async getMonthlySummaryForecast(
     @Query() scheduleFilters: GetMonthlySummaryDTO,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
   ) {
-    const filters = this.applyFilters(scheduleFilters, req);
+    const filters = applyPartnerScope(scheduleFilters, req);
 
     const [firstSummary, secondSummary] = await Promise.all([
       this.getMonthlySummaryForecastService.getSummary(filters),
@@ -120,9 +110,9 @@ export class ScheduleController {
   @UseGuards(AreaViewGuard({ allowedAreas: [8, 1] }))
   async getExecMonitoring(
     @Query() scheduleFilters: GetExecMonitoringDTO,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
   ) {
-    const filters = this.applyFilters(scheduleFilters, req);
+    const filters = applyPartnerScope(scheduleFilters, req);
 
     const data = await this.execMonitoringService.getData(filters);
     return {

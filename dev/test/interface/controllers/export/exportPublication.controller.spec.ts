@@ -1,17 +1,18 @@
-import type { Mocked } from 'vitest';
 import { TestingModule } from '@nestjs/testing';
+import type { Mocked } from 'vitest';
 
-import { RestrictionsService } from 'src/application/usecases/restrictions.service';
 import { ExportPublicationRestrictionService } from 'src/application/usecases/export/exportPublicationRestriction.service';
 import { ExportReportToPubliationService } from 'src/application/usecases/export/exportReportToPublication.service';
+import { RestrictionsService } from 'src/application/usecases/restrictions.service';
+import { TipoUsuario } from 'src/domain/entities/user.entity';
+import { ExportPublicationsController } from 'src/interface/controllers/export/exportPublication.controller';
 import {
   assertXlsxHeaders,
   createExportTestingModule,
   makeMockResponse,
   makeReq,
   mockProvider,
-} from './export.utils';
-import { ExportPublicationsController } from 'src/interface/controllers/export/exportPublication.controller';
+} from '../../helpers/export.utils';
 
 describe('ExportPublicationsController', () => {
   let controller: ExportPublicationsController;
@@ -57,17 +58,15 @@ describe('ExportPublicationsController', () => {
       await controller.exportPublicationRestrictions(
         { idRegional: [2] } as any,
         res,
-        makeReq({ idParceira: 5, user: { tipo_usuario: 'PARCEIRA' } }),
+        makeReq({
+          partnerScope: { idParceira: [5] },
+          user: { userType: TipoUsuario.PARCEIRA },
+        }),
       );
 
       expect(
         restrictionsService.getPublicationRestriction,
-      ).toHaveBeenCalledWith(
-        expect.objectContaining({
-          idParceira: 5,
-          insufficientPermission: true,
-        }),
-      );
+      ).toHaveBeenCalledWith({ idParceira: [5], idRegional: [2] });
       assertXlsxHeaders(res, 'Exportação Restrições de Publicação');
       expect(exportPublicationRestrictionService.export).toHaveBeenCalledWith(
         { works: [] },

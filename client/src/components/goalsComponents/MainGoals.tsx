@@ -9,15 +9,14 @@ import { useOldSaveFilters } from "@/hooks/useOldSaveFilters";
 import { getButtonContent } from "@/utils/getButtonContent";
 import { mountUrl } from "@/utils/mountUrl";
 import { Transform } from "@/utils/transform";
-import { ExclamationCircleIcon } from "@heroicons/react/20/solid";
 import { FormControl, InputLabel, MenuItem, Select } from "@mui/material";
 
+import { useFeedback } from "@/hooks/useFeedback";
+import { FiltersInterface } from "@/types/genericFilterSchema";
 import { ButtonComponent } from "../common/Button";
 import { MultipleSelectComponent } from "../common/filter/MultipleSelect";
 import GoalsTable from "./GoalsTable";
 import ModalTotalGoalValues from "./ModalTotalGoalValues";
-import { useFeedback } from "@/hooks/useFeedback";
-import { FiltersInterface } from "@/types/genericFilterSchema";
 
 export type TypeGoals = "rda" | "recomposicao" | "bt0";
 
@@ -97,11 +96,11 @@ export default function MainGoals({
 
   const buildParams = useCallback(
     (): Record<string, string[]> => ({
-      parceira: selectedParceiras,
-      regional: selectedRegionais,
-      tipo: selectedTiposObra,
+      idParceira: selectedParceiras,
+      idRegional: selectedRegionais,
+      idTipo: selectedTiposObra,
       ano: selectedYear.length ? selectedYear : [defaultYear],
-      empreendimento: selectedEmpreendimento,
+      idEmpreendimento: selectedEmpreendimento,
     }),
     [
       selectedParceiras,

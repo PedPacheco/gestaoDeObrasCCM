@@ -1,13 +1,12 @@
-import { Response } from 'express';
 import { Controller, Get, Res, UseGuards } from '@nestjs/common';
+import { Response } from 'express';
 
 import { AreaViewGuard } from 'src/core/guards/newPermission.guard';
 
-import { ExportWorksInPortfolioBI } from 'src/application/usecases/export/BI/exportWorkInPortfolioBI.service';
 import { ExportCompletedWorksBIService } from 'src/application/usecases/export/BI/exportCompletedWorksBI.service';
 import { ExportSchedulesBIService } from 'src/application/usecases/export/BI/exportSchedulesBI.service';
-
-import { setXlsxHeaders } from './export.helpers';
+import { ExportWorksInPortfolioBI } from 'src/application/usecases/export/BI/exportWorkInPortfolioBI.service';
+import { setXlsxHeaders } from 'src/interface/helpers/export.helpers';
 
 @Controller('exportacao')
 @UseGuards(AreaViewGuard({ allowedAreas: [8, 1], blockPartner: true }))

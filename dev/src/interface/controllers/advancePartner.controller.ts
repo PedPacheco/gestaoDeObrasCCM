@@ -21,11 +21,8 @@ import {
   IndicatorsDTO,
 } from '../dtos/advancePartnerDTO';
 import { GetRestrictionsAdvancePartnerDTO } from '../dtos/restrictionsDTO';
-
-interface CustomRequest extends Request {
-  idParceira?: number;
-  insufficientPermission?: boolean;
-}
+import { applyPartnerScope } from '../helpers/applyPartnerScope.helper';
+import { AuthenticatedRequest } from '../types';
 
 @Controller('avanca-parceira')
 export class AdvancePartnerController {
@@ -34,25 +31,13 @@ export class AdvancePartnerController {
     private readonly getIndicatorsService: GetAdvancePartnerIndicatorsService,
   ) {}
 
-  private applyFilters<
-    T extends {
-      idParceira?: number | number[];
-    },
-  >(filters: T, req: CustomRequest): T {
-    if (req.idParceira) {
-      filters.idParceira = req.idParceira;
-    }
-
-    return filters;
-  }
-
   @Get()
   @UseGuards(AreaViewGuard({ allowedAreas: [8, 1] }))
   async getRestrictionsAdvancePartner(
     @Query() restrictionFilters: GetRestrictionsAdvancePartnerDTO,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
   ) {
-    const filters = this.applyFilters(restrictionFilters, req);
+    const filters = applyPartnerScope(restrictionFilters, req);
 
     const data = await this.service.getRestrictionsAdvancePartner(filters);
 
@@ -67,9 +52,9 @@ export class AdvancePartnerController {
   @UseGuards(AreaViewGuard({ allowedAreas: [8, 1] }))
   async getGripPartner(
     @Query() restrictionFilters: GetRestrictionsAdvancePartnerDTO,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
   ) {
-    const filters = this.applyFilters(restrictionFilters, req);
+    const filters = applyPartnerScope(restrictionFilters, req);
 
     const data = await this.service.getGripPartner(filters);
 
@@ -84,9 +69,9 @@ export class AdvancePartnerController {
   @UseGuards(AreaViewGuard({ allowedAreas: [8, 1] }))
   async getReaschedulingReasons(
     @Query() restrictionFilters: GetRestrictionsAdvancePartnerDTO,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
   ) {
-    const filters = this.applyFilters(restrictionFilters, req);
+    const filters = applyPartnerScope(restrictionFilters, req);
 
     const data = await this.service.getReaschedulingReasons(filters);
 
@@ -101,9 +86,9 @@ export class AdvancePartnerController {
   @UseGuards(AreaViewGuard({ allowedAreas: [8, 1] }))
   async getSparklinesByPartner(
     @Query() restrictionFilters: GetRestrictionsAdvancePartnerDTO,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
   ) {
-    const filters = this.applyFilters(restrictionFilters, req);
+    const filters = applyPartnerScope(restrictionFilters, req);
     const data = await this.service.getSparklinesByPartner(filters);
 
     return {
@@ -117,9 +102,9 @@ export class AdvancePartnerController {
   @UseGuards(AreaViewGuard({ allowedAreas: [8, 1] }))
   async getWeeksByPartner(
     @Query() restrictionFilters: GetRestrictionsAdvancePartnerDTO,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
   ) {
-    const filters = this.applyFilters(restrictionFilters, req);
+    const filters = applyPartnerScope(restrictionFilters, req);
     const data = await this.service.getWeeksByPartner(filters);
 
     return {

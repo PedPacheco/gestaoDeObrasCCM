@@ -4,11 +4,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { WorkDetailsOutput } from 'src/application/types';
+import { WorkAccessContext, WorkDetailsOutput } from 'src/application/types';
 import {
   GET_WORKS_DETAILS_REPOSITORY,
   IGetWorksDetailsRepository,
 } from 'src/domain/contracts/works/management/IGetWorksDetailsRepository';
+import { TipoUsuario } from 'src/domain/entities/user.entity';
 import { TeamCounterService } from 'src/domain/services/teamCounter.service';
 import { QueriesServicesService } from '../../services/queriesServices.service';
 
@@ -20,18 +21,17 @@ export class GetWorkDetailsService {
     private readonly workServicesQueryService: QueriesServicesService,
   ) {}
 
-  async get(id: number, partnerId?: number) {
+  async get(
+    id: number,
+    requester: WorkAccessContext,
+  ): Promise<WorkDetailsOutput> {
     const work = await this.getWorksDetailsRepository.get(id);
 
     if (!work) {
       throw new NotFoundException('Obra não encontrada');
     }
 
-    if (partnerId != null && Number(partnerId) !== Number(work.id_turma)) {
-      throw new ForbiddenException(
-        'Usuários parceiros não têm acesso a este recurso',
-      );
-    }
+    this.assertCanAccess(requester, Number(work.id_turma));
 
     const services = await this.workServicesQueryService.getAllItems(id);
 
@@ -128,5 +128,18 @@ export class GetWorkDetailsService {
     };
 
     return response;
+  }
+
+  private assertCanAccess(
+    requester: WorkAccessContext,
+    workPartnerId: number,
+  ): void {
+    if (requester.userType !== TipoUsuario.PARCEIRA) {
+      return; // internos: sem restrição
+    }
+
+    if (requester.partnerId !== workPartnerId) {
+      throw new ForbiddenException('Esta obra não pertence à sua parceira');
+    }
   }
 }
