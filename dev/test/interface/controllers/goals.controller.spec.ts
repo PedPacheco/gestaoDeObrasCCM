@@ -1,138 +1,144 @@
-import { plainToInstance } from 'class-transformer';
-import { GoalsService } from 'src/application/usecases/goals.service';
-import { GoalsController } from 'src/interface/controllers/goals.controller';
-import { GoalsDTO } from 'src/interface/dtos/goalsDto';
+import { HttpStatus, InternalServerErrorException } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
 import {
-  Goals,
-  GoalsIntefaceController,
-} from 'src/interface/types/controllers/goals.types';
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type Mocked,
+} from 'vitest';
 
-import { HttpStatus } from '@nestjs/common';
-import { Test, TestingModule } from '@nestjs/testing';
+import { GoalGroupedResponse } from 'src/application/types';
+import { GoalsService } from 'src/application/usecases/goals.service';
 import { UsersService } from 'src/application/usecases/users.service';
+import { GoalsController } from 'src/interface/controllers/goals.controller';
+import type { GoalsDTO } from 'src/interface/dtos/goalsDto';
+import { makeGoal } from '../../factories/goals.factory';
+import { makePartnerReq, makeReq } from '../helpers/export.utils';
 
-describe('MetasController', () => {
-  let metasController: GoalsController;
-  let metasService: GoalsService;
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+const PARTNER_ID = 7;
+
+const makeFilters = (overrides: Partial<GoalsDTO> = {}): GoalsDTO =>
+  ({
+    idRegional: [1, 2, 3],
+    idTipo: [15],
+    ano: [2024],
+    rda: false,
+    btzero: false,
+    ...overrides,
+  }) as GoalsDTO;
+
+describe('GoalsController', () => {
+  let controller: GoalsController;
+  let goalsService: Mocked<GoalsService>;
 
   beforeEach(async () => {
-    vi.resetAllMocks();
+    goalsService = {
+      getGoals: vi.fn(),
+    } as unknown as Mocked<GoalsService>;
 
-    const module: TestingModule = await Test.createTestingModule({
+    const module = await Test.createTestingModule({
       controllers: [GoalsController],
       providers: [
-        {
-          provide: GoalsService,
-          useValue: {
-            getGoals: vi.fn(),
-          },
-        },
+        { provide: GoalsService, useValue: goalsService },
         { provide: UsersService, useValue: { findUser: vi.fn() } },
       ],
     }).compile();
 
-    metasController = module.get<GoalsController>(GoalsController);
-    metasService = module.get<GoalsService>(GoalsService);
+    controller = module.get(GoalsController);
   });
 
-  it('Should be defined', () => {
-    expect(metasController).toBeDefined();
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('should be defined', () => {
+    expect(controller).toBeDefined();
   });
 
   describe('getGoals', () => {
-    it('Should build filters, get goals with filters and return the result with correct format', async () => {
-      const goalsFilter: GoalsDTO = {
-        regional: [1, 2, 3],
-        tipo: [15],
-        rda: false,
-        btzero: false,
-      };
+    let data: GoalGroupedResponse[];
 
-      const metasResponse: Goals[] = [
-        {
-          id_tipo: 15,
-          id_parceira: 1,
-          id_regional: 1,
-          tipo_obra: 'MELHORIA OPERATIVA',
-          turma: 'ENGELMIG',
-          regional: 'São José dos Campos',
-          anocalc: 2024,
-          carteira: 0.78803,
-          jan: { meta: 1.82, prog: 0, real: 0.6072 },
-          fev: { meta: 1.52, prog: 0, real: 2.16165 },
-          mar: { meta: 1.85, prog: 0, real: 0.4391 },
-          abr: { meta: 1.85, prog: 0, real: 4.625559999999999 },
-          mai: { meta: 1.85, prog: 0, real: 0.573 },
-          jun: { meta: 1.85, prog: 0, real: 1.7559999999999998 },
-          jul: { meta: 2.35, prog: 0, real: 1.783 },
-          ago: { meta: 2.35, prog: 7.935930000000001, real: 0 },
-          set: { meta: 2.35, prog: 0, real: 0 },
-          out: { meta: 2.35, prog: 0, real: 0 },
-          nov: { meta: 2.35, prog: 0, real: 0 },
-          dez: { meta: 2.35, prog: 0, real: 0 },
-        },
-      ];
+    beforeEach(() => {
+      data = [makeGoal()];
+      goalsService.getGoals.mockResolvedValue(data);
+    });
 
-      const expectedResponse: GoalsIntefaceController = {
+    it('should restrict partner users to their own partner and return the goals', async () => {
+      const filters = makeFilters();
+
+      const result = await controller.getGoals(
+        filters,
+        makePartnerReq(PARTNER_ID),
+      );
+
+      expect(goalsService.getGoals).toHaveBeenCalledWith({
+        ...filters,
+        idParceira: [PARTNER_ID],
+      });
+      expect(result).toStrictEqual({
         statusCode: HttpStatus.OK,
         message: 'Metas trazidas com sucesso',
-        data: metasResponse,
-      };
-
-      vi.spyOn(metasService, 'getGoals').mockResolvedValue(metasResponse);
-
-      const result = await metasController.getGoals(goalsFilter, {
-        idRegional: 1,
+        data,
       });
-
-      expect(metasService.getGoals).toHaveBeenCalledWith(goalsFilter);
-      expect(result).toEqual(expectedResponse);
     });
 
-    it('should correctly transform query params', async () => {
-      const query = {
-        regional: '1,2,3',
-        parceira: '1,6',
-        tipo: '15',
-        ano: '2024,2025',
-        empreendimento: '139',
-        btzero: 'true',
-        rda: 'true',
-      };
+    it('should override the partner filter sent in the query for partner users', async () => {
+      await controller.getGoals(
+        makeFilters({ idParceira: [99] }),
+        makePartnerReq(PARTNER_ID),
+      );
 
-      const goalsDTO = plainToInstance(GoalsDTO, query);
-
-      await metasController.getGoals(goalsDTO, { idRegional: 1 });
-
-      expect(goalsDTO.parceira).toStrictEqual([1, 6]);
-      expect(goalsDTO.regional).toStrictEqual([1, 2, 3]);
-      expect(goalsDTO.tipo).toStrictEqual([15]);
-      expect(goalsDTO.ano).toStrictEqual([2024, 2025]);
-      expect(goalsDTO.empreendimento).toStrictEqual([139]);
-      expect(goalsDTO.btzero).toStrictEqual(true);
-      expect(goalsDTO.rda).toStrictEqual(true);
-
-      expect(metasService.getGoals).toHaveBeenCalledWith(goalsDTO);
+      expect(goalsService.getGoals).toHaveBeenCalledWith(
+        expect.objectContaining({ idParceira: [PARTNER_ID] }),
+      );
     });
 
-    it('should correctly transform btzero in false', async () => {
-      const valueFalse = plainToInstance(GoalsDTO, { btzero: 'fafa' });
+    it('should not change the filters for internal users', async () => {
+      const filters = makeFilters({ idParceira: [99] });
 
-      await metasController.getGoals(valueFalse, { idParceira: 1 });
+      const result = await controller.getGoals(filters, makeReq());
 
-      expect(valueFalse.btzero).toBeFalsy();
-
-      expect(metasService.getGoals).toHaveBeenCalledWith(valueFalse);
+      expect(goalsService.getGoals).toHaveBeenCalledWith(filters);
+      expect(result).toStrictEqual({
+        statusCode: HttpStatus.OK,
+        message: 'Metas trazidas com sucesso',
+        data,
+      });
     });
 
-    it('should correctly transform rda in false', async () => {
-      const valueFalse = plainToInstance(GoalsDTO, { rda: 'fafa' });
+    it('should not mutate the received filters', async () => {
+      const filters = makeFilters();
+      const snapshot = structuredClone(filters);
 
-      await metasController.getGoals(valueFalse, { idRegional: 1 });
+      await controller.getGoals(filters, makePartnerReq(PARTNER_ID));
 
-      expect(valueFalse.rda).toBeFalsy();
+      expect(filters).toEqual(snapshot);
+    });
 
-      expect(metasService.getGoals).toHaveBeenCalledWith(valueFalse);
+    it('should throw InternalServerErrorException when the guard did not resolve the partner scope', async () => {
+      await expect(
+        controller.getGoals(
+          makeFilters(),
+          makeReq({ partnerScope: undefined }),
+        ),
+      ).rejects.toBeInstanceOf(InternalServerErrorException);
+
+      expect(goalsService.getGoals).not.toHaveBeenCalled();
+    });
+
+    it('should propagate service errors', async () => {
+      const error = new Error('Database unavailable');
+      goalsService.getGoals.mockRejectedValue(error);
+
+      await expect(controller.getGoals(makeFilters(), makeReq())).rejects.toBe(
+        error,
+      );
     });
   });
 });

@@ -1,5 +1,6 @@
 import { Request } from 'express';
 
+import { TipoUsuario } from 'src/domain/entities/user.entity';
 import {
   LoginUserResponseDTO,
   RegisterUserResponseDTO,
@@ -10,11 +11,23 @@ import { ApiResponse } from '../shared/apiResponse.types';
 export interface JwtPayload {
   sub: number;
   username: string;
-  // acrescente o que o JwtStrategy/guard coloca no payload
+  userType: TipoUsuario;
+  isAdmin: boolean;
+  editPermission: boolean;
+  partnerId: number;
+  areaId: number | null;
+}
+
+/** Restrição de acesso por parceira, calculada pelo AreaViewGuard/AreaEditGuard */
+export interface PartnerScope {
+  /** Parceiras a que o utilizador está restrito. undefined = sem restrição */
+  idParceira?: number[];
 }
 
 export interface AuthenticatedRequest extends Request {
   user: JwtPayload;
+  /** Definido pelo guard. Se estiver ausente, o guard não correu. */
+  partnerScope?: PartnerScope;
 }
 
 // ---------- respostas ----------

@@ -21,22 +21,22 @@ vi.mock('src/core/guards/newPermission.guard', () => ({
   }),
 }));
 
-// Ajuste o caminho para o local real do export.helpers
-vi.mock('src/interface/controllers/export/export.helpers', () => ({
-  applyPartnerFilters: vi.fn(),
+// Os caminhos têm de ser exatamente os que o controller importa
+vi.mock('src/interface/helpers/applyPartnerScope.helper', () => ({
+  applyPartnerScope: vi.fn(),
+}));
+
+vi.mock('src/interface/helpers/export.helpers', () => ({
   setXlsxHeaders: vi.fn(),
-  ExportRequest: undefined, // só para os metadados dos decorators
 }));
 
 import type { ContingencyService } from 'src/application/usecases/contingency.service';
 import type { ExportContingencyService } from 'src/application/usecases/export/exportContingency.service';
-import {
-  applyPartnerFilters,
-  setXlsxHeaders,
-  type ExportRequest,
-} from 'src/interface/controllers/export/export.helpers';
 import { ExportContingencyController } from 'src/interface/controllers/export/exportContingency.controller';
 import type { DashboardFilterDTO } from 'src/interface/dtos/contingencyDTO';
+import { applyPartnerScope } from 'src/interface/helpers/applyPartnerScope.helper';
+import { setXlsxHeaders } from 'src/interface/helpers/export.helpers';
+import { makeReq } from '../../helpers/export.utils';
 
 describe('ExportContingencyController', () => {
   let controller: ExportContingencyController;
@@ -44,18 +44,21 @@ describe('ExportContingencyController', () => {
   let exportContingencyService: { export: Mock };
 
   const res = {} as Response;
-  const req = { user: { id: 1 } } as unknown as ExportRequest;
   const workFilters = {
     startDate: '2025-01-01',
   } as unknown as DashboardFilterDTO;
-  const partnerFilters = {
+  const scopedFilters = {
     ...workFilters,
-    partnerId: 10,
+    idParceira: [10],
   } as unknown as DashboardFilterDTO;
   const dispatches = [{ id: 1 }, { id: 2 }];
 
+  let req: ReturnType<typeof makeReq>;
+
   beforeEach(() => {
     vi.clearAllMocks();
+
+    req = makeReq({ partnerScope: { idParceira: [10] } });
 
     contingencyService = {
       findContingencyResourceDispatches: vi.fn().mockResolvedValue(dispatches),
@@ -63,7 +66,8 @@ describe('ExportContingencyController', () => {
     exportContingencyService = {
       export: vi.fn().mockResolvedValue('exported'),
     };
-    vi.mocked(applyPartnerFilters).mockReturnValue(partnerFilters);
+
+    vi.mocked(applyPartnerScope).mockReturnValue(scopedFilters);
 
     controller = new ExportContingencyController(
       contingencyService as unknown as ContingencyService,
@@ -72,13 +76,14 @@ describe('ExportContingencyController', () => {
   });
 
   describe('exportContingency', () => {
-    it('should apply partner filters using the query and the request', async () => {
+    it('should apply the partner scope using the query and the request', async () => {
       await controller.exportContingency(workFilters, res, req);
 
-      expect(applyPartnerFilters).toHaveBeenCalledWith(workFilters, req);
+      expect(applyPartnerScope).toHaveBeenCalledTimes(1);
+      expect(applyPartnerScope).toHaveBeenCalledWith(workFilters, req);
     });
 
-    it('should fetch the dispatches using the partner filters', async () => {
+    it('should fetch the dispatches using the scoped filters', async () => {
       await controller.exportContingency(workFilters, res, req);
 
       expect(
@@ -86,7 +91,23 @@ describe('ExportContingencyController', () => {
       ).toHaveBeenCalledTimes(1);
       expect(
         contingencyService.findContingencyResourceDispatches,
-      ).toHaveBeenCalledWith(partnerFilters);
+      ).toHaveBeenCalledWith(scopedFilters);
+    });
+
+    it('should not query the data when the partner scope cannot be resolved', async () => {
+      vi.mocked(applyPartnerScope).mockImplementation(() => {
+        throw new Error('Restrição de parceira não resolvida');
+      });
+
+      await expect(
+        controller.exportContingency(workFilters, res, req),
+      ).rejects.toThrow('Restrição de parceira não resolvida');
+
+      expect(
+        contingencyService.findContingencyResourceDispatches,
+      ).not.toHaveBeenCalled();
+      expect(setXlsxHeaders).not.toHaveBeenCalled();
+      expect(exportContingencyService.export).not.toHaveBeenCalled();
     });
 
     it('should set the XLSX headers with the file name', async () => {
@@ -115,6 +136,7 @@ describe('ExportContingencyController', () => {
         vi.mocked(setXlsxHeaders).mock.invocationCallOrder[0];
       const exportOrder =
         exportContingencyService.export.mock.invocationCallOrder[0];
+
       expect(headersOrder).toBeLessThan(exportOrder);
     });
 

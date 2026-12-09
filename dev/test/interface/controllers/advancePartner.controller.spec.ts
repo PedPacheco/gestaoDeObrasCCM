@@ -4,20 +4,18 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AdvancePartnerService } from 'src/application/usecases/advancePartner/advancePartner.service';
 import { GetAdvancePartnerIndicatorsService } from 'src/application/usecases/advancePartner/getAdvancePartnerIndicators.service';
 import { UsersService } from 'src/application/usecases/users.service';
+import { TipoUsuario } from 'src/domain/entities/user.entity';
 import { AdvancePartnerController } from 'src/interface/controllers/advancePartner.controller';
 import {
   CreateAdvancePartnerMonitoringDTO,
   IndicatorsDTO,
 } from 'src/interface/dtos/advancePartnerDTO';
+import { makeReq } from '../helpers/export.utils';
 
 describe('AdvancePartnerController', () => {
   let controller: AdvancePartnerController;
   let service: AdvancePartnerService;
   let getIndicatorsService: GetAdvancePartnerIndicatorsService;
-
-  const mockReq = {
-    idParceira: [1],
-  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -55,13 +53,12 @@ describe('AdvancePartnerController', () => {
         dataInicial: '2026-05-01',
         dataFinal: '2026-05-31',
       },
-      mockReq,
+      makeReq({ partnerScope: {}, user: { partnerId: 1 } }),
     );
 
     expect(service.getRestrictionsAdvancePartner).toHaveBeenCalledWith({
       dataInicial: '2026-05-01',
       dataFinal: '2026-05-31',
-      idParceira: [1],
     });
     expect(result).toEqual({
       message: 'Dados de eliminação de restrição retornados com sucesso',
@@ -77,14 +74,18 @@ describe('AdvancePartnerController', () => {
       {
         dataInicial: '2026-05-01',
         dataFinal: '2026-05-31',
+        idParceira: [5],
       },
-      mockReq,
+      makeReq({
+        partnerScope: { idParceira: [7] },
+        user: { partnerId: 7, userType: TipoUsuario.PARCEIRA },
+      }),
     );
 
     expect(service.getGripPartner).toHaveBeenCalledWith({
       dataInicial: '2026-05-01',
       dataFinal: '2026-05-31',
-      idParceira: [1],
+      idParceira: [7],
     });
     expect(result).toEqual({
       message: 'Dados de aderência parceira retornados com sucesso',
@@ -102,7 +103,7 @@ describe('AdvancePartnerController', () => {
         dataFinal: '2026-05-31',
         idParceira: [1],
       },
-      { undefined },
+      makeReq({ user: undefined }),
     );
 
     expect(service.getReaschedulingReasons).toHaveBeenCalledWith({
@@ -125,7 +126,7 @@ describe('AdvancePartnerController', () => {
         dataInicial: '2026-05-01',
         dataFinal: '2026-05-31',
       },
-      mockReq,
+      makeReq({ partnerScope: { idParceira: [1] }, user: { partnerId: 1 } }),
     );
 
     expect(service.getSparklinesByPartner).toHaveBeenCalledWith({
@@ -148,7 +149,7 @@ describe('AdvancePartnerController', () => {
         dataInicial: '2026-05-01',
         dataFinal: '2026-05-31',
       },
-      mockReq,
+      makeReq({ partnerScope: { idParceira: [1] }, user: { partnerId: 1 } }),
     );
 
     expect(service.getWeeksByPartner).toHaveBeenCalledWith({

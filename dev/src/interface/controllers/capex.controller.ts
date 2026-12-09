@@ -13,7 +13,6 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { randomUUID } from 'crypto';
-import type { Request } from 'express'; // evita confusão com o Request global do fetch
 import { promises as fs } from 'fs';
 
 import { CapexFullPipelineService } from 'src/application/usecases/auxiliaryBase/capex/capexFullPipeline.service';
@@ -24,6 +23,7 @@ import { toSafeCapexErrorMessage } from 'src/application/types/usecases/auxiliar
 import { UploadSignaturePipe } from 'src/core/pipes/uploadSignature.pipe';
 import { CONSTRUCTION_AREA_ID } from 'src/shared/costants';
 import { CapexGateway, getUserId } from '../gateway/capex/capex.gateway';
+import { AuthenticatedRequest } from '../types';
 
 // A rota continua sob /base-auxiliar para não quebrar o front.
 @Controller('base-auxiliar')
@@ -43,7 +43,7 @@ export class CapexController {
   @UseInterceptors(FileInterceptor('file'))
   async importAndUpdateCapex(
     @UploadedFile(UploadSignaturePipe) file: Express.Multer.File,
-    @Req() req: Request & { user: any },
+    @Req() req: AuthenticatedRequest,
   ) {
     if (!file) {
       throw new BadRequestException('Envie a planilha de CAPEX (.xlsx).');

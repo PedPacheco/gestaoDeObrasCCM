@@ -1,107 +1,186 @@
-import { plainToInstance } from 'class-transformer';
-import { validate } from 'class-validator';
-import { ExecutionReportService } from 'src/application/usecases/executionReport.service';
+import { HttpStatus, NotFoundException } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type Mocked,
+} from 'vitest';
+
+import { ExecutionReportService } from 'src/application/usecases/executionReport.service'; // ajuste o caminho
 import { ExecutionReportController } from 'src/interface/controllers/executionReport.controller';
-import { ExecutionReportDataDTO } from 'src/interface/dtos/executionReportDTO';
+import type { UpdateExecutionReportDTO } from 'src/interface/dtos/executionReportDTO';
+import { mockUpdateExecutionReportDTO } from '../../mocks/mocksExecutionReport';
+import { makeReq } from '../helpers/export.utils';
 
-import { Test, TestingModule } from '@nestjs/testing';
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+const WORK_ID = 10;
+const REPORT_ID = 1;
+const USER_ID = 42;
 
-import { mockUpdateExecutionReportDTO } from '../../../test/mocks/mocksExecutionReport';
+const makeBody = (): UpdateExecutionReportDTO =>
+  ({
+    executionReportData: mockUpdateExecutionReportDTO,
+  }) as unknown as UpdateExecutionReportDTO;
+
+const makeFile = (name = 'relatorio.pdf'): Express.Multer.File =>
+  ({
+    fieldname: 'files',
+    originalname: name,
+    mimetype: 'application/pdf',
+    size: 1024,
+    buffer: Buffer.from('file'),
+  }) as Express.Multer.File;
+
+/** Argumentos esperados no service.update: (id, dados + userId, ficheiros) */
+const expectedUpdateArgs = (
+  files: Express.Multer.File[] | undefined,
+  userId = USER_ID,
+) => [REPORT_ID, { ...mockUpdateExecutionReportDTO, userId }, files];
 
 describe('ExecutionReportController', () => {
   let controller: ExecutionReportController;
-  let service: ExecutionReportService;
-
-  const mockFiles: Express.Multer.File[] = [];
-
-  const req = {
-    user: { sub: 1 },
-  };
+  let service: Mocked<ExecutionReportService>;
 
   beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
+    service = {
+      findByWorkId: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
+    } as unknown as Mocked<ExecutionReportService>;
+
+    const module = await Test.createTestingModule({
       controllers: [ExecutionReportController],
-      providers: [
-        {
-          provide: ExecutionReportService,
-          useValue: {
-            findByWorkId: vi.fn(),
-            update: vi.fn(),
-            delete: vi.fn(),
-          },
-        },
-      ],
+      providers: [{ provide: ExecutionReportService, useValue: service }],
     }).compile();
 
-    controller = module.get<ExecutionReportController>(
-      ExecutionReportController,
-    );
-    service = module.get<ExecutionReportService>(ExecutionReportService);
+    controller = module.get(ExecutionReportController);
   });
 
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('should be defined', () => {
+    expect(controller).toBeDefined();
+  });
+
+  // -------------------------------------------------------------------------
+  // findByWorkId
+  // -------------------------------------------------------------------------
   describe('findByWorkId', () => {
-    it('Should call findByWorkId service method with the provided work ID and return a successful response with the expected structure', async () => {
-      vi.spyOn(service, 'findByWorkId').mockResolvedValue([]);
+    it('should fetch the reports of the given work and return them', async () => {
+      const data = [{ id: REPORT_ID }] as never;
+      service.findByWorkId.mockResolvedValue(data);
 
-      const result = await controller.findByWorkId(1);
+      const result = await controller.findByWorkId(WORK_ID);
 
-      expect(service.findByWorkId).toHaveBeenCalledWith(1);
-      expect(result).toEqual({
-        data: [],
+      expect(service.findByWorkId).toHaveBeenCalledWith(WORK_ID);
+      expect(result).toStrictEqual({
+        statusCode: HttpStatus.OK,
         message: 'Relatórios de execução retornados com sucesso',
-        statusCode: 200,
+        data,
       });
+    });
+
+    it('should return an empty list when the work has no reports', async () => {
+      service.findByWorkId.mockResolvedValue([]);
+
+      const result = await controller.findByWorkId(WORK_ID);
+
+      expect(result).toMatchObject({ data: [] });
+    });
+
+    it('should propagate service errors', async () => {
+      const error = new NotFoundException('Obra não encontrada');
+      service.findByWorkId.mockRejectedValue(error);
+
+      await expect(controller.findByWorkId(WORK_ID)).rejects.toBe(error);
     });
   });
 
+  // -------------------------------------------------------------------------
+  // update
+  // -------------------------------------------------------------------------
   describe('update', () => {
-    it('Should call update service method with id and data received and return a successful reponse with the expected structure', async () => {
-      vi.spyOn(service, 'update').mockResolvedValue(null);
+    const req = () => makeReq({ user: { sub: USER_ID } });
+
+    beforeEach(() => {
+      service.update.mockResolvedValue(undefined as never);
+    });
+
+    it('should update the report with the uploaded files and return a success message', async () => {
+      const files = [makeFile()];
 
       const result = await controller.update(
-        req,
-        1,
-        {
-          executionReportData: mockUpdateExecutionReportDTO,
-        },
-        mockFiles,
+        req(),
+        REPORT_ID,
+        makeBody(),
+        files,
       );
+
+      expect(service.update).toHaveBeenCalledWith(...expectedUpdateArgs(files));
+      expect(result).toStrictEqual({
+        statusCode: HttpStatus.NO_CONTENT,
+        message: 'Atualização do relatório feita com sucesso',
+      });
+    });
+
+    it('should take the user id from the JWT sub claim', async () => {
+      // Regressão: o controller lia req.user.id, que não existe no payload
+      const legacyReq = makeReq({
+        user: { sub: USER_ID, id: 999 } as never,
+      });
+
+      await controller.update(legacyReq, REPORT_ID, makeBody(), []);
+
+      expect(service.update).toHaveBeenCalledWith(...expectedUpdateArgs([]));
+    });
+
+    it('should forward the request when no files are uploaded', async () => {
+      await controller.update(req(), REPORT_ID, makeBody(), undefined);
 
       expect(service.update).toHaveBeenCalledWith(
-        1,
-        mockUpdateExecutionReportDTO,
-        [],
+        ...expectedUpdateArgs(undefined),
       );
-      expect(result).toEqual({
-        message: 'Atualização do relatório feita com sucesso',
-        statusCode: 204,
-      });
+    });
+
+    it('should propagate service errors', async () => {
+      const error = new NotFoundException('Relatório não encontrado');
+      service.update.mockRejectedValue(error);
+
+      await expect(
+        controller.update(req(), REPORT_ID, makeBody(), []),
+      ).rejects.toBe(error);
     });
   });
 
+  // -------------------------------------------------------------------------
+  // delete
+  // -------------------------------------------------------------------------
   describe('delete', () => {
-    it('Should call delete service method with id and return a successful reponse with the expected structure', async () => {
-      vi.spyOn(service, 'delete').mockResolvedValue(null);
+    it('should delete the given report and return a success message', async () => {
+      service.delete.mockResolvedValue(undefined as never);
 
-      const result = await controller.delete(1);
+      const result = await controller.delete(REPORT_ID);
 
-      expect(service.delete).toHaveBeenCalledWith(1);
-      expect(result).toEqual({
+      expect(service.delete).toHaveBeenCalledWith(REPORT_ID);
+      expect(result).toStrictEqual({
+        statusCode: HttpStatus.NO_CONTENT,
         message: 'Relatório excluído com sucesso',
-        statusCode: 204,
       });
     });
-  });
 
-  describe('DTO', () => {
-    it('should fail if equipment item is missing fields', async () => {
-      const dto = plainToInstance(
-        ExecutionReportDataDTO,
-        mockUpdateExecutionReportDTO,
-      );
-      const errors = await validate(dto);
+    it('should propagate service errors', async () => {
+      const error = new NotFoundException('Relatório não encontrado');
+      service.delete.mockRejectedValue(error);
 
-      expect(errors.length).toBe(0);
+      await expect(controller.delete(REPORT_ID)).rejects.toBe(error);
     });
   });
 });

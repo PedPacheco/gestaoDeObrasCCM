@@ -31,7 +31,11 @@ import { ExportWorksInPortfolioService } from '../../application/usecases/export
 import { ExportBIController } from '../controllers/export/exportBi.controller';
 import { ExportContingencyController } from '../controllers/export/exportContingency.controller';
 import { ExportD5NotesController } from '../controllers/export/exportD5.controller';
+import { ExportExecutionCapacityController } from '../controllers/export/exportExecutionCapacity.controller';
+import { ExportExecutionReportController } from '../controllers/export/exportExecutionReport.controller';
 import { ExportFeasibilityController } from '../controllers/export/exportFeasibility.controller';
+import { ExportForecastController } from '../controllers/export/exportForecast.controller';
+import { ExportGoalsController } from '../controllers/export/exportGoals.controller';
 import { ExportPublicationsController } from '../controllers/export/exportPublication.controller';
 import { ExportScheduleController } from '../controllers/export/exportSchedule.controller';
 import { ExportServicesController } from '../controllers/export/exportServices.controller';
@@ -67,6 +71,10 @@ import { WorksServicesModule } from './worksServices.module';
     ExportBIController,
     ExportD5NotesController,
     ExportContingencyController,
+    ExportForecastController,
+    ExportExecutionCapacityController,
+    ExportExecutionReportController,
+    ExportGoalsController,
   ],
   providers: [
     ExportScheduleService,

@@ -18,6 +18,7 @@ import {
   mockNewUpdateSchedulesService,
   mockUpdateSchedulesController,
 } from '../../../mocks/schedules/mockUpdateSchedules';
+import { makeReq } from '../../helpers/export.utils';
 
 describe('ScheduleActionsController', () => {
   let scheduleActionsController: SchedulesActionsController;
@@ -25,14 +26,6 @@ describe('ScheduleActionsController', () => {
   let deleteSchedulesService: DeleteSchedulesService;
   let handleAddScheduleService: HandleAddScheduleService;
   let validateConfirmAndRejectSchedulesService: ValidateConfirmAndRejectSchedulesService;
-
-  const mockReq = {
-    insufficientPermission: true,
-    idParceira: 1,
-    user: {
-      sub: 1,
-    },
-  };
 
   beforeEach(async () => {
     const module = await Test.createTestingModule({
@@ -116,7 +109,7 @@ describe('ScheduleActionsController', () => {
           },
         ],
       },
-      mockReq,
+      makeReq(),
     );
 
     expect(result).toEqual({
@@ -165,7 +158,7 @@ describe('ScheduleActionsController', () => {
         idProgRestriction1: 1,
         idProgRestriction2: 1,
       },
-      mockReq,
+      makeReq(),
     );
 
     expect(result).toEqual({
@@ -193,7 +186,7 @@ describe('ScheduleActionsController', () => {
         1,
         [],
         mockUpdateSchedulesController,
-        mockReq,
+        makeReq(),
       );
 
       expect(result).toEqual({
@@ -212,7 +205,7 @@ describe('ScheduleActionsController', () => {
             ...mockUpdateSchedulesController.executionReportData,
           },
         },
-        true,
+        { partnerId: undefined, userType: 'INTERNO' },
         [],
       );
     });
@@ -224,7 +217,7 @@ describe('ScheduleActionsController', () => {
         1,
         [],
         mockUpdateSchedulesController,
-        { ...mockReq, insufficientPermission: undefined },
+        makeReq(),
       );
 
       expect(result).toEqual({
@@ -243,7 +236,7 @@ describe('ScheduleActionsController', () => {
             ...mockUpdateSchedulesController.executionReportData,
           },
         },
-        undefined,
+        { partnerId: undefined, userType: 'INTERNO' },
         [],
       );
     });
@@ -256,7 +249,7 @@ describe('ScheduleActionsController', () => {
       const result = await scheduleActionsController.updateSchedules(
         1,
         mockNewUpdateSchedulesService,
-        mockReq,
+        makeReq(),
       );
 
       expect(result).toEqual({
@@ -269,7 +262,7 @@ describe('ScheduleActionsController', () => {
           userId: 1,
           ...mockNewUpdateSchedulesService,
         },
-        true,
+        { partnerId: undefined, userType: 'INTERNO' },
       );
     });
 
@@ -279,7 +272,7 @@ describe('ScheduleActionsController', () => {
       const result = await scheduleActionsController.updateSchedules(
         1,
         mockNewUpdateSchedulesService,
-        { ...mockReq, insufficientPermission: undefined },
+        makeReq(),
       );
 
       expect(result).toEqual({
@@ -292,7 +285,7 @@ describe('ScheduleActionsController', () => {
           userId: 1,
           ...mockNewUpdateSchedulesService,
         },
-        undefined,
+        { partnerId: undefined, userType: 'INTERNO' },
       );
     });
   });

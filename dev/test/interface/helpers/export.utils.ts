@@ -1,16 +1,19 @@
-import type { Mocked } from 'vitest';
 import { Provider, Type } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Response } from 'express';
+import { expect, vi, type Mocked } from 'vitest';
 
 import {
   AreaEditGuard,
   AreaViewGuard,
 } from 'src/core/guards/newPermission.guard';
-import {
-  ExportRequest,
-  XLSX_CONTENT_TYPE,
-} from 'src/interface/controllers/export/export.helpers';
+import { TipoUsuario } from 'src/domain/entities/user.entity';
+import { XLSX_CONTENT_TYPE } from 'src/interface/helpers/export.helpers';
+import type {
+  AuthenticatedRequest,
+  JwtPayload,
+  PartnerScope,
+} from 'src/interface/types';
 
 // ─────────────────────────────────────────────
 // Factories
@@ -24,20 +27,29 @@ export function makeMockResponse(): Mocked<Response> {
 }
 
 /**
- * O `applyPartnerFilters` lê `req.user.tipo_usuario`, então `user` nunca pode
- * ser undefined. Por padrão o usuário é INTERNO; para simular parceira use
- * `makeReq({ user: { tipo_usuario: 'PARCEIRA' } })`.
+ * Simula um request depois de passar pelo AreaViewGuard.
+ * - Por omissão: utilizador INTERNO, sem restrição (`partnerScope: {}`).
+ * - Para simular uma parceira: `makePartnerReq(10)`.
+ * - Para simular um endpoint sem guard: `makeReq({ partnerScope: undefined })`.
  */
 export function makeReq(
   overrides: {
-    idParceira?: number;
-    user?: { tipo_usuario?: string };
+    user?: Partial<JwtPayload>;
+    partnerScope?: PartnerScope;
   } = {},
-): ExportRequest {
+): AuthenticatedRequest {
   return {
-    idParceira: overrides.idParceira,
-    user: { tipo_usuario: 'INTERNO', ...overrides.user },
-  } as unknown as ExportRequest;
+    user: { sub: 1, userType: TipoUsuario.INTERNO, ...overrides.user },
+    partnerScope: 'partnerScope' in overrides ? overrides.partnerScope : {},
+  } as unknown as AuthenticatedRequest;
+}
+
+/** Request de um utilizador de parceira, já restrito pelo guard. */
+export function makePartnerReq(partnerId: number): AuthenticatedRequest {
+  return makeReq({
+    user: { userType: TipoUsuario.PARCEIRA, partnerId },
+    partnerScope: { idParceira: [partnerId] },
+  });
 }
 
 // ─────────────────────────────────────────────
@@ -74,10 +86,7 @@ export function createExportTestingModule(
 // Assertions
 // ─────────────────────────────────────────────
 
-export function assertXlsxHeaders(
-  res: Mocked<Response>,
-  filename: string,
-) {
+export function assertXlsxHeaders(res: Mocked<Response>, filename: string) {
   expect(res.setHeader).toHaveBeenCalledWith(
     'Content-Disposition',
     `attachment; filename="${filename}"`,

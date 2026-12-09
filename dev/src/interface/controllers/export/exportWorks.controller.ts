@@ -11,12 +11,12 @@ import { AreaViewGuard } from 'src/core/guards/newPermission.guard';
 import { GetWorksDTO } from 'src/interface/dtos/worksDto';
 
 import { Controller, Get, Query, Req, Res, UseGuards } from '@nestjs/common';
-
 import {
-  applyPartnerFilters,
-  ExportRequest,
-  setXlsxHeaders,
-} from './export.helpers';
+  applyInsufficientPermission,
+  applyPartnerScope,
+} from 'src/interface/helpers/applyPartnerScope.helper';
+import { setXlsxHeaders } from 'src/interface/helpers/export.helpers';
+import { AuthenticatedRequest } from 'src/interface/types';
 
 @Controller('exportacao')
 export class ExportWorksController {
@@ -36,9 +36,12 @@ export class ExportWorksController {
   async exportWorksInPortfolio(
     @Query() workFilters: GetWorksDTO,
     @Res() res: Response,
-    @Req() req: ExportRequest,
+    @Req() req: AuthenticatedRequest,
   ) {
-    const filters = applyPartnerFilters(workFilters, req);
+    const filters = applyInsufficientPermission(
+      applyPartnerScope(workFilters, req),
+      req,
+    );
     const worksData =
       await this.getWorksInPortfolioService.getWorksInPortfolio(filters);
 
@@ -51,9 +54,12 @@ export class ExportWorksController {
   async exportCompletedWorks(
     @Query() workFilters: GetWorksDTO,
     @Res() res: Response,
-    @Req() req: ExportRequest,
+    @Req() req: AuthenticatedRequest,
   ) {
-    const filters = applyPartnerFilters(workFilters, req);
+    const filters = applyInsufficientPermission(
+      applyPartnerScope(workFilters, req),
+      req,
+    );
     const worksData =
       await this.getCompletedWorksService.getCompletedWorks(filters);
 

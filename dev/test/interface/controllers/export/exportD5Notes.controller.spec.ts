@@ -3,6 +3,7 @@ import { FindD5NotesService } from 'src/application/usecases/d5Notes/notes/findD
 import { FindD5SchedulesService } from 'src/application/usecases/d5Notes/schedules/findD5Schedules.service';
 import { ExportD5NotesService } from 'src/application/usecases/export/exportD5Notes.service';
 import { ExportD5NotesSchedulesService } from 'src/application/usecases/export/exportD5NotesSchedules.service';
+import { TipoUsuario } from 'src/domain/entities/user.entity';
 import { ExportD5NotesController } from 'src/interface/controllers/export/exportD5.controller';
 import {
   D5NotesFiltersDTO,
@@ -15,7 +16,7 @@ import {
   makeMockResponse,
   makeReq,
   mockProvider,
-} from './export.utils';
+} from '../../helpers/export.utils';
 
 type FindD5NotesResult = Awaited<ReturnType<FindD5NotesService['get']>>;
 type FindD5NotesSchedulesResult = Awaited<
@@ -93,8 +94,8 @@ describe('ExportD5NotesController', () => {
     it('should scope the query to the partner when the user is PARCEIRA', async () => {
       const res = makeMockResponse();
       const req = makeReq({
-        idParceira: 3,
-        user: { tipo_usuario: 'PARCEIRA' },
+        partnerScope: { idParceira: [3] },
+        user: { userType: TipoUsuario.PARCEIRA },
       });
 
       findD5NotesService.get.mockResolvedValue(makeD5NotesResult());
@@ -102,22 +103,26 @@ describe('ExportD5NotesController', () => {
       await controller.exportD5Notes({} as D5NotesFiltersDTO, res, req);
 
       expect(findD5NotesService.get).toHaveBeenCalledWith({
-        idParceira: 3,
-        insufficientPermission: true,
+        idParceira: [3],
       });
     });
 
     it('should block the query when a PARCEIRA user has no partner binding', async () => {
       const res = makeMockResponse();
-      const req = makeReq({ user: { tipo_usuario: 'PARCEIRA' } });
+      const req = makeReq({
+        partnerScope: { idParceira: [3] },
+        user: { userType: TipoUsuario.PARCEIRA },
+      });
 
       findD5NotesService.get.mockResolvedValue(makeD5NotesResult());
 
-      await controller.exportD5Notes({} as D5NotesFiltersDTO, res, req);
-
-      expect(findD5NotesService.get).toHaveBeenCalledWith(
-        expect.objectContaining({ insufficientPermission: true }),
+      await controller.exportD5Notes(
+        { idParceira: [5] } as D5NotesFiltersDTO,
+        res,
+        req,
       );
+
+      expect(findD5NotesService.get).toHaveBeenCalledWith({ idParceira: [3] });
     });
 
     it('should set headers before writing the body', async () => {
@@ -164,8 +169,8 @@ describe('ExportD5NotesController', () => {
     it('should scope the query to the partner when the user is PARCEIRA', async () => {
       const res = makeMockResponse();
       const req = makeReq({
-        idParceira: 3,
-        user: { tipo_usuario: 'PARCEIRA' },
+        partnerScope: { idParceira: [3] },
+        user: { userType: TipoUsuario.PARCEIRA },
       });
 
       findD5NotesSchedulesService.findD5NotesSchedules.mockResolvedValue(
@@ -181,30 +186,30 @@ describe('ExportD5NotesController', () => {
       expect(
         findD5NotesSchedulesService.findD5NotesSchedules,
       ).toHaveBeenCalledWith({
-        idParceira: 3,
-        insufficientPermission: true,
+        idParceira: [3],
       });
     });
 
     it('should block the query when a PARCEIRA user has no partner binding', async () => {
       const res = makeMockResponse();
-      const req = makeReq({ user: { tipo_usuario: 'PARCEIRA' } });
+      const req = makeReq({
+        partnerScope: { idParceira: [3] },
+        user: { userType: TipoUsuario.PARCEIRA },
+      });
 
       findD5NotesSchedulesService.findD5NotesSchedules.mockResolvedValue(
         makeD5NotesSchedulesResult(),
       );
 
       await controller.exportD5Schedules(
-        {} as D5NotesSchedulesFiltersDTO,
+        { idParceira: [5] } as D5NotesSchedulesFiltersDTO,
         res,
         req,
       );
 
       expect(
         findD5NotesSchedulesService.findD5NotesSchedules,
-      ).toHaveBeenCalledWith(
-        expect.objectContaining({ insufficientPermission: true }),
-      );
+      ).toHaveBeenCalledWith({ idParceira: [3] });
     });
 
     it('should set headers before writing the body', async () => {

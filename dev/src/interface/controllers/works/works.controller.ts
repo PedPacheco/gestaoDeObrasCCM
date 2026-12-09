@@ -15,12 +15,11 @@ import { GetCompletedWorksService } from 'src/application/usecases/works/managem
 import { GetWorkDetailsService } from 'src/application/usecases/works/management/getWorkDetails.service';
 import { GetWorksInPortfolioService } from 'src/application/usecases/works/management/getWorksInPortfolio.service';
 import { AreaViewGuard } from 'src/core/guards/newPermission.guard';
-
-interface CustomRequest extends Request {
-  idParceira?: number;
-  insufficientPermission?: boolean;
-  user: any;
-}
+import {
+  applyInsufficientPermission,
+  applyPartnerScope,
+} from 'src/interface/helpers/applyPartnerScope.helper';
+import { AuthenticatedRequest } from 'src/interface/types';
 
 @Controller('obras')
 export class WorksController {
@@ -31,28 +30,16 @@ export class WorksController {
     private getWorkDetailsService: GetWorkDetailsService,
   ) {}
 
-  private applyFilters<
-    T extends {
-      idParceira?: number | number[];
-      insufficientPermission?: boolean;
-    },
-  >(filters: T, req: CustomRequest): T {
-    if (req.idParceira) {
-      filters.idParceira = req.idParceira;
-    }
-    if (req.user.tipo_usuario === 'PARCEIRA') {
-      filters.insufficientPermission = true;
-    }
-    return filters;
-  }
-
   @Get()
   @UseGuards(AreaViewGuard({ allowedAreas: [8, 1], blockPartner: true }))
   async getAllWorks(
     @Query() worksFilters: GetAllWorksDTO,
-    @Req() req: CustomRequest,
+    @Req() req: AuthenticatedRequest,
   ) {
-    const filters = this.applyFilters(worksFilters, req);
+    const filters = applyInsufficientPermission(
+      applyPartnerScope(worksFilters, req),
+      req,
+    );
     const response = await this.getAllWorksService.getAllWorks(filters);
 
     return {
@@ -66,9 +53,12 @@ export class WorksController {
   @UseGuards(AreaViewGuard({ allowedAreas: [8, 1] }))
   async getWorksInPortfolio(
     @Query() worksFilters: GetWorksDTO,
-    @Req() req: CustomRequest,
+    @Req() req: AuthenticatedRequest,
   ) {
-    const filters = this.applyFilters(worksFilters, req);
+    const filters = applyInsufficientPermission(
+      applyPartnerScope(worksFilters, req),
+      req,
+    );
     const response =
       await this.getWorksInPortfolioService.getWorksInPortfolio(filters);
 
@@ -83,9 +73,12 @@ export class WorksController {
   @UseGuards(AreaViewGuard({ allowedAreas: [8, 1, 9] }))
   async GetCompletedWorks(
     @Query() worksFilters: GetWorksDTO,
-    @Req() req: CustomRequest,
+    @Req() req: AuthenticatedRequest,
   ) {
-    const filters = this.applyFilters(worksFilters, req);
+    const filters = applyInsufficientPermission(
+      applyPartnerScope(worksFilters, req),
+      req,
+    );
     const response =
       await this.getCompletedWorksService.getCompletedWorks(filters);
 
@@ -100,9 +93,14 @@ export class WorksController {
   @UseGuards(AreaViewGuard())
   async getWorkDetails(
     @Param('id', ParseIntPipe) id: number,
-    @Req() req: CustomRequest,
+    @Req() req: AuthenticatedRequest,
   ) {
-    const response = await this.getWorkDetailsService.get(id, req.idParceira);
+    const { userType, partnerId } = req.user;
+
+    const response = await this.getWorkDetailsService.get(id, {
+      userType,
+      partnerId,
+    });
 
     return {
       statusCode: HttpStatus.OK,

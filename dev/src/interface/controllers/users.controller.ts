@@ -24,6 +24,7 @@ import {
 } from '../dtos/userDTO';
 
 import {
+  AuthenticatedRequest,
   UserAdminCreateResponse,
   UserDeactivateResponse,
   UserListResponse,
@@ -68,7 +69,7 @@ export class UsersController {
   async updateStatus(
     @Param('id', ParseIntPipe) id: number,
     @Body() { active }: UpdateUserStatusDTO,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
   ): Promise<UserDeactivateResponse> {
     await this.usersService.updateStatus(id, active, req.user.sub);
 
