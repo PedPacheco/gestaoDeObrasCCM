@@ -84,15 +84,9 @@ describe('EntryController', () => {
         qtde_planejada: 0,
         mo_planejada: 91105.824,
         observ_obra: null,
-        tipos: {
-          tipo_obra: 'RISCO A SEGURANÇA',
-        },
-        turmas: {
-          turma: 'ENGELMIG',
-        },
-        municipios: {
-          mun: 'SBR',
-        },
+        tipos: 'RISCO A SEGURANÇA',
+        turmas: 'ENGELMIG',
+        municipios: 'SBR',
       },
     ],
     totals: {
@@ -118,9 +112,9 @@ describe('EntryController', () => {
         idCircuito: [0],
       };
 
-      vi
-        .spyOn(entryService, 'getValuesFromEntry')
-        .mockResolvedValue(Object.values(mockGetValuesFromEntryResponse));
+      vi.spyOn(entryService, 'getValuesFromEntry').mockResolvedValue(
+        Object.values(mockGetValuesFromEntryResponse),
+      );
 
       const result = await entryController.getEntry(entryDTO);
 
@@ -147,9 +141,9 @@ describe('EntryController', () => {
         idParceira: [0],
       };
 
-      vi
-        .spyOn(entryService, 'getEntryOfWorksByDay')
-        .mockResolvedValue(mockGetEntryByDayResponse);
+      vi.spyOn(entryService, 'getEntryOfWorksByDay').mockResolvedValue(
+        mockGetEntryByDayResponse,
+      );
 
       const result = await entryController.getEntryByDay(entryDTO);
 
