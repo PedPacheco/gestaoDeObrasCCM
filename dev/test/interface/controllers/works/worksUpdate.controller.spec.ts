@@ -13,11 +13,7 @@ import {
   mockMarketWorks,
   mockUpdateNotes,
 } from '../../../mocks/mockWorksController';
-
-interface CustomRequest extends Request {
-  idParceira?: number;
-  insufficientPermission?: boolean;
-}
+import { makeReq } from '../../helpers/export.utils';
 
 describe('WorksUpdateController', () => {
   let worksController: WorksUpdateController;
@@ -26,11 +22,6 @@ describe('WorksUpdateController', () => {
   let updateOvService: UpdateOvService;
   let updateNoteService: UpdateNoteService;
   let suspensionWorksService: SuspensionWorkService;
-
-  const mockReq: CustomRequest = {
-    idParceira: 1,
-    insufficientPermission: true,
-  } as unknown as CustomRequest;
 
   beforeEach(async () => {
     const module = await Test.createTestingModule({
@@ -79,7 +70,7 @@ describe('WorksUpdateController', () => {
           id_status: 4,
           data_empreitamento: new Date('05-17-2025'),
         },
-        mockReq as CustomRequest,
+        makeReq(),
       );
 
       const expectedResponse = {
@@ -94,7 +85,7 @@ describe('WorksUpdateController', () => {
           data_empreitamento: new Date('05-17-2025'),
         },
         1,
-        true,
+        { userType: 'INTERNO', partnerId: undefined },
       );
       expect(result).toEqual(expectedResponse);
     });
@@ -162,9 +153,10 @@ describe('WorksUpdateController', () => {
 
   describe('SuspensionWorks', () => {
     it('Should call the update method of the SuspensionWork service correctly', async () => {
-      vi
-        .spyOn(suspensionWorksService, 'createMultipleSuspensions')
-        .mockResolvedValue();
+      vi.spyOn(
+        suspensionWorksService,
+        'createMultipleSuspensions',
+      ).mockResolvedValue();
 
       const result = await worksController.SuspensionWorks([
         { ovnota: '234', ordemDiagrama: '190000', motivo: 'obra suspensa' },

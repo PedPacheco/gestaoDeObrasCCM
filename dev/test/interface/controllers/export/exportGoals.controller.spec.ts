@@ -95,18 +95,6 @@ describe('ExportGoalsController', () => {
       });
     });
 
-    it('should not add insufficientPermission (partners are blocked by the guard)', async () => {
-      await controller.exportGoals(
-        filters,
-        makeMockResponse(),
-        makePartnerReq(5),
-      );
-
-      expect(goalsService.getGoals.mock.calls[0][0]).not.toHaveProperty(
-        'insufficientPermission',
-      );
-    });
-
     it('should fail without querying when the guard has not run', async () => {
       const res = makeMockResponse();
 
