@@ -98,7 +98,7 @@ export class AdvancePartnerRepository implements IAdvancePartnerRepository {
   ): Promise<GetRestrictionsAdvancePartnerResponse[]> {
     // Filtro base: exclui REPROVADO e REPROG. PREVISTA — validado contra BI em 05/05/2026
     const where = this.buildWhere(
-      Prisma.sql`(status_programacao IS NULL OR UPPER(TRIM(status_programacao)) NOT IN ('REPROVADO', 'REPROG. PREVISTA'))`,
+      Prisma.sql`(status_programacao IS NULL OR UPPER(TRIM(status_programacao)) NOT IN ('REPROVADO'))`,
       filters,
     );
 
@@ -128,7 +128,7 @@ export class AdvancePartnerRepository implements IAdvancePartnerRepository {
     filters: GetRestrictionsAdvancePartnerInput,
   ): Promise<GetGripPartnerResponse[]> {
     const where = this.buildWhere(
-      Prisma.sql`UPPER(TRIM(status_programacao)) NOT IN ('REPROVADO', 'REPROVADA')
+      Prisma.sql`UPPER(TRIM(status_programacao)) NOT IN ('REPROVADO')
         AND UPPER(TRIM(COALESCE(restricao_execucao, ''))) NOT IN ('REPROGRAMAÇÃO PREVISTA', 'REPROGRAMACAO PREVISTA', 'REPROG. PREVISTA')
         AND prog IS NOT NULL AND prog > 0`,
       filters,
@@ -169,7 +169,7 @@ export class AdvancePartnerRepository implements IAdvancePartnerRepository {
     // Motivos = restricao_execucao (razão pela qual a obra não foi executada).
     // Exclui REPROVADO, REPROG. PREVISTA e valores nulos/vazios.
     const where = this.buildWhere(
-      Prisma.sql`(status_programacao IS NULL OR UPPER(TRIM(status_programacao)) NOT IN ('REPROVADO', 'REPROG. PREVISTA'))
+      Prisma.sql`(status_programacao IS NULL OR UPPER(TRIM(status_programacao)) NOT IN ('REPROVADO'))
         AND restricao_execucao IS NOT NULL
         AND TRIM(restricao_execucao) != ''
         AND UPPER(TRIM(restricao_execucao)) NOT IN ('REPROG. PREVISTA', 'REPROGRAMAÇÃO PREVISTA', 'REPROGRAMACAO PREVISTA')`,
@@ -196,7 +196,7 @@ export class AdvancePartnerRepository implements IAdvancePartnerRepository {
   }> {
     // Exclui REPROVADO/REPROVADA e reprogramação prevista.
     const where = this.buildWhere(
-      Prisma.sql`UPPER(TRIM(status_programacao)) NOT IN ('REPROVADO', 'REPROVADA')
+      Prisma.sql`UPPER(TRIM(status_programacao)) NOT IN ('REPROVADO')
         AND UPPER(TRIM(COALESCE(restricao_execucao, ''))) NOT IN ('REPROGRAMAÇÃO PREVISTA', 'REPROGRAMACAO PREVISTA', 'REPROG. PREVISTA')`,
       filters,
     );
@@ -267,7 +267,7 @@ export class AdvancePartnerRepository implements IAdvancePartnerRepository {
     // O filtro de datas é ignorado: a contagem parte sempre da semana atual.
     const where = this.buildWhere(
       Prisma.sql`data_prog >= ${inicioSemanaAtual}
-        AND (status_programacao IS NULL OR UPPER(TRIM(status_programacao)) NOT IN ('REPROVADO', 'REPROG. PREVISTA'))`,
+        AND (status_programacao IS NULL OR UPPER(TRIM(status_programacao)) NOT IN ('REPROVADO'))`,
       { ...filters, dataInicial: undefined, dataFinal: undefined },
     );
 
