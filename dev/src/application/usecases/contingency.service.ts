@@ -28,6 +28,9 @@ const AVAILABILITY_DATE_FORMAT = 'YYYY-MM-DD';
 /** Dias úteis considerados por mês no cálculo da capacidade das equipas */
 const WORKING_DAYS_PER_MONTH = 22;
 
+/** Acréscimo de 30% aplicado ao impacto financeiro da emergência */
+const EMERGENCY_INCREASE_FACTOR = 1.3;
+
 /** Capacidade Mês = quantidade de equipas/dia × dias úteis do mês */
 const toMonthlyCapacity = (teamsPerDay: number): number =>
   teamsPerDay * WORKING_DAYS_PER_MONTH;
@@ -84,7 +87,7 @@ export class ContingencyService {
         capacity,
       ),
       monthlyCapacity: capacity.map(this.toMonthlyCapacityOutput),
-      emergencyTeams: aggregatedTeams,
+      emergencyTeams: aggregatedTeams.map(this.toEmergencyTeamOutput),
       recentAnswers: recent.map(this.toRecentAnswerOutput),
       partners,
       laborTypes: this.sumByName(laborGroups, 'laborQuantity'),
@@ -123,7 +126,22 @@ export class ContingencyService {
     partner: r.partner,
   });
 
+  private toEmergencyTeamOutput = (
+    t: EmergencyTeamOutput,
+  ): EmergencyTeamOutput => ({
+    ...t,
+    value: this.applyFinancialIncrease(t.value),
+  });
+
   // ─── Regras: vão para domain/rules no PR 6 (6c/6e) ────────────────
+
+  /**
+   * Impacto financeiro da emergência com acréscimo de 30%.
+   * Arredonda a 2 casas decimais para evitar erros de vírgula flutuante (ex.: 10 * 1.3 = 13.000000000000002).
+   */
+  private applyFinancialIncrease(value: number): number {
+    return Math.round(value * EMERGENCY_INCREASE_FACTOR * 100) / 100;
+  }
 
   private aggregateEmergencyTeams(
     rows: EmergencyTeam[],
@@ -157,12 +175,12 @@ export class ContingencyService {
       (total, c) => total + toMonthlyCapacity(c.capacity),
       0,
     );
-    const totalImpact = emergencyTeams.reduce(
-      (total, t) => total + t.quantity,
-      0,
-    );
 
     if (!totalCapacity) return null;
+
+    const totalImpact =
+      emergencyTeams.reduce((total, t) => total + t.quantity, 0) *
+      EMERGENCY_INCREASE_FACTOR;
 
     return Math.round((totalImpact / totalCapacity) * 100);
   }
