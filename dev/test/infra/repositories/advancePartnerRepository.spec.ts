@@ -536,7 +536,7 @@ describe('AdvancePartnerRepository', () => {
       const query = await executeAndGetQuery();
 
       expect(query).toContain(
-        "(status_programacao IS NULL OR UPPER(TRIM(status_programacao)) NOT IN ('Reprovado'))",
+        "(status_programacao IS NULL OR UPPER(TRIM(status_programacao)) NOT IN ('REPROVADO'))",
       );
     });
   });
