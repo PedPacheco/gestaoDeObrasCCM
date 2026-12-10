@@ -10,6 +10,7 @@ import {
   ExportSuspensionsRemovedResponse,
   ExportSuspensionsResponse,
   ExportWorksInPortfolioResponse,
+  ProgrammingExecRow,
 } from '../types';
 
 export interface IExportRepository {
@@ -27,6 +28,9 @@ export interface IExportRepository {
   exportForecast(): Promise<ExportForecastResponse[]>;
   exportRejections(): Promise<ExportRejectionsResponse[]>;
   exportOrders(): Promise<ExportOrdersResponse[]>;
+  findProgrammingsExecByWorkIds(
+    idsWorks: number[],
+  ): Promise<ProgrammingExecRow[]>;
 }
 
 export const EXPORT_REPOSITORY = Symbol('ExportRepository');

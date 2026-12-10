@@ -33,7 +33,7 @@ export type PublicationRestriction = {
   id: number;
   ovnota: string | null;
   ordemdiagrama: string | null;
-  executado: boolean;
+  executado: number;
   status: string;
   data_conclusao: Date | null;
   mun: string;

@@ -349,6 +349,7 @@ export type ExportExecutionReportResponse = {
     nome: string;
   };
   obras: {
+    id: number;
     ovnota: string;
     diagrama: string | null;
     ordem_dci: string | null;
@@ -369,6 +370,7 @@ export type ExportExecutionReportResponse = {
     };
   };
   programacoes: {
+    id: number;
     data_prog: Date;
     prog: number | null;
     exec: number | null;
@@ -390,3 +392,10 @@ export type ExportOrdersResponse = {
   turma: string;
   data_prog: Date | null;
 };
+
+export interface ProgrammingExecRow {
+  id: number;
+  id_obra: number;
+  data_prog: Date | null;
+  exec: number | null;
+}

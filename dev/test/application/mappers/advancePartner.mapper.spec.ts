@@ -165,7 +165,7 @@ describe('advancePartner.mapper', () => {
 
   describe('EXCLUDED_PARTNER_IDS', () => {
     it('contains the expected partner ids', () => {
-      expect(EXCLUDED_PARTNER_IDS).toEqual([1, 6, 10, 11, 14, 15, 16]);
+      expect(EXCLUDED_PARTNER_IDS).toEqual([1, 6, 10, 11, 14, 15, 16, 17]);
     });
 
     it('is never empty (Prisma.join throws on an empty list)', () => {

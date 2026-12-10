@@ -38,7 +38,7 @@ type IndicatorColumns = Omit<
 const toDecimalNumber = (v: Prisma.Decimal): number => v.toNumber();
 
 /** Parceiras que não entram nos indicadores (ids da tabela turmas). */
-export const EXCLUDED_PARTNER_IDS = [1, 6, 10, 11, 14, 15, 16];
+export const EXCLUDED_PARTNER_IDS = [1, 6, 10, 11, 14, 15, 16, 17];
 
 // ─── Filtro → SQL (antigos excludedPartnersFilter / applyCommonFilters) ─
 

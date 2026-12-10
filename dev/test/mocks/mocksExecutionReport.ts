@@ -1,5 +1,5 @@
 import { UpdateExecutionReportInput } from 'src/application/types';
-import { EquipmentItem } from 'src/domain/types';
+import { EquipmentItem, ProgrammingExecRow } from 'src/domain/types';
 import { ExecutionReportDataDTO } from 'src/interface/dtos/executionReportDTO';
 
 export const mockExecutionReportService = {
@@ -186,13 +186,14 @@ export const mockFindByWorkIdResponse = [
       nome: 'Carlos Oliveira',
     },
     obras: {
+      id: 1,
       ovnota: '16004316',
       diagrama: '2000000000',
       ordem_dci: '170000023493',
       ordem_dca: '150000023493',
       ordem_dcd: '190000023493',
       ordem_dcim: '180000023493',
-      executado: 50,
+      executado: 60,
       tipos: {
         tipo_obra: 'Manutenção',
       },
@@ -200,9 +201,10 @@ export const mockFindByWorkIdResponse = [
       turmas: { turma: 'Engelmig' },
     },
     programacoes: {
+      id: 10,
       data_prog: new Date('2025-06-24T08:30:00.000Z'),
       prog: 100,
-      exec: 50,
+      exec: 60,
       num_dp: 2135,
       hora_ini: new Date('2025-06-24T08:30:00.000Z'),
       hora_ter: new Date('2025-06-24T12:30:00.000Z'),
@@ -246,7 +248,7 @@ export const mockFindByWorkIdResponseFormatted = [
     ordem_dca: '150000023493',
     ordem_dcd: '190000023493',
     ordem_dcim: '180000023493',
-    executado: 50,
+    executado: 60,
     tipo_obra: 'Manutenção',
     status_obra: 'EM EMPREITAMENTO',
     parceira: 'Engelmig',
@@ -254,7 +256,7 @@ export const mockFindByWorkIdResponseFormatted = [
     // 🔽 campos achatados do objeto programacoes
     data_prog: new Date('2025-06-24T08:30:00.000Z'),
     prog: 100,
-    exec: 50,
+    exec: 60,
     num_dp: 2135,
     hora_ini: new Date('2025-06-24T08:30:00.000Z'),
     hora_ter: new Date('2025-06-24T12:30:00.000Z'),
@@ -420,3 +422,12 @@ export const mockUpdateExecutionReportInput = (
   userId: 46,
   ...overrides,
 });
+
+export const mockProgrammingsExecResponse: ProgrammingExecRow[] = [
+  {
+    id: 10,
+    id_obra: 1,
+    data_prog: new Date('2026-12-01T00:00:00.000Z'),
+    exec: 60,
+  },
+];
