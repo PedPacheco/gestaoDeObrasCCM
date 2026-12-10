@@ -2,11 +2,11 @@ import { Test, TestingModule } from '@nestjs/testing';
 import moment from 'moment';
 import { PrismaService } from 'src/infra/prisma/prisma.service';
 import { ExportRepository } from 'src/infra/repositories/exportRepository';
-import { mockFindByWorkIdResponseFormatted } from '../../mocks/mocksExecutionReport';
 import {
   exportacaoForecastMock,
   exportRejectionsMock,
 } from '../../mocks/mockExportRepository';
+import { mockFindByWorkIdResponseFormatted } from '../../mocks/mocksExecutionReport';
 
 describe('ExportRepository', () => {
   let repository: ExportRepository;
@@ -347,6 +347,7 @@ describe('ExportRepository', () => {
           usuario: { select: { nome: true } },
           obras: {
             select: {
+              id: true,
               ovnota: true,
               diagrama: true,
               ordem_dci: true,
@@ -363,6 +364,7 @@ describe('ExportRepository', () => {
           },
           programacoes: {
             select: {
+              id: true,
               data_prog: true,
               prog: true,
               exec: true,
@@ -373,6 +375,11 @@ describe('ExportRepository', () => {
             },
           },
         },
+        orderBy: [
+          { obras: { id: 'asc' } },
+          { programacoes: { data_prog: 'asc' } },
+          { id: 'asc' },
+        ],
       });
       expect(response).toEqual(mockFindByWorkIdResponseFormatted);
     });
@@ -396,6 +403,96 @@ describe('ExportRepository', () => {
 
       expect(mockPrisma.exportacao_ordens.findMany).toHaveBeenCalledTimes(1);
       expect(response).toEqual(mockResponse);
+    });
+  });
+
+  describe('findProgrammingsExecByWorkIds', () => {
+    it('should return an empty array without querying the database when no work ids are provided', async () => {
+      const result = await repository.findProgrammingsExecByWorkIds([]);
+
+      expect(result).toEqual([]);
+      expect(mockPrisma.programacoes.findMany).not.toHaveBeenCalled();
+    });
+
+    it('should query programmings filtered by the provided work ids', async () => {
+      mockPrisma.programacoes.findMany.mockResolvedValue([]);
+
+      await repository.findProgrammingsExecByWorkIds([10, 20]);
+
+      expect(mockPrisma.programacoes.findMany).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.programacoes.findMany).toHaveBeenCalledWith({
+        where: { id_obra: { in: [10, 20] } },
+        select: { id: true, id_obra: true, data_prog: true, exec: true },
+      });
+    });
+
+    it('should convert a Decimal exec into a number', async () => {
+      // Simula um Prisma.Decimal: o Number() usa o valueOf()
+      const decimalExec = { valueOf: () => 60.5, toString: () => '60.5' };
+
+      mockPrisma.programacoes.findMany.mockResolvedValue([
+        {
+          id: 100,
+          id_obra: 10,
+          data_prog: new Date('2026-12-01T00:00:00.000Z'),
+          exec: decimalExec,
+        },
+      ]);
+
+      const result = await repository.findProgrammingsExecByWorkIds([10]);
+
+      expect(result).toEqual([
+        {
+          id: 100,
+          id_obra: 10,
+          data_prog: new Date('2026-12-01T00:00:00.000Z'),
+          exec: 60.5,
+        },
+      ]);
+      expect(typeof result[0].exec).toBe('number');
+    });
+
+    it('should keep a numeric exec as a number', async () => {
+      mockPrisma.programacoes.findMany.mockResolvedValue([
+        { id: 101, id_obra: 10, data_prog: null, exec: 40 },
+      ]);
+
+      const result = await repository.findProgrammingsExecByWorkIds([10]);
+
+      expect(result).toEqual([
+        { id: 101, id_obra: 10, data_prog: null, exec: 40 },
+      ]);
+    });
+
+    it('should keep exec as null when the programming has no exec value', async () => {
+      mockPrisma.programacoes.findMany.mockResolvedValue([
+        {
+          id: 102,
+          id_obra: 20,
+          data_prog: new Date('2026-12-08T00:00:00.000Z'),
+          exec: null,
+        },
+      ]);
+
+      const result = await repository.findProgrammingsExecByWorkIds([20]);
+
+      expect(result).toEqual([
+        {
+          id: 102,
+          id_obra: 20,
+          data_prog: new Date('2026-12-08T00:00:00.000Z'),
+          exec: null,
+        },
+      ]);
+    });
+
+    it('should propagate errors thrown by Prisma', async () => {
+      const expectedError = new Error('Database error');
+      mockPrisma.programacoes.findMany.mockRejectedValue(expectedError);
+
+      await expect(
+        repository.findProgrammingsExecByWorkIds([10]),
+      ).rejects.toThrow(expectedError);
     });
   });
 });
