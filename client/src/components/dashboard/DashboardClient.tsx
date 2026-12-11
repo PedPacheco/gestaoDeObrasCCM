@@ -7,6 +7,9 @@ import { useUser } from "@/contexts/userContext";
 import { LoadingComponent } from "../common/Loading";
 import AdvancePartnerDashboard from "./advancePartner/advancePartner";
 import { AdvancePartnerPillarResult } from "./advancePartner/indicators/types";
+import D5NotesDashboard, {
+  D5DashboardData,
+} from "./d5NotesDashboard/d5NotesDashboard";
 import LaborDashboard from "./laborDashboard/laborDashboard";
 import MonitoringExecutionDashboard from "./monitoringExecutionDashboard/monitoringExecutionDashboard";
 import RecompositionGoalsDashboard from "./recompositionGoalsDashboard/RecompositionGoalsDashboard";
@@ -79,6 +82,8 @@ interface Props {
   initialDailyGoalMoveForwardPartner: number;
   initialIndicators: AdvancePartnerPillarResult[];
   filtersData: any;
+  initialD5NotesDashboard: D5DashboardData;
+  d5FiltersData: any;
 }
 
 type Tab =
@@ -87,7 +92,8 @@ type Tab =
   | "forecast"
   | "metas-recomposicao"
   | "acompanhamento-execucao"
-  | "avanca-parceiro";
+  | "avanca-parceiro"
+  | "notas-d5";
 
 export function pctColor(pct: number) {
   if (pct >= 100) {
@@ -116,6 +122,8 @@ export default function DashboardClient({
   initialDailyGoalMoveForwardPartner,
   initialIndicators,
   filtersData,
+  initialD5NotesDashboard,
+  d5FiltersData,
 }: Props) {
   const { permissions } = useUser();
 
@@ -156,6 +164,7 @@ export default function DashboardClient({
     { key: "metas-recomposicao", label: "Metas Recomposição" },
     { key: "acompanhamento-execucao", label: "Acompanhamento da Execução" },
     { key: "avanca-parceiro", label: "Avança Parceiro" },
+    { key: "notas-d5", label: "Notas D5" },
   ];
 
   const visibleTabs = isRestricted
@@ -249,6 +258,13 @@ export default function DashboardClient({
           filtersData={goalsFilters}
           filtersTop={filtersTop}
           token={token}
+        />
+      ) : safeTab === "notas-d5" ? (
+        <D5NotesDashboard
+          initialData={initialD5NotesDashboard}
+          filtersData={d5FiltersData}
+          token={token}
+          filtersTop={filtersTop}
         />
       ) : (
         <LaborDashboard

@@ -1,4 +1,5 @@
 import {
+  D5NoteDashboardData,
   D5NoteDetail,
   D5NoteFilter,
   D5NoteListItem,
@@ -14,6 +15,7 @@ export interface ID5NotesRepository {
   getTotals(
     where: Record<string, any>,
   ): Promise<{ total: number; totalMoRetida: number }>;
+  getDashboard(filters: D5NoteFilter): Promise<D5NoteDashboardData>;
   getById(id: number): Promise<D5NoteDetail | null>;
   update(
     id: number,

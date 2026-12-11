@@ -39,7 +39,7 @@ export function canAccessLink(link: Link, userPermissions: any): boolean {
   // Verifica área do usuário
   if (
     link.allowedAreas?.length &&
-    !link.allowedAreas.includes(userPermissions?.id_area) &&
+    !link.allowedAreas.includes(userPermissions?.areaId) &&
     userPermissions?.userType === "INTERNO"
   ) {
     return false;

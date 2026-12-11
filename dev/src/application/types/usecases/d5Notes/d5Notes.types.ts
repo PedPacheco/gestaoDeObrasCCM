@@ -3,6 +3,14 @@ import type { D5NoteTotals, UpdateD5NoteData } from 'src/domain/types';
 
 export type D5Reasons = ReturnType<typeof mapMotivosD5>;
 
+/** Usado em byRegional/byPartner e financeiroPorRegional/financeiroPorParceira. */
+export interface D5StatusSplitBucket {
+  label: string;
+  total: number;
+  concluidas: number;
+  pendentes: number;
+}
+
 // ═══ Inputs ════════════════════════════════════════════════════════
 
 /** Mesma estrutura do D5NotesFiltersDTO: até à 5C o controller passa o DTO diretamente. */
@@ -65,6 +73,55 @@ export interface D5NoteListItemOutput extends D5NoteTimeInfo {
 export interface D5NotesListOutput {
   d5Notes: D5NoteListItemOutput[];
   totals: D5NoteTotals;
+}
+
+// ═══ Dashboard ═══════════════════════════════════════════════════════
+
+export interface D5NoteDashboardTrendPoint {
+  mes: string; // "MM/YYYY"
+  criadas: number;
+  concluidas: number;
+}
+
+export interface D5NoteDashboardPrazoBreakdown {
+  noPrazo: number;
+  atencao: number;
+  critico: number;
+  atrasado: number;
+  concluidas: number;
+}
+
+/** Médias do card "SLA D5": TM-Aberto (notas ainda abertas) e TM-Execução (notas concluídas). */
+export interface D5NoteDashboardTempoMedio {
+  tmAberto: number | null;
+  tmExecucao: number | null;
+}
+
+export interface D5NoteDashboardOutput {
+  total: number;
+  totalMoRetida: number;
+  moRetidaPorStatus: {
+    pendente: number;
+    aguardandoProgramacao: number;
+    programado: number;
+    executada: number;
+  };
+  visaoSigoPendentes: number;
+  bySapStatus: { label: string; count: number }[];
+  byStatus: { label: string; count: number }[];
+  byPartner: D5StatusSplitBucket[];
+  byRegional: D5StatusSplitBucket[];
+  financeiroPorRegional: D5StatusSplitBucket[];
+  financeiroPorParceira: D5StatusSplitBucket[];
+  trend: D5NoteDashboardTrendPoint[];
+  prazo: D5NoteDashboardPrazoBreakdown;
+  tempoMedio: D5NoteDashboardTempoMedio;
+  /** Card "Motivos D5": contagem por motivo, separando também por "/" (ex.: "Estrutura/Poste" → "Estrutura" + "Poste"). */
+  motivosD5: { label: string; count: number }[];
+  retrabalho: {
+    notasAbertas: number;
+    obrasExecutadas: number;
+  };
 }
 
 export interface D5NoteDetailOutput extends D5NoteScheduleTotals {
