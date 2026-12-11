@@ -419,7 +419,6 @@ export function D5NotesKpiSection({
         gradient="bg-gradient-to-br from-[#182638] to-[#1c2f42]"
         accent="#f59e0b"
         heightClass="h-full"
-        contentAlign="items-center"
         ringCard={
           <ExecutionRateRing
             label="Taxa Retrabalho"
