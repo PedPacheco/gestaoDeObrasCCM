@@ -197,10 +197,6 @@ export function EditSchedule({
     return today.isSame(scheduleDate) || today.isAfter(scheduleDate);
   }, [scheduleData?.data_prog]);
 
-  const isVisibleTab =
-    permissions?.userType === "INTERNO" ||
-    (permissions?.userType === "PARCEIRA" && statusSchedule === "Reprovado");
-
   return (
     <div className="flex  w-full flex-col bg-gray-50 overflow-y-auto">
       <ScheduleTopbar title="Editar Programação" workId={workId} />
@@ -251,7 +247,6 @@ export function EditSchedule({
           scheduledServicesHistoryLength={scheduledServicesHistory.length}
           scheduledServicesLength={scheduledServicesData.length}
           servicesDataLength={servicesData.length}
-          isVisibleTab={isVisibleTab}
         />
 
         {/* ── Tab panels ────────────────────────────────────────── */}

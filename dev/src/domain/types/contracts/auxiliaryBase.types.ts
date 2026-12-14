@@ -40,3 +40,5 @@ export type GetAuxiliaryBaseNotesResponse = {
   anoplan: number;
   eh_rda: boolean;
 };
+
+export type MaterialPepPair = { material: string; pep_ref: string | null };
