@@ -1,4 +1,4 @@
-import { FormatCurrency } from "@/utils/formatValue";
+import { FormatCurrency, NUM } from "@/utils/formatValue";
 
 export default function WorkCostPanelItem({ data }: Record<string, any>) {
   return (
@@ -151,12 +151,12 @@ export default function WorkCostPanelItem({ data }: Record<string, any>) {
           <div className="flex flex-col mr-4">
             <div className="flex items-center justify-between mb-3 h-12 border border-zinc-700 border-solid px-2 rounded-md bg-zinc-200">
               <p className="flex-1 font-medium min-w-32 px-2 lg:min-w-36 text-center">
-                {data.qtde_planejada}
+                {NUM(data.qtde_planejada)}
               </p>
             </div>
             <div className="flex items-center justify-between mb-3 h-12 border border-zinc-700 border-solid px-2 rounded-md bg-zinc-200">
               <p className="flex-1 font-medium min-w-32 px-2 lg:min-w-36 text-center">
-                {data.qtde_pend}
+                {NUM(data.qtde_pend)}
               </p>
             </div>
           </div>

@@ -31,6 +31,7 @@ vi.mock('src/domain/entities/works.entity', () => ({
 
 import { MarketWork } from 'src/domain/entities/works.entity';
 import { AuxiliaryBaseRepository } from 'src/infra/repositories/auxiliaryBaseRepository';
+import { fatorKey, fatorKeyFrom } from 'src/utils/factorKey.util';
 
 // ─── Test helpers ───────────────────────────────────────────────────────────
 
@@ -58,6 +59,17 @@ const createLoggerMock = () => ({
   warn: vi.fn(),
   error: vi.fn(),
 });
+
+const getQueryCall = (
+  mock: ReturnType<typeof vi.fn>,
+  index = 0,
+): { sql: string; values: unknown[] } => {
+  const [strings, ...values] = mock.mock.calls[index] as [
+    TemplateStringsArray,
+    ...unknown[],
+  ];
+  return { sql: strings.join('?').replace(/\s+/g, ' '), values };
+};
 
 /**
  * Awaits a promise while draining any pending fake timers, and returns the
@@ -369,46 +381,191 @@ describe('AuxiliaryBaseRepository', () => {
   // ─── getFator ─────────────────────────────────────────────────────────────
 
   describe('getFator', () => {
-    it('returns an empty map without querying when the input is empty', async () => {
+    // ─── Empty / invalid input ─────────────────────────────────────────────
+
+    it('returns an empty Map and does not query the database when there are no materials', async () => {
       const result = await repository.getFator([]);
 
+      expect(result).toBeInstanceOf(Map);
       expect(result.size).toBe(0);
       expect(prisma.$queryRaw).not.toHaveBeenCalled();
     });
 
-    it('ignores definitions with a null/undefined material or pep_ref', async () => {
+    it('ignores items without material (null, undefined or whitespace only)', async () => {
       const result = await repository.getFator([
-        { material: null as any, pep_ref: 'P1' },
-        { material: 'M1', pep_ref: undefined as any },
-        { material: undefined as any, pep_ref: null as any },
+        { material: null as never, pep_ref: 'PEP-A' },
+        { material: undefined as never, pep_ref: 'PEP-A' },
+        { material: '   ', pep_ref: 'PEP-A' },
       ]);
 
       expect(result.size).toBe(0);
       expect(prisma.$queryRaw).not.toHaveBeenCalled();
     });
 
-    it('queries by (material, pep_ref) pairs, de-duplicating them', async () => {
+    // ─── Query parameters ──────────────────────────────────────────────────
+
+    it('trims whitespace and removes duplicate pairs before querying', async () => {
+      prisma.$queryRaw.mockResolvedValue([]);
+
+      await repository.getFator([
+        { material: ' 10001234 ', pep_ref: 'PEP-A ' },
+        { material: '10001234', pep_ref: 'PEP-A' }, // duplicate after trimming
+        { material: '10001234', pep_ref: 'PEP-B' },
+      ]);
+
+      expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+      const { values } = getQueryCall(prisma.$queryRaw);
+      const [materials, pepRefs] = values;
+
+      expect(materials).toEqual(['10001234', '10001234']);
+      expect(pepRefs).toEqual(['PEP-A', 'PEP-B']);
+    });
+
+    it('accepts null or blank pep_ref and sends it as null', async () => {
+      prisma.$queryRaw.mockResolvedValue([]);
+
+      await repository.getFator([
+        { material: '10050572', pep_ref: null },
+        { material: '10050875', pep_ref: '   ' },
+      ]);
+
+      const { values } = getQueryCall(prisma.$queryRaw);
+      const [materials, pepRefs] = values;
+
+      expect(materials).toEqual(['10050572', '10050875']);
+      // If you adopted the variant that sends '' instead of null, change to ['', '']
+      expect(pepRefs).toEqual([null, null]);
+    });
+
+    it('queries with priority to the exact PEP and falls back to the row without PEP', async () => {
+      prisma.$queryRaw.mockResolvedValue([]);
+
+      await repository.getFator([{ material: '10001234', pep_ref: 'PEP-A' }]);
+
+      const { sql } = getQueryCall(prisma.$queryRaw);
+
+      expect(sql).toContain('unnest(');
+      expect(sql).toContain('JOIN LATERAL');
+      expect(sql).toContain('c.pep_ref = p.pep_ref');
+      expect(sql).toContain("NULLIF(c.pep_ref, '') IS NULL");
+      expect(sql).toContain("ORDER BY (NULLIF(c.pep_ref, '') IS NULL)");
+      expect(sql).toContain('LIMIT 1');
+    });
+
+    // ─── Map building ──────────────────────────────────────────────────────
+
+    it('indexes the factor by the REQUESTED pair, even when it comes from the row without PEP (RDA)', async () => {
+      // The query returns p.material and p.pep_ref, i.e. the requested pair
       prisma.$queryRaw.mockResolvedValue([
-        { material: 'M1', pep_ref: 'P1', fator: 2 },
-        { material: 'M2', pep_ref: 'P2', fator: '1.5' },
-        { material: 'M3', pep_ref: 'P3', fator: null },
+        { material: '10001234', pep_ref: 'PEP-A', fator: 2 }, // exact match
+        { material: '10050572', pep_ref: 'PEP-B', fator: 3 }, // RDA fallback
       ]);
 
       const result = await repository.getFator([
-        { material: 'M1', pep_ref: 'P1' },
-        { material: 'M1', pep_ref: 'P1' }, // duplicate
-        { material: 'M2', pep_ref: 'P2' },
-        { material: 'M3', pep_ref: 'P3' },
+        { material: '10001234', pep_ref: 'PEP-A' },
+        { material: '10050572', pep_ref: 'PEP-B' },
       ]);
 
-      const [, materials, pepRefs] = prisma.$queryRaw.mock.calls[0];
-      expect(materials).toEqual(['M1', 'M2', 'M3']);
-      expect(pepRefs).toEqual(['P1', 'P2', 'P3']);
-
-      expect(result.get('M1|P1')).toBe(2);
-      expect(result.get('M2|P2')).toBe(1.5); // coerced with Number()
-      expect(result.has('M3|P3')).toBe(false); // null factor is skipped
       expect(result.size).toBe(2);
+      expect(result.get(fatorKey('10001234', 'PEP-A'))).toBe(2);
+      expect(result.get(fatorKey('10050572', 'PEP-B'))).toBe(3);
+    });
+
+    it('uses the "material|" key when pep_ref is null', async () => {
+      prisma.$queryRaw.mockResolvedValue([
+        { material: '10050572', pep_ref: null, fator: 4 },
+      ]);
+
+      const result = await repository.getFator([
+        { material: '10050572', pep_ref: null },
+      ]);
+
+      expect(result.get('10050572|')).toBe(4);
+    });
+
+    it('converts string or Decimal factors to number', async () => {
+      prisma.$queryRaw.mockResolvedValue([
+        { material: 'A', pep_ref: 'PEP-A', fator: '2.5' },
+        { material: 'B', pep_ref: 'PEP-A', fator: { valueOf: () => 1.5 } }, // simulates Prisma.Decimal
+      ]);
+
+      const result = await repository.getFator([
+        { material: 'A', pep_ref: 'PEP-A' },
+        { material: 'B', pep_ref: 'PEP-A' },
+      ]);
+
+      expect(result.get('A|PEP-A')).toBe(2.5);
+      expect(result.get('B|PEP-A')).toBe(1.5);
+    });
+
+    it('ignores null or non-numeric factors', async () => {
+      prisma.$queryRaw.mockResolvedValue([
+        { material: 'A', pep_ref: 'PEP-A', fator: null },
+        { material: 'B', pep_ref: 'PEP-A', fator: 'abc' },
+        { material: 'C', pep_ref: 'PEP-A', fator: 5 },
+      ]);
+
+      const result = await repository.getFator([
+        { material: 'A', pep_ref: 'PEP-A' },
+        { material: 'B', pep_ref: 'PEP-A' },
+        { material: 'C', pep_ref: 'PEP-A' },
+      ]);
+
+      expect(result.has('A|PEP-A')).toBe(false);
+      expect(result.has('B|PEP-A')).toBe(false);
+      expect(result.get('C|PEP-A')).toBe(5);
+    });
+
+    it('keeps a zero factor in the Map (the calculator skips it with fator > 0)', async () => {
+      prisma.$queryRaw.mockResolvedValue([
+        { material: 'A', pep_ref: 'PEP-A', fator: 0 },
+      ]);
+
+      const result = await repository.getFator([
+        { material: 'A', pep_ref: 'PEP-A' },
+      ]);
+
+      expect(result.get('A|PEP-A')).toBe(0);
+    });
+
+    it('does not include pairs without a factor in the database', async () => {
+      prisma.$queryRaw.mockResolvedValue([]);
+
+      const result = await repository.getFator([
+        { material: '99999999', pep_ref: 'PEP-X' },
+      ]);
+
+      expect(result.size).toBe(0);
+    });
+
+    // ─── Contract with CapexCalculatorService ──────────────────────────────
+
+    it('builds keys that the calculator finds with fatorKeyFrom, even with whitespace', async () => {
+      prisma.$queryRaw.mockResolvedValue([
+        { material: '10050572', pep_ref: 'PEP-A', fator: 3 },
+      ]);
+
+      const result = await repository.getFator([
+        { material: ' 10050572 ', pep_ref: ' PEP-A ' },
+      ]);
+
+      // Same call the CapexCalculatorService makes with the cn52n row
+      const keyFromCalculator = fatorKeyFrom(' 10050572', 'PEP-A  ');
+      expect(result.get(keyFromCalculator!)).toBe(3);
+    });
+
+    // ─── Errors ────────────────────────────────────────────────────────────
+
+    it('propagates the database error', async () => {
+      vi.useFakeTimers(); // required if getFator uses withRetry
+      const dbError = new Error('connection lost');
+      prisma.$queryRaw.mockRejectedValue(dbError);
+
+      const outcome = await settle(
+        repository.getFator([{ material: '10001234', pep_ref: 'PEP-A' }]),
+      );
+
+      expect(outcome).toEqual({ ok: false, error: dbError });
     });
   });
 

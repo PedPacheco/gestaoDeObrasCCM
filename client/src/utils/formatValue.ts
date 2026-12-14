@@ -24,7 +24,7 @@ export function capitalize(text: string): string {
 }
 
 export const NUM = (v: number) =>
-  (v ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+  (v ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 3 });
 
 export function formatPercentage(
   value: number | null | undefined,

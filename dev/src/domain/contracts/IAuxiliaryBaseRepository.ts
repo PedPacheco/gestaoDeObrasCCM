@@ -2,15 +2,13 @@ import { CapexInsertItem, NoteInsertInput } from 'src/application/types';
 
 import { GetAuxiliaryBaseMaterialsInterface } from '../entities/capex.entity';
 import { MarketWork } from '../entities/works.entity';
-import { GetAuxiliaryBaseNotesResponse } from '../types';
+import { GetAuxiliaryBaseNotesResponse, MaterialPepPair } from '../types';
 
 export interface IAuxiliaryBaseRepository {
   insertNotes(data: NoteInsertInput[]): Promise<void>;
   insertMarket(data: any[]): Promise<any>;
   insertCapex(data: CapexInsertItem[]): Promise<void>;
-  getFator(
-    materialDefs: { material: string; pep_ref: string }[],
-  ): Promise<Map<string, number>>;
+  getFator(materialDefs: MaterialPepPair[]): Promise<Map<string, number>>;
   getAuxiliaryBaseNotes(
     idRegional?: number,
   ): Promise<GetAuxiliaryBaseNotesResponse[]>;
