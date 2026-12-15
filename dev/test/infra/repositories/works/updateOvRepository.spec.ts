@@ -9,6 +9,7 @@ describe('UpdateOvRepository', () => {
     $transaction: vi.fn(),
     obras: {
       update: vi.fn(),
+      findUnique: vi.fn(),
     },
   };
 

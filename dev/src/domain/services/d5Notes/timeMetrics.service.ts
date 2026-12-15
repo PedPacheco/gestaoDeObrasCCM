@@ -7,7 +7,7 @@ export interface TimeMetrics {
   tmExecucao: number | null;
 }
 
-const D5_NOTE_THRESHOLDS = {
+export const D5_NOTE_THRESHOLDS = {
   ON_TIME_MAX_DAYS: 3,
   ATTENTION_MAX_DAYS: 5,
   CRITICAL_MAX_DAYS: 7,

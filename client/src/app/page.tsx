@@ -4,6 +4,7 @@ import Image from "next/image";
 import { fetchData } from "@/actions/fetchData.action";
 import { fetchFilters } from "@/actions/fetchFilters.action";
 import DashboardClient from "@/components/dashboard/DashboardClient";
+import { EMPTY_D5_DASHBOARD } from "@/components/dashboard/d5NotesDashboard/d5NotesDashboard";
 import { Header } from "@/components/layout/Header";
 import { getCurrentMonthRange, getCurrentWeekData } from "@/utils/weeks";
 
@@ -173,6 +174,16 @@ async function fetchForecast(token: string) {
   };
 }
 
+async function fetchD5NotesDashboard(token: string) {
+  const res = await fetchData(
+    `${API}/notas-d5/dashboard`,
+    {},
+    token,
+    NO_CACHE,
+  );
+  return res.success ? (res.data ?? EMPTY_D5_DASHBOARD) : EMPTY_D5_DASHBOARD;
+}
+
 async function fetchMaodeObra(token: string, dashboard: "labor" | "partner") {
   const { dataInicial, dataFinal } = getCurrentMonthRange();
   const { inicio, fim } = getCurrentWeekData();
@@ -256,6 +267,8 @@ export default async function Home() {
     maodeObraAvanca,
     indicadoresAvanca,
     filtersData,
+    d5NotesDashboard,
+    d5FiltersData,
   ] = await Promise.all([
     fetchMaodeObra(token, "labor"),
     fetchForecast(token),
@@ -275,6 +288,15 @@ export default async function Home() {
       tipo: true,
       municipio: true,
       grupo: true,
+    }),
+    fetchD5NotesDashboard(token),
+    fetchFilters({
+      regional: true,
+      parceira: true,
+      tipo: true,
+      municipio: true,
+      grupo: true,
+      status: true,
     }),
   ]);
 
@@ -302,6 +324,8 @@ export default async function Home() {
             initialDailyGoalMoveForwardPartner={maodeObraAvanca.metaDiaria}
             initialIndicators={indicadoresAvanca}
             filtersData={filtersData}
+            initialD5NotesDashboard={d5NotesDashboard}
+            d5FiltersData={d5FiltersData}
           />
         </main>
       </div>

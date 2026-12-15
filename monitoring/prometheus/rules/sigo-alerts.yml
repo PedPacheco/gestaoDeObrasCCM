@@ -1,0 +1,158 @@
+groups:
+  - name: sigo-disponibilidade
+    rules:
+      - alert: ApiForaDoAr
+        expr: up{job="sigo-api"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "API do SIGO não responde ao Prometheus há 1 min"
+
+      - alert: FrontendForaDoAr
+        expr: up{job="sigo-web"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "Frontend (Next) do SIGO não responde há 1 min"
+
+      - alert: ApiReiniciou
+        expr: changes(process_start_time_seconds{job="sigo-api"}[15m]) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: "A API reiniciou nos últimos 15 min (queda, deploy ou falha não tratada)"
+
+      - alert: FrontendReiniciou
+        expr: changes(process_start_time_seconds{job="sigo-web"}[15m]) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: "O Next reiniciou nos últimos 15 min"
+
+  - name: sigo-api
+    rules:
+      - alert: ApiErros5xx
+        expr: |
+          sum(rate(sigo_http_request_duration_seconds_count{status_code=~"5.."}[5m]))
+            / sum(rate(sigo_http_request_duration_seconds_count[5m])) > 0.02
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "Mais de 2% das requisições da API terminam em erro 5xx"
+
+      - alert: ApiLatenciaAlta
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(sigo_http_request_duration_seconds_bucket[5m]))) > 3
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "p95 de latência da API acima de 3 s há 10 min"
+
+      - alert: ApiLimiteDeRequisicoes429
+        expr: sum(rate(sigo_http_request_duration_seconds_count{status_code="429"}[5m])) > 0.1
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Usuários estão sendo barrados pelo limite de requisições (429). Reveja THROTTLE_LIMIT."
+
+      - alert: ApiConexoesAbortadas
+        expr: sum(rate(sigo_http_aborted_requests_total[10m])) > 0.2
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Muitos clientes desistindo antes da resposta (rede instável ou respostas lentas)"
+
+      - alert: EventLoopSaturado
+        expr: sigo_event_loop_utilization_ratio{app="sigo-api"} > 0.9
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Event loop da API acima de 90% — algo está usando CPU em série (export, importação, JSON grande)"
+
+      - alert: EventLoopLagAlto
+        expr: nodejs_eventloop_lag_p99_seconds{app="sigo-api"} > 0.5
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Event loop da API com atraso p99 acima de 500 ms: todas as requisições esperam"
+
+      - alert: MemoriaApiCrescendo
+        expr: deriv(process_resident_memory_bytes{app="sigo-api"}[1h]) > 1e6 and process_resident_memory_bytes{app="sigo-api"} > 1.5e9
+        for: 30m
+        labels: { severity: warning }
+        annotations:
+          summary: "Memória da API acima de 1,5 GB e crescendo (possível vazamento)"
+
+  - name: sigo-banco
+    rules:
+      - alert: PoolDoBancoSaturado
+        expr: sigo_db_pool_connections{state="waiting"} > 0
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "Há requisições esperando conexão livre do banco (pool cheio). Veja DB_POOL_MAX e queries lentas."
+
+      - alert: QueriesLentas
+        expr: increase(sigo_db_slow_queries_total[10m]) > 20
+        labels: { severity: warning }
+        annotations:
+          summary: "Mais de 20 queries lentas em 10 min (veja os logs 'slow_query')"
+
+      - alert: PostgresConexoesAltas
+        expr: sum(pg_stat_activity_count) / max(pg_settings_max_connections) > 0.8
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "PostgreSQL usando mais de 80% de max_connections"
+
+      - alert: PostgresDeadlocks
+        expr: increase(pg_stat_database_deadlocks[15m]) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: "Deadlocks no PostgreSQL nos últimos 15 min"
+
+  - name: sigo-frontend
+    rules:
+      - alert: FrontendTimeoutsParaApi
+        expr: sum(rate(sigo_front_backend_request_duration_seconds_count{outcome=~"timeout|network_error"}[5m])) > 0.05
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "O Next está falhando ao falar com a API (timeout/rede)"
+
+      - alert: NavegadoresPerdendoConexao
+        expr: sum(increase(sigo_front_client_connectivity_total{event="offline"}[15m])) > 10
+        labels: { severity: info }
+        annotations:
+          summary: "Vários navegadores ficaram offline nos últimos 15 min (instabilidade de rede dos usuários)"
+
+      - alert: PaginaLenta
+        expr: |
+          histogram_quantile(0.75,
+            sum by (le) (rate(sigo_front_web_vitals_ms_bucket{name="LCP"}[30m]))) > 4000
+        for: 30m
+        labels: { severity: warning }
+        annotations:
+          summary: "LCP (p75) acima de 4 s: usuários esperando muito para ver a página"
+
+  - name: sigo-servidor
+    rules:
+      - alert: CpuServidorAlta
+        expr: 100 - (avg(rate(windows_cpu_time_total{mode="idle"}[5m])) * 100) > 85
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "CPU do servidor acima de 85% há 10 min"
+
+      - alert: MemoriaServidorBaixa
+        expr: windows_memory_available_bytes / windows_cs_physical_memory_bytes < 0.1
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Menos de 10% de memória disponível no servidor"
+
+      - alert: DiscoCheio
+        expr: windows_logical_disk_free_bytes{volume=~"[A-Z]:"} / windows_logical_disk_size_bytes{volume=~"[A-Z]:"} < 0.15
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "Disco {{ $labels.volume }} com menos de 15% livre (logs e uploads crescem)"

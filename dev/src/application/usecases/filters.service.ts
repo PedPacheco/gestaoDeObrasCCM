@@ -16,6 +16,10 @@ import {
 import { resolveOrdemDiagrama } from 'src/domain/services/workOrder.rules';
 import { toWorkOrderNumbers } from 'src/infra/shared/workOrderNumbers';
 
+// cache-manager >= 5 usa milissegundos (o valor antigo, 60 * 2, virava 120 ms).
+// Se `npm ls cache-manager` mostrar versão 4, troque por 120 (segundos).
+const FILTERS_CACHE_TTL_MS = 2 * 60 * 1000;
+
 @Injectable()
 export class FiltersService {
   constructor(
@@ -51,8 +55,13 @@ export class FiltersService {
     condition =
       condition == null || condition === 'undefined' ? undefined : condition;
 
+    // A chave precisa refletir os parâmetros que mudam o resultado; antes, a
+    // primeira consulta (ex.: filtrada por uma regional) valia para todos.
+    const scope = condition ?? 'all';
+    const restrictionScope = String(tipoRestricao ?? 'all');
+
     if (regional) {
-      result['regional'] = await this.getCachedData('regionais', () =>
+      result['regional'] = await this.getCachedData(`regionais:${scope}`, () =>
         this.filtersRepository.getData('regionais', ['id', 'regional'], {
           id: condition,
         }),
@@ -60,7 +69,7 @@ export class FiltersService {
     }
 
     if (parceira) {
-      result['parceira'] = await this.getCachedData('parceiras', () =>
+      result['parceira'] = await this.getCachedData(`parceiras:${scope}`, () =>
         this.filtersRepository.getData('turmas', ['id', 'turma'], {
           id_regional: condition,
           id: { not: 15 },
@@ -79,14 +88,16 @@ export class FiltersService {
     }
 
     if (municipio) {
-      result['municipio'] = await this.getCachedData('municipios', () =>
-        this.filtersRepository.getData(
-          'municipios',
-          ['id', 'municipio', 'id_regional'],
-          {
-            id_regional: condition,
-          },
-        ),
+      result['municipio'] = await this.getCachedData(
+        `municipios:${scope}`,
+        () =>
+          this.filtersRepository.getData(
+            'municipios',
+            ['id', 'municipio', 'id_regional'],
+            {
+              id_regional: condition,
+            },
+          ),
       );
     }
 
@@ -134,33 +145,36 @@ export class FiltersService {
     }
 
     if (ovnota) {
-      result['ovnota'] = await this.getCachedData('ovnota', async () => {
-        const works = await this.filtersRepository.getData<OvnotaFilterRow>(
-          'obras',
-          [
-            'id',
-            'ovnota',
-            'data_conclusao',
-            'diagrama',
-            'ordem_dci',
-            'ordem_dca',
-            'ordem_dcd',
-            'ordem_dcim',
-          ],
-          { municipios: { id_regional: condition } },
-        );
+      result['ovnota'] = await this.getCachedData(
+        `ovnota:${scope}`,
+        async () => {
+          const works = await this.filtersRepository.getData<OvnotaFilterRow>(
+            'obras',
+            [
+              'id',
+              'ovnota',
+              'data_conclusao',
+              'diagrama',
+              'ordem_dci',
+              'ordem_dca',
+              'ordem_dcd',
+              'ordem_dcim',
+            ],
+            { municipios: { id_regional: condition } },
+          );
 
-        return works.map((work) => ({
-          id: work.id,
-          ovnota: work.ovnota,
-          concluida: work.data_conclusao !== null,
-          ordemDiagrama: resolveOrdemDiagrama(toWorkOrderNumbers(work)),
-        }));
-      });
+          return works.map((work) => ({
+            id: work.id,
+            ovnota: work.ovnota,
+            concluida: work.data_conclusao !== null,
+            ordemDiagrama: resolveOrdemDiagrama(toWorkOrderNumbers(work)),
+          }));
+        },
+      );
     }
 
     if (notaD5) {
-      result['notaD5'] = await this.getCachedData('notaD5', () =>
+      result['notaD5'] = await this.getCachedData(`notaD5:${scope}`, () =>
         this.filtersRepository.getData('notas_d5', ['id', 'nota_d5'], {
           municipios: { id_regional: condition },
         }),
@@ -169,7 +183,7 @@ export class FiltersService {
 
     if (empreendimento) {
       result['empreendimento'] = await this.getCachedData(
-        'empreendimento',
+        `empreendimento:${scope}`,
         () =>
           this.filtersRepository.getData(
             'empreendimento',
@@ -182,19 +196,21 @@ export class FiltersService {
     }
 
     if (restricao) {
-      result['restricao'] = await this.getCachedData('restricao', () =>
-        this.filtersRepository.getData(
-          'restricoes',
-          ['id', 'restricao', 'tipo_restricao', 'responsabilidade'],
-          {
-            tipo_restricao: { in: tipoRestricao },
-          },
-        ),
+      result['restricao'] = await this.getCachedData(
+        `restricao:${restrictionScope}`,
+        () =>
+          this.filtersRepository.getData(
+            'restricoes',
+            ['id', 'restricao', 'tipo_restricao', 'responsabilidade'],
+            {
+              tipo_restricao: { in: tipoRestricao },
+            },
+          ),
       );
     }
 
     if (tecnico) {
-      result['tecnico'] = await this.getCachedData('tecnicos', () =>
+      result['tecnico'] = await this.getCachedData(`tecnicos:${scope}`, () =>
         this.filtersRepository.getData('tecnicos', ['id', 'tecnico'], {
           id_regional: condition,
         }),
@@ -225,7 +241,7 @@ export class FiltersService {
 
     const data = await fetchData();
 
-    await this.cacheManager.set(key, data, 60 * 2);
+    await this.cacheManager.set(key, data, FILTERS_CACHE_TTL_MS);
 
     return data;
   }

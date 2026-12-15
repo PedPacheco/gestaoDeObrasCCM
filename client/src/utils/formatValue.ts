@@ -9,6 +9,14 @@ export function FormatCurrency(value: number) {
   }).format(value);
 }
 
+export function FormatCurrencyWhole(value: number) {
+  return new Intl.NumberFormat("pt-br", {
+    style: "currency",
+    currency: "BRL",
+    maximumFractionDigits: 0,
+  }).format(value);
+}
+
 export function capitalize(text: string): string {
   return text
     .replace(/([a-z])([A-Z])/g, "$1 $2")

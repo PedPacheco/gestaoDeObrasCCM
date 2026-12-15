@@ -93,6 +93,22 @@ export class D5NotesController {
     };
   }
 
+  @Get('/dashboard')
+  @UseGuards(AreaViewGuard({ allowedAreas: [8, 1] }))
+  async getDashboard(
+    @Query() d5NoteFilters: D5NotesFiltersDTO,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    const filters = applyPartnerScope(d5NoteFilters, req);
+    const response = await this.findD5NotesService.getDashboard(filters);
+
+    return {
+      statusCode: HttpStatus.OK,
+      message: 'Dashboard de Notas D5 retornado com sucesso',
+      data: response,
+    };
+  }
+
   @Get(':id')
   @UseGuards(AreaViewGuard({ allowedAreas: [8, 1] }))
   async getById(@Param('id', ParseIntPipe) id: number) {
