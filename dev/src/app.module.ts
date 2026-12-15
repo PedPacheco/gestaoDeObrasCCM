@@ -3,7 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { ScheduleModule as NestScheduleModule } from '@nestjs/schedule';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 
 import { CustomExceptionFilter } from './core/error/customExpection.filter';
 import { AuthGuard } from './core/guards/auth.guard';
@@ -15,6 +15,8 @@ import { AuxiliaryBaseModule } from './interface/modules/auxiliaryBase.module';
 import { CapexModule } from './interface/modules/capex.module';
 import { ContingencyModule } from './interface/modules/contingency.module';
 
+import { SigoThrottlerGuard } from './core/guards/sigoThrottler.guard';
+import { ObservabilityModule } from './infra/observability/observability.module';
 import { D5NotesModule } from './interface/modules/d5Notes.module';
 import { EntryModule } from './interface/modules/entry.module';
 import { EquipmentsModule } from './interface/modules/equipments.module';
@@ -39,8 +41,17 @@ import { WorksServicesModule } from './interface/modules/worksServices.module';
       isGlobal: true,
       envFilePath: './.env',
     }),
-    ThrottlerModule.forRoot([{ ttl: 60000, limit: 100 }]),
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => [
+        {
+          ttl: Number(config.get('THROTTLE_TTL_MS') ?? 60000),
+          limit: Number(config.get('THROTTLE_LIMIT') ?? 300),
+        },
+      ],
+    }),
     NestScheduleModule.forRoot(),
+    ObservabilityModule,
     WorksModule,
     PrismaModule,
     AuthModule,
@@ -79,7 +90,7 @@ import { WorksServicesModule } from './interface/modules/worksServices.module';
   providers: [
     {
       provide: APP_GUARD,
-      useClass: ThrottlerGuard,
+      useClass: SigoThrottlerGuard,
     },
     {
       provide: APP_GUARD,

@@ -1,0 +1,10 @@
+apiVersion: 1
+providers:
+  - name: SIGO
+    type: file
+    folder: SIGO
+    disableDeletion: false
+    allowUiUpdates: true
+    updateIntervalSeconds: 30
+    options:
+      path: C:/projetos/gestaoDeObrasCCM/monitoring/grafana/dashboards # onde ficam os .json (ajuste ao instalar)
