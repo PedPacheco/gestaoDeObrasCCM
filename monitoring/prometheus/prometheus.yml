@@ -8,13 +8,20 @@ rule_files:
 scrape_configs:
   - job_name: prometheus
     static_configs:
-      - targets: ["127.0.0.1:9090"]
+      - targets: ["127.0.0.1:9091"]
 
   - job_name: sigo-api
+    scheme: http
     metrics_path: /metrics
+    authorization:
+      type: Bearer
+      credentials_file: C:/projetos/monitoring/secrets/metrics_token_prod.txt
     static_configs:
-      - targets: ["127.0.0.1:8080"] # PORT do .env da API
-
+      - targets: ["sgoccm.edp.pt:8081"] # PORT da API em produção
+        labels: { env: prod }
+    relabel_configs:
+      - target_label: instance
+        replacement: sgoccm-prod
 
   # - job_name: sigo-web
   #   metrics_path: /api/metrics
