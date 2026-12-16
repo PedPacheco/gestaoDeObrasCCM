@@ -21,6 +21,7 @@ import {
   FinalizeServicesDTO,
   PerformServicesDTO,
 } from 'src/interface/dtos/workServicesDTO';
+import { AuthenticatedRequest } from 'src/interface/types';
 import { DOCUMENT_UPLOAD_PRESET } from 'src/shared/upload/uploadPresets';
 
 @Controller('servicos')
@@ -53,7 +54,7 @@ export class ServicesExecutionController {
     @Param('id', ParseIntPipe) id: number,
     @Body() executionData: FinalizeServicesDTO,
     @UploadedFiles(UploadSignaturePipe) files: Express.Multer.File[],
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
   ) {
     const userId = req.user.sub;
 

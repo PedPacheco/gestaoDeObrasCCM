@@ -10,6 +10,7 @@ import moment from 'moment';
 import { GetWorkDetailsService } from 'src/application/usecases/works/management/getWorkDetails.service';
 import { SuspensionWorkService } from 'src/application/usecases/works/management/suspensionWork.service';
 import { UpdateWorkService } from 'src/application/usecases/works/management/updateWork.service';
+import { TipoUsuario } from 'src/domain/entities/user.entity';
 
 describe('HandleWorkUpdateService', () => {
   let service: HandleWorkUpdateService;
@@ -75,7 +76,10 @@ describe('HandleWorkUpdateService', () => {
 
       mockPrisma.$transaction.mockImplementation(async (cb) => cb({}));
 
-      await service.update(data, 1, false);
+      await service.update(data, 1, {
+        partnerId: 5,
+        userType: TipoUsuario.INTERNO,
+      });
 
       expect(mockUpdateWorkService.update).toHaveBeenCalledWith(
         data,
@@ -105,7 +109,10 @@ describe('HandleWorkUpdateService', () => {
 
       const expectedDate = moment.utc().startOf('day').toDate();
 
-      await service.update(data, 1, false);
+      await service.update(data, 1, {
+        partnerId: 5,
+        userType: TipoUsuario.INTERNO,
+      });
 
       expect(data.data_empreitamento).toEqual(expectedDate);
 
@@ -135,7 +142,12 @@ describe('HandleWorkUpdateService', () => {
 
       mockUpdateWorkService.update.mockResolvedValue({});
 
-      await expect(service.update(data, 1, true)).rejects.toThrow(
+      await expect(
+        service.update(data, 1, {
+          partnerId: 5,
+          userType: TipoUsuario.PARCEIRA,
+        }),
+      ).rejects.toThrow(
         new BadRequestException(
           'Usuário não tem permissão para atualizar essa obra',
         ),
@@ -155,9 +167,12 @@ describe('HandleWorkUpdateService', () => {
 
       mockUpdateWorkService.update.mockResolvedValue({});
 
-      await expect(service.update(data, 1, false)).rejects.toThrow(
-        new BadGatewayException('Obra não foi encontrada'),
-      );
+      await expect(
+        service.update(data, 1, {
+          partnerId: 5,
+          userType: TipoUsuario.INTERNO,
+        }),
+      ).rejects.toThrow(new BadGatewayException('Obra não foi encontrada'));
 
       expect(mockUpdateWorkService.update).not.toHaveBeenCalled();
     });
@@ -173,7 +188,10 @@ describe('HandleWorkUpdateService', () => {
 
       mockPrisma.$transaction.mockImplementation(async (cb) => cb({}));
 
-      await service.update(data, 1, false);
+      await service.update(data, 1, {
+        partnerId: 5,
+        userType: TipoUsuario.INTERNO,
+      });
 
       expect(mockStatusFlowRepository.updateStatusWorks).not.toHaveBeenCalled();
     });
@@ -190,7 +208,10 @@ describe('HandleWorkUpdateService', () => {
 
       mockPrisma.$transaction.mockImplementation(async (cb) => cb({}));
 
-      await service.update(data, 1, false);
+      await service.update(data, 1, {
+        partnerId: 5,
+        userType: TipoUsuario.INTERNO,
+      });
 
       expect(mockSuspensionWorkService.createSuspension).toHaveBeenCalledWith(
         1,

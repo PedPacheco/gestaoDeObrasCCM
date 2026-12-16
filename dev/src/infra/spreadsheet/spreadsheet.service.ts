@@ -21,7 +21,7 @@ export class SpreadsheetParserService {
   readonly dataStartRow = 4;
 
   // Mínimo de colunas esperadas (equivalente ao len(row) > 10)
-  private readonly MIN_COLUMNS = 11;
+  private readonly MIN_COLUMNS = 14;
 
   // Colunas (1-based, como no ExcelJS)
   private readonly COL = {

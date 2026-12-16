@@ -156,9 +156,9 @@ export default function RecompositionGoalsDashboard({
 
   const buildParams = useCallback(
     (): Record<string, string[]> => ({
-      parceira: selectedParceiras,
-      regional: selectedRegionais,
-      tipo: selectedTiposObra,
+      idParceira: selectedParceiras,
+      idRegional: selectedRegionais,
+      idTipo: selectedTiposObra,
     }),
     [selectedParceiras, selectedRegionais, selectedTiposObra],
   );

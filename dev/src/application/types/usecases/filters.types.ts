@@ -18,6 +18,7 @@ export type GetFiltersInput = {
   statusSap?: boolean;
   equipes?: boolean;
   notaD5?: boolean;
+  area?: boolean;
 };
 
 export type SelectOption = {

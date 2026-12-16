@@ -10,10 +10,17 @@ import { MarketWork } from 'src/domain/entities/works.entity';
 import {
   GetAuxiliaryBaseMaterialsResponse,
   GetAuxiliaryBaseNotesResponse,
+  MaterialPepPair,
 } from 'src/domain/types';
 
 import { PrismaService } from 'src/infra/prisma/prisma.service';
 
+import {
+  fatorKey,
+  fatorKeyFrom,
+  normalizeMaterial,
+  normalizePepRef,
+} from 'src/utils/factorKey.util';
 import { Prisma } from '../generated/prisma/client';
 
 @Injectable()
@@ -195,13 +202,19 @@ export class AuxiliaryBaseRepository implements IAuxiliaryBaseRepository {
    * IN de pep_refs) trazia o produto cartesiano e refiltrava em JS.
    */
   async getFator(
-    materialDefs: { material: string; pep_ref: string }[],
+    materialDefs: MaterialPepPair[],
   ): Promise<Map<string, number>> {
     const pairs = new Map<string, { material: string; pep_ref: string }>();
 
     for (const def of materialDefs) {
-      if (def.material == null || def.pep_ref == null) continue;
-      pairs.set(`${def.material}|${def.pep_ref}`, def);
+      const key = fatorKeyFrom(def.material, def.pep_ref);
+
+      if (!key) continue;
+
+      pairs.set(key, {
+        material: normalizeMaterial(def.material)!,
+        pep_ref: normalizePepRef(def.pep_ref),
+      });
     }
 
     if (pairs.size === 0) {
@@ -212,19 +225,32 @@ export class AuxiliaryBaseRepository implements IAuxiliaryBaseRepository {
     const pepRefs = [...pairs.values()].map((p) => p.pep_ref);
 
     const fatores = await this.prisma.$queryRaw<
-      { material: string; pep_ref: string; fator: number | null }[]
+      { material: string; pep_ref: string | null; fator: number | null }[]
     >`
-      SELECT c.material, c.pep_ref, c.fator
-      FROM conversao c
-      JOIN unnest(${materials}::text[], ${pepRefs}::text[]) AS p(material, pep_ref)
-        ON c.material = p.material
-       AND c.pep_ref = p.pep_ref
+      SELECT p.material, p.pep_ref, f.fator
+      FROM unnest(${materials}::text[], ${pepRefs}::text[]) AS p(material, pep_ref)
+      JOIN LATERAL (
+        SELECT c.fator
+        FROM conversao c
+        WHERE c.material = p.material
+          AND c.fator IS NOT NULL
+          AND (
+                c.pep_ref = p.pep_ref              -- 1) correspondência exata
+            OR NULLIF(c.pep_ref, '') IS NULL      -- 2) material sem PEP (RDA)
+          )
+        ORDER BY (NULLIF(c.pep_ref, '') IS NULL)   -- a correspondência exata vem primeiro
+        LIMIT 1
+      ) f ON true
     `;
 
     const fatorMap = new Map<string, number>();
+
     for (const f of fatores) {
-      if (f.fator == null) continue;
-      fatorMap.set(`${f.material}|${f.pep_ref}`, Number(f.fator));
+      const fator = Number(f.fator);
+
+      if (f.fator == null || !Number.isFinite(fator)) continue;
+
+      fatorMap.set(fatorKey(f.material, f.pep_ref), fator);
     }
 
     return fatorMap;
@@ -323,11 +349,11 @@ export class AuxiliaryBaseRepository implements IAuxiliaryBaseRepository {
         ${item.denominacao},
         ${item.ehRda},
         ${item.ordem_dcdm}
-        )::public.base_auxiliar_input
+        )::construcao_sp.base_auxiliar_input
         `,
       );
 
-      const query = Prisma.sql`SELECT public.insert_base_auxiliar_bulk(ARRAY[${Prisma.join(rows)}]::public.base_auxiliar_input[])`;
+      const query = Prisma.sql`SELECT construcao_sp.insert_base_auxiliar_bulk(ARRAY[${Prisma.join(rows)}]::construcao_sp.base_auxiliar_input[])`;
 
       await this.prisma.$executeRaw(query);
 

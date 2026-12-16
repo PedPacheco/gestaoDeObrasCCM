@@ -126,13 +126,11 @@ export function DropzoneOfTechnicalFiles({
       {files.length > 0 ? (
         <div
           className={
-            permissions?.tipo_usuario === "INTERNO"
-              ? "space-y-2"
-              : "mt-6 space-y-2"
+            permissions?.userType === "INTERNO" ? "space-y-2" : "mt-6 space-y-2"
           }
         >
           <p className="text-sm font-semibold text-zinc-600 mb-1">
-            {permissions?.tipo_usuario === "INTERNO"
+            {permissions?.userType === "INTERNO"
               ? `Arquivos enviados (${files.length})`
               : `Arquivos selecionados (${files.length})`}
           </p>

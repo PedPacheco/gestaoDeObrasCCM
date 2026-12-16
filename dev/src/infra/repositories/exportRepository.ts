@@ -11,6 +11,7 @@ import {
   ExportSuspensionsRemovedResponse,
   ExportSuspensionsResponse,
   ExportWorksInPortfolioResponse,
+  ProgrammingExecRow,
 } from 'src/domain/types';
 import { PrismaService } from 'src/infra/prisma/prisma.service';
 
@@ -178,6 +179,7 @@ export class ExportRepository implements IExportRepository {
         usuario: { select: { nome: true } },
         obras: {
           select: {
+            id: true,
             ovnota: true,
             diagrama: true,
             ordem_dci: true,
@@ -194,6 +196,7 @@ export class ExportRepository implements IExportRepository {
         },
         programacoes: {
           select: {
+            id: true,
             data_prog: true,
             prog: true,
             exec: true,
@@ -204,10 +207,31 @@ export class ExportRepository implements IExportRepository {
           },
         },
       },
+      orderBy: [
+        { obras: { id: 'asc' } },
+        { programacoes: { data_prog: 'asc' } },
+        { id: 'asc' },
+      ],
     });
   }
 
   async exportOrders(): Promise<ExportOrdersResponse[]> {
     return await this.prisma.exportacao_ordens.findMany();
+  }
+
+  async findProgrammingsExecByWorkIds(
+    obraIds: number[],
+  ): Promise<ProgrammingExecRow[]> {
+    if (obraIds.length === 0) return [];
+
+    const rows = await this.prisma.programacoes.findMany({
+      where: { id_obra: { in: obraIds } },
+      select: { id: true, id_obra: true, data_prog: true, exec: true },
+    });
+
+    return rows.map((r) => ({
+      ...r,
+      exec: r.exec != null ? Number(r.exec) : null, // trata Decimal
+    }));
   }
 }

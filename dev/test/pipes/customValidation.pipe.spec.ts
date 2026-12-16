@@ -73,9 +73,9 @@ describe('CustomValidationPipe', () => {
   });
 
   it('should throw when internal pipe fails', async () => {
-    vi
-      .spyOn(ValidationPipe.prototype, 'transform')
-      .mockRejectedValue(new Error('fail'));
+    vi.spyOn(ValidationPipe.prototype, 'transform').mockRejectedValue(
+      new Error('fail'),
+    );
 
     await expect(
       pipe.transform({ t: 1 }, mockMetadata(DummyDTO)),

@@ -1,4 +1,10 @@
+import { TipoUsuario } from 'src/domain/entities/user.entity';
 import { GetAllItemsOutput } from '../../services/queriesServices.types';
+
+export interface WorkAccessContext {
+  userType: TipoUsuario;
+  partnerId: number | null;
+}
 
 export type WorkDetailsScheduleOutput = {
   id: number;

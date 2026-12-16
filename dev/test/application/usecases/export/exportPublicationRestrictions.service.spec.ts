@@ -10,12 +10,14 @@ const writeMock = vi.fn();
 
 vi.mock('exceljs', () => {
   return {
-    Workbook: vi.fn().mockImplementation(function () { return ({
-      addWorksheet: addWorksheetMock,
-      xlsx: {
-        write: writeMock,
-      },
-    }); }),
+    Workbook: vi.fn().mockImplementation(function () {
+      return {
+        addWorksheet: addWorksheetMock,
+        xlsx: {
+          write: writeMock,
+        },
+      };
+    }),
   };
 });
 

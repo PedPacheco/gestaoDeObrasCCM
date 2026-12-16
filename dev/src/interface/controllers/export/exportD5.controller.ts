@@ -12,11 +12,9 @@ import {
   D5NotesFiltersDTO,
   D5NotesSchedulesFiltersDTO,
 } from 'src/interface/dtos/d5NotesDTO';
-import {
-  applyPartnerFilters,
-  ExportRequest,
-  setXlsxHeaders,
-} from './export.helpers';
+import { applyPartnerScope } from 'src/interface/helpers/applyPartnerScope.helper';
+import { setXlsxHeaders } from 'src/interface/helpers/export.helpers';
+import { AuthenticatedRequest } from 'src/interface/types';
 
 @Controller('exportacao')
 export class ExportD5NotesController {
@@ -32,9 +30,9 @@ export class ExportD5NotesController {
   async exportD5Notes(
     @Query() workFilters: D5NotesFiltersDTO,
     @Res() res: Response,
-    @Req() req: ExportRequest,
+    @Req() req: AuthenticatedRequest,
   ) {
-    const filters = applyPartnerFilters(workFilters, req);
+    const filters = applyPartnerScope(workFilters, req);
     const response = await this.findD5NotesService.get(filters);
 
     setXlsxHeaders(res, 'Exportação Notas D5');
@@ -46,9 +44,9 @@ export class ExportD5NotesController {
   async exportD5Schedules(
     @Query() workFilters: D5NotesSchedulesFiltersDTO,
     @Res() res: Response,
-    @Req() req: ExportRequest,
+    @Req() req: AuthenticatedRequest,
   ) {
-    const filters = applyPartnerFilters(workFilters, req);
+    const filters = applyPartnerScope(workFilters, req);
     const response =
       await this.findD5NotesSchedules.findD5NotesSchedules(filters);
 

@@ -1,181 +1,68 @@
-import type { Mocked } from 'vitest';
-import { ExportExecutionCapacityService } from 'src/application/usecases/export/exportExecutionCapacity.service';
-import { ExportExecutionReportService } from 'src/application/usecases/export/exportExecutionReport.service';
-import { ExportForecastService } from 'src/application/usecases/export/exportForecast.service';
-import { ExportGoalsService } from 'src/application/usecases/export/exportGoals.service';
+import { InternalServerErrorException, RequestMethod } from '@nestjs/common';
+import {
+  GUARDS_METADATA,
+  METHOD_METADATA,
+  PATH_METADATA,
+} from '@nestjs/common/constants';
+import type { TestingModule } from '@nestjs/testing';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type Mocked,
+} from 'vitest';
+
+// Mantém os outros exports reais (ex.: AreaEditGuard) e só troca o AreaViewGuard
+vi.mock('src/core/guards/newPermission.guard', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('src/core/guards/newPermission.guard')
+  >()),
+  AreaViewGuard: vi.fn((options?: unknown) => {
+    class MockAreaViewGuard {
+      static options = options;
+      canActivate() {
+        return true;
+      }
+    }
+    return MockAreaViewGuard;
+  }),
+}));
+
 import { ExportMonthlyForecastSummaryService } from 'src/application/usecases/export/exportMonthlyForecastSummary.service';
 import { ExportMonthlyMOSummaryService } from 'src/application/usecases/export/exportMonthlySummary.service';
 import { ExportScheduleService } from 'src/application/usecases/export/exportSchedule.service';
-import { GoalsService } from 'src/application/usecases/goals.service';
 import { MonthlySummaryService } from 'src/application/usecases/works/schedule/getMonthlySummary.service';
 import { GetMonthlySummaryForecastService } from 'src/application/usecases/works/schedule/getMonthlySummaryForecast.service';
 import { GetScheduleValuesService } from 'src/application/usecases/works/schedule/getScheduleValues.service';
 import { ExportScheduleController } from 'src/interface/controllers/export/exportSchedule.controller';
-import { GetScheduleValuesResponse } from 'src/interface/types/schedule/getScheduleValuesInterface';
 
-import { TestingModule } from '@nestjs/testing';
-
+import { makeScheduleValuesResponse } from '../../../factories/schedule.factory';
 import {
   assertXlsxHeaders,
   createExportTestingModule,
   makeMockResponse,
+  makePartnerReq,
   makeReq,
   mockProvider,
-} from './export.utils';
+} from '../../helpers/export.utils';
 
-const emptyMonth = { meta: 0, prog: 0, real: 0 };
-
-export const mockGoalsData = [
-  {
-    id_tipo: 99,
-    id_parceira: 1,
-    id_regional: 10,
-    tipo_obra: 'Construção',
-    turma: 'T1',
-    regional: 'Sul',
-    anocalc: 2024,
-    carteira: 150,
-    empreendimento: 'Empreendimento A',
-    jan: { meta: 15, prog: 7, real: 4 },
-    fev: { meta: 30, prog: 15, real: 12 },
-    mar: emptyMonth,
-    abr: emptyMonth,
-    mai: emptyMonth,
-    jun: emptyMonth,
-    jul: emptyMonth,
-    ago: emptyMonth,
-    set: emptyMonth,
-    out: emptyMonth,
-    nov: emptyMonth,
-    dez: emptyMonth,
-  },
-  {
-    id_tipo: 77,
-    id_parceira: 2,
-    id_regional: 20,
-    tipo_obra: 'Reforma',
-    turma: 'T2',
-    regional: 'Norte',
-    anocalc: 2024,
-    carteira: 0,
-    empreendimento: undefined,
-    jan: emptyMonth,
-    fev: emptyMonth,
-    mar: { meta: 30, prog: 15, real: 10 },
-    abr: emptyMonth,
-    mai: emptyMonth,
-    jun: emptyMonth,
-    jul: emptyMonth,
-    ago: emptyMonth,
-    set: emptyMonth,
-    out: emptyMonth,
-    nov: emptyMonth,
-    dez: emptyMonth,
-  },
-];
-
-export const mockScheduleData: GetScheduleValuesResponse = {
-  works: [
-    {
-      id: 9045,
-      ovnota: '12398586',
-      ordemdiagrama: '170000002955',
-      diagrama: null,
-      mun: 'MCR',
-      prazo_fim: '2024-03-30T00:00:00.000Z',
-      tipo_obra: 'POSTE',
-      id_grupo: 1,
-      qtde_planejada: '1',
-      mo_planejada: '3262.21',
-      turma: 'LIG',
-      executado: 0,
-      data_prog: '2024-10-01T00:00:00.000Z',
-      prog: 100,
-      exec: null,
-      mo_prog: 3262.21,
-      mo_exec: 3262.21,
-      num_dp: '15563352',
-      hora_ini: '1970-01-01T14:30:00.000Z',
-      hora_ter: '1970-01-01T17:30:00.000Z',
-      equipe_linha_morta: 1,
-      equipe_linha_viva: 1,
-      equipe_regularizacao: 0,
-      id_tecnico: 1,
-      observprog: '',
-      conjunto: '',
-      circuito: '',
-      status_programacao: 'PROGRAMADA',
-      status: 'EM EXECUÇÃO',
-      id_restricao_prog1: 0,
-      id_restricao_prog2: 0,
-      data_resolucao1: new Date('1970-01-01T00:00:00.000Z'),
-      data_resolucao2: new Date('1970-01-01T00:00:00.000Z'),
-      status_restricao1: 'SEM RESTRIÇÃO',
-      status_restricao2: 'SEM RESTRIÇÃO',
-      restricao_aberta: false,
-      status_prazo: 'Atenção: 32 dias restantes',
-      status_ov_sap: 51,
-      encontrado: false,
-      id_programacao: 5,
-      moExecutadoPontoAPonto: 2000,
-      moPlanejadaPontoAPonto: 2000,
-    },
-  ],
-  totals: {
-    total_obras: 1,
-    total_mo_planejada: 3262.21,
-    total_mo_exec: 0,
-    total_ponto_a_ponto_programado: 0,
-    total_ponto_a_ponto_executado: 0,
-    total_qtde_planejada: 1,
-    total_equipe_linha_morta: 0,
-    total_equipe_linha_viva: 0,
-    total_equipe_regularizacao: 0,
-    total_exec: 0,
-  },
-};
-
-const mockMonthlySummaryFirst = {
-  rows: [{ label: 'Janeiro', value: 100 }],
-};
-const mockMonthlySummarySecond = {
-  rows: [{ label: 'Fevereiro', value: 200 }],
-};
+const firstSummary = { rows: [{ label: 'Janeiro', value: 100 }] };
+const secondSummary = { rows: [{ label: 'Fevereiro', value: 200 }] };
 
 describe('ExportScheduleController', () => {
   let controller: ExportScheduleController;
-
   let getScheduleValuesService: Mocked<GetScheduleValuesService>;
   let monthlyMOSummaryService: Mocked<MonthlySummaryService>;
   let monthlyForecastSummaryService: Mocked<GetMonthlySummaryForecastService>;
-  let goalsService: Mocked<GoalsService>;
   let exportScheduleService: Mocked<ExportScheduleService>;
   let exportMonthlyMOSummaryService: Mocked<ExportMonthlyMOSummaryService>;
   let exportMonthlyForecastSummaryService: Mocked<ExportMonthlyForecastSummaryService>;
-  let exportExecutionCapacityService: Mocked<ExportExecutionCapacityService>;
-  let exportExecutionReportService: Mocked<ExportExecutionReportService>;
-  let exportForecastService: Mocked<ExportForecastService>;
-  let exportGoalsService: Mocked<ExportGoalsService>;
-
-  const moFirstResponse = {
-    summary: mockMonthlySummaryFirst as any,
-    totals: {} as any,
-    contractValueByMonth: { monthlyValue: 0 },
-  };
-  const moSecondResponse = {
-    summary: mockMonthlySummarySecond as any,
-    totals: {} as any,
-  };
-  const forecastFirstResponse = {
-    summary: mockMonthlySummaryFirst as any,
-    totals: {} as any,
-  };
-  const forecastSecondResponse = {
-    summary: mockMonthlySummarySecond as any,
-    totals: {} as any,
-  };
 
   beforeEach(async () => {
+    // Só as 6 dependências atuais: se o construtor mudar, o compile falha
     const module: TestingModule = await createExportTestingModule(
       ExportScheduleController,
       [
@@ -185,14 +72,9 @@ describe('ExportScheduleController', () => {
           'getSummary',
           'getSecondSummary',
         ]),
-        mockProvider(GoalsService, ['getGoals']),
         mockProvider(ExportScheduleService, ['export']),
         mockProvider(ExportMonthlyMOSummaryService, ['export']),
         mockProvider(ExportMonthlyForecastSummaryService, ['export']),
-        mockProvider(ExportExecutionCapacityService, ['export']),
-        mockProvider(ExportExecutionReportService, ['export']),
-        mockProvider(ExportForecastService, ['export']),
-        mockProvider(ExportGoalsService, ['export']),
       ],
     );
 
@@ -202,16 +84,35 @@ describe('ExportScheduleController', () => {
     monthlyForecastSummaryService = module.get(
       GetMonthlySummaryForecastService,
     );
-    goalsService = module.get(GoalsService);
     exportScheduleService = module.get(ExportScheduleService);
     exportMonthlyMOSummaryService = module.get(ExportMonthlyMOSummaryService);
     exportMonthlyForecastSummaryService = module.get(
       ExportMonthlyForecastSummaryService,
     );
-    exportExecutionCapacityService = module.get(ExportExecutionCapacityService);
-    exportExecutionReportService = module.get(ExportExecutionReportService);
-    exportForecastService = module.get(ExportForecastService);
-    exportGoalsService = module.get(ExportGoalsService);
+
+    getScheduleValuesService.getValues.mockResolvedValue(
+      makeScheduleValuesResponse(),
+    );
+    monthlyMOSummaryService.getSummary.mockResolvedValue({
+      summary: firstSummary,
+      totals: {},
+      contractValueByMonth: { monthlyValue: 0 },
+    } as any);
+    monthlyMOSummaryService.getSecondSummary.mockResolvedValue({
+      summary: secondSummary,
+      totals: {},
+    } as any);
+    monthlyForecastSummaryService.getSummary.mockResolvedValue({
+      summary: firstSummary,
+      totals: {},
+    } as any);
+    monthlyForecastSummaryService.getSecondSummary.mockResolvedValue({
+      summary: secondSummary,
+      totals: {},
+    } as any);
+    exportScheduleService.export.mockResolvedValue(undefined);
+    exportMonthlyMOSummaryService.export.mockResolvedValue(undefined);
+    exportMonthlyForecastSummaryService.export.mockResolvedValue(undefined);
   });
 
   afterEach(() => vi.clearAllMocks());
@@ -220,235 +121,219 @@ describe('ExportScheduleController', () => {
     expect(controller).toBeDefined();
   });
 
+  it.each([
+    'exportGoals',
+    'exportForecast',
+    'exportExecutionCapacity',
+    'exportExecutionReport',
+  ])('should no longer expose %s (moved to its own controller)', (method) => {
+    expect((controller as any)[method]).toBeUndefined();
+  });
+
+  // ───────────────────────────── /programacao
   describe('exportSchedule (GET /programacao)', () => {
-    it('should fetch schedule, set xlsx headers and delegate to export service', async () => {
+    const filters = { idRegional: [1] } as any;
+
+    it('should restrict the query to the partner, set headers and export only the works', async () => {
       const res = makeMockResponse();
-      getScheduleValuesService.getValues.mockResolvedValue(mockScheduleData);
-      exportScheduleService.export.mockResolvedValue(undefined);
 
-      await controller.exportSchedule(
-        { idRegional: [1] } as any,
-        res,
-        makeReq({ idParceira: 1 }),
-      );
-
-      expect(getScheduleValuesService.getValues).toHaveBeenCalledWith(
-        expect.objectContaining({ idParceira: 1 }),
-      );
-      assertXlsxHeaders(res, 'Exportação Programação');
-      expect(exportScheduleService.export).toHaveBeenCalledWith(
-        mockScheduleData.works,
-        res,
-      );
-    });
-
-    it('should not add idParceira when req has none', async () => {
-      const res = makeMockResponse();
-      getScheduleValuesService.getValues.mockResolvedValue(mockScheduleData);
-      exportScheduleService.export.mockResolvedValue(undefined);
-
-      await controller.exportSchedule(
-        { idRegional: [1] } as any,
-        res,
-        makeReq(),
-      );
+      await controller.exportSchedule(filters, res, makePartnerReq(1));
 
       expect(getScheduleValuesService.getValues).toHaveBeenCalledWith({
         idRegional: [1],
+        idParceira: [1],
+      });
+      assertXlsxHeaders(res, 'Exportação Programação');
+      expect(exportScheduleService.export).toHaveBeenCalledWith(
+        makeScheduleValuesResponse().works,
+        res,
+      );
+    });
+
+    it('should override idParceira sent in the query (bypass attempt)', async () => {
+      await controller.exportSchedule(
+        { idParceira: [99] } as any,
+        makeMockResponse(),
+        makePartnerReq(1),
+      );
+
+      expect(getScheduleValuesService.getValues).toHaveBeenCalledWith({
+        idParceira: [1],
       });
     });
+
+    it('should pass the filters unchanged for an INTERNO user', async () => {
+      await controller.exportSchedule(filters, makeMockResponse(), makeReq());
+
+      expect(getScheduleValuesService.getValues).toHaveBeenCalledWith(filters);
+    });
+
+    it('should fail without querying when the guard has not run', async () => {
+      const res = makeMockResponse();
+
+      await expect(
+        controller.exportSchedule(
+          filters,
+          res,
+          makeReq({ partnerScope: undefined }),
+        ),
+      ).rejects.toThrow(InternalServerErrorException);
+
+      expect(getScheduleValuesService.getValues).not.toHaveBeenCalled();
+      expect(res.setHeader).not.toHaveBeenCalled();
+      expect(exportScheduleService.export).not.toHaveBeenCalled();
+    });
+
+    it('should not set headers or export when fetching the data fails', async () => {
+      const res = makeMockResponse();
+      getScheduleValuesService.getValues.mockRejectedValue(
+        new Error('DB error'),
+      );
+
+      await expect(
+        controller.exportSchedule(filters, res, makeReq()),
+      ).rejects.toThrow('DB error');
+
+      expect(res.setHeader).not.toHaveBeenCalled();
+      expect(exportScheduleService.export).not.toHaveBeenCalled();
+    });
+
+    it('should propagate errors thrown by the export service', async () => {
+      exportScheduleService.export.mockRejectedValue(new Error('Export error'));
+
+      await expect(
+        controller.exportSchedule(filters, makeMockResponse(), makeReq()),
+      ).rejects.toThrow('Export error');
+    });
   });
 
-  describe('exportMonthlyMOSummary (GET /resumo-mensal)', () => {
-    it('should fetch both summaries, set xlsx headers and export', async () => {
+  // ───────────────────────────── /resumo-mensal e /resumo-mensal-forecast
+  describe.each([
+    {
+      method: 'exportMonthlyMOSummary',
+      fileName: 'Exportação Resumo Mensal - Mão de Obra',
+      source: () => monthlyMOSummaryService,
+      exporter: () => exportMonthlyMOSummaryService,
+    },
+    {
+      method: 'exportMonthlyForecastSummary',
+      fileName: 'Exportação Resumo Mensal - Forecast',
+      source: () => monthlyForecastSummaryService,
+      exporter: () => exportMonthlyForecastSummaryService,
+    },
+  ] as const)('$method', ({ method, fileName, source, exporter }) => {
+    const filters = { date: '03/2025', idRegional: [1] } as any;
+
+    const run = (req = makeReq(), res = makeMockResponse()) =>
+      controller[method](filters, res, req);
+
+    it('should fetch both summaries, set headers and export only the summary arrays', async () => {
       const res = makeMockResponse();
-      monthlyMOSummaryService.getSummary.mockResolvedValue(moFirstResponse);
-      monthlyMOSummaryService.getSecondSummary.mockResolvedValue(
-        moSecondResponse,
-      );
-      exportMonthlyMOSummaryService.export.mockResolvedValue(undefined);
 
-      await controller.exportMonthlyMOSummary(
-        { month: 3, year: 2025 } as any,
-        res,
-        makeReq({ idParceira: 2 }),
-      );
+      await run(makeReq(), res);
 
-      expect(monthlyMOSummaryService.getSummary).toHaveBeenCalledWith(
-        expect.objectContaining({ idParceira: 2 }),
-      );
-      expect(monthlyMOSummaryService.getSecondSummary).toHaveBeenCalledWith(
-        expect.objectContaining({ idParceira: 2 }),
-      );
-      assertXlsxHeaders(res, 'Exportação Resumo Mensal - Mão de Obra');
-      expect(exportMonthlyMOSummaryService.export).toHaveBeenCalledWith(
-        mockMonthlySummaryFirst,
-        mockMonthlySummarySecond,
+      expect(source().getSummary).toHaveBeenCalledWith(filters);
+      expect(source().getSecondSummary).toHaveBeenCalledWith(filters);
+      assertXlsxHeaders(res, fileName);
+      expect(exporter().export).toHaveBeenCalledWith(
+        firstSummary,
+        secondSummary,
         res,
       );
     });
 
-    it('should start both summary requests before awaiting either (Promise.all)', async () => {
-      const res = makeMockResponse();
+    // Em produção o blockPartner impede este caso. O teste garante que o
+    // applyPartnerScope continua a proteger se alguém retirar o blockPartner.
+    it('should still restrict to the partner if a partner scope reaches it (defence in depth)', async () => {
+      await run(makePartnerReq(2));
+
+      const expected = { ...filters, idParceira: [2] };
+      expect(source().getSummary).toHaveBeenCalledWith(expected);
+      expect(source().getSecondSummary).toHaveBeenCalledWith(expected);
+    });
+
+    it('should start both requests before awaiting either (Promise.all)', async () => {
       let releaseFirst!: () => void;
-      monthlyMOSummaryService.getSummary.mockImplementation(
+      source().getSummary.mockImplementation(
         () =>
           new Promise((resolve) => {
-            releaseFirst = () => resolve(moFirstResponse);
-          }),
-      );
-      monthlyMOSummaryService.getSecondSummary.mockResolvedValue(
-        moSecondResponse,
-      );
-      exportMonthlyMOSummaryService.export.mockResolvedValue(undefined);
-
-      const pending = controller.exportMonthlyMOSummary(
-        { month: 3, year: 2025 } as any,
-        res,
-        makeReq(),
+            releaseFirst = () =>
+              resolve({ summary: firstSummary, totals: {} } as any);
+          }) as any,
       );
 
-      // A primeira ainda não resolveu, mas a segunda já deve ter sido disparada.
-      expect(monthlyMOSummaryService.getSecondSummary).toHaveBeenCalledTimes(1);
+      const pending = run();
+
+      // A primeira ainda não resolveu, mas a segunda já foi disparada
+      expect(source().getSecondSummary).toHaveBeenCalledTimes(1);
+      expect(exporter().export).not.toHaveBeenCalled();
 
       releaseFirst();
       await pending;
-      expect(exportMonthlyMOSummaryService.export).toHaveBeenCalledTimes(1);
+      expect(exporter().export).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not set headers or export when one of the summaries fails', async () => {
+      const res = makeMockResponse();
+      source().getSecondSummary.mockRejectedValue(new Error('DB error'));
+
+      await expect(run(makeReq(), res)).rejects.toThrow('DB error');
+
+      expect(res.setHeader).not.toHaveBeenCalled();
+      expect(exporter().export).not.toHaveBeenCalled();
+    });
+
+    it('should fail without querying when the guard has not run', async () => {
+      await expect(run(makeReq({ partnerScope: undefined }))).rejects.toThrow(
+        InternalServerErrorException,
+      );
+
+      expect(source().getSummary).not.toHaveBeenCalled();
+      expect(source().getSecondSummary).not.toHaveBeenCalled();
+    });
+
+    it('should propagate errors thrown by the export service', async () => {
+      exporter().export.mockRejectedValue(new Error('Export error'));
+
+      await expect(run()).rejects.toThrow('Export error');
     });
   });
 
-  describe('exportMonthlyForecastSummary (GET /resumo-mensal-forecast)', () => {
-    it('should fetch both forecast summaries, set xlsx headers and export', async () => {
-      const res = makeMockResponse();
-      monthlyForecastSummaryService.getSummary.mockResolvedValue(
-        forecastFirstResponse,
-      );
-      monthlyForecastSummaryService.getSecondSummary.mockResolvedValue(
-        forecastSecondResponse,
-      );
-      exportMonthlyForecastSummaryService.export.mockResolvedValue(undefined);
-
-      await controller.exportMonthlyForecastSummary(
-        { month: 4, year: 2025 } as any,
-        res,
-        makeReq({ idParceira: 3 }),
-      );
-
-      expect(monthlyForecastSummaryService.getSummary).toHaveBeenCalledWith(
-        expect.objectContaining({ idParceira: 3 }),
-      );
-      expect(
-        monthlyForecastSummaryService.getSecondSummary,
-      ).toHaveBeenCalledWith(expect.objectContaining({ idParceira: 3 }));
-      assertXlsxHeaders(res, 'Exportação Resumo Mensal - Forecast');
-      expect(exportMonthlyForecastSummaryService.export).toHaveBeenCalledWith(
-        mockMonthlySummaryFirst,
-        mockMonthlySummarySecond,
-        res,
+  // ───────────────────────────── metadados
+  describe('route metadata', () => {
+    it('should be mounted under /exportacao', () => {
+      expect(Reflect.getMetadata(PATH_METADATA, ExportScheduleController)).toBe(
+        'exportacao',
       );
     });
 
-    it('should start both forecast requests before awaiting either (Promise.all)', async () => {
-      const res = makeMockResponse();
-      let releaseFirst!: () => void;
-      monthlyForecastSummaryService.getSummary.mockImplementation(
-        () =>
-          new Promise((resolve) => {
-            releaseFirst = () => resolve(forecastFirstResponse);
-          }),
-      );
-      monthlyForecastSummaryService.getSecondSummary.mockResolvedValue(
-        forecastSecondResponse,
-      );
-      exportMonthlyForecastSummaryService.export.mockResolvedValue(undefined);
+    it.each([
+      // AreaViewGuard() sem opções: qualquer área; parceiros limitados pelo scope
+      ['exportSchedule', 'programacao', undefined],
+      [
+        'exportMonthlyMOSummary',
+        'resumo-mensal',
+        { allowedAreas: [8, 1], blockPartner: true },
+      ],
+      [
+        'exportMonthlyForecastSummary',
+        'resumo-mensal-forecast',
+        { allowedAreas: [8, 1], blockPartner: true },
+      ],
+    ] as const)(
+      '%s → GET /%s with AreaViewGuard(%o)',
+      (method, path, options) => {
+        const handler = ExportScheduleController.prototype[method];
 
-      const pending = controller.exportMonthlyForecastSummary(
-        { month: 4, year: 2025 } as any,
-        res,
-        makeReq(),
-      );
+        expect(Reflect.getMetadata(PATH_METADATA, handler)).toBe(path);
+        expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBe(
+          RequestMethod.GET,
+        );
 
-      expect(
-        monthlyForecastSummaryService.getSecondSummary,
-      ).toHaveBeenCalledTimes(1);
-
-      releaseFirst();
-      await pending;
-      expect(exportMonthlyForecastSummaryService.export).toHaveBeenCalledTimes(
-        1,
-      );
-    });
-  });
-
-  describe('exportGoals (GET /metas)', () => {
-    it('should fetch goals, set xlsx headers and delegate to export service', async () => {
-      const res = makeMockResponse();
-      goalsService.getGoals.mockResolvedValue(mockGoalsData);
-      exportGoalsService.export.mockResolvedValue(undefined);
-
-      await controller.exportGoals(
-        { idRegional: [2] } as any,
-        res,
-        makeReq({ idParceira: 5, user: { tipo_usuario: 'PARCEIRA' } }),
-      );
-
-      expect(goalsService.getGoals).toHaveBeenCalledWith(
-        expect.objectContaining({
-          idParceira: 5,
-          insufficientPermission: true,
-        }),
-      );
-      assertXlsxHeaders(res, 'Exportação Metas');
-      expect(exportGoalsService.export).toHaveBeenCalledWith(
-        mockGoalsData,
-        res,
-      );
-    });
-
-    it('should not add partner filters for an INTERNO user without idParceira', async () => {
-      const res = makeMockResponse();
-      goalsService.getGoals.mockResolvedValue(mockGoalsData);
-      exportGoalsService.export.mockResolvedValue(undefined);
-
-      await controller.exportGoals({ idRegional: [2] } as any, res, makeReq());
-
-      expect(goalsService.getGoals).toHaveBeenCalledWith({ idRegional: [2] });
-    });
-  });
-
-  describe('exportForecast (GET /forecast)', () => {
-    it('should set xlsx headers and delegate to export service', async () => {
-      const res = makeMockResponse();
-      exportForecastService.export.mockResolvedValue(undefined);
-
-      await controller.exportForecast(res);
-
-      assertXlsxHeaders(res, 'Exportação do Forecast');
-      expect(exportForecastService.export).toHaveBeenCalledWith(res);
-    });
-  });
-
-  describe('exportExecutionCapacity (GET /capacidade-execucao)', () => {
-    it('should set xlsx headers and delegate to export service', async () => {
-      const res = makeMockResponse();
-      exportExecutionCapacityService.export.mockResolvedValue(undefined);
-
-      await controller.exportExecutionCapacity(res);
-
-      assertXlsxHeaders(res, 'Exportação capacidade de execução');
-      expect(exportExecutionCapacityService.export).toHaveBeenCalledWith(res);
-    });
-  });
-
-  describe('exportExecutionReport (GET /relatorio-execucao)', () => {
-    it('should set xlsx headers with the correct filename and delegate', async () => {
-      const res = makeMockResponse();
-      exportExecutionReportService.export.mockResolvedValue(undefined);
-
-      await controller.exportExecutionReport(res);
-
-      assertXlsxHeaders(res, 'Exportação Relatório de Execução');
-      expect(exportExecutionReportService.export).toHaveBeenCalledWith(res);
-    });
+        const guards = Reflect.getMetadata(GUARDS_METADATA, handler);
+        expect(guards).toHaveLength(1);
+        expect(guards[0].options).toEqual(options);
+      },
+    );
   });
 });

@@ -23,36 +23,38 @@ export class AuthService {
     const user = await this.usersService.findUser(username);
 
     // Mesma mensagem para utilizador inexistente ou palavra-passe errada
-    if (!user || !(await compare(password, user.senha))) {
+    if (!user || !(await compare(password, user.password))) {
       throw new UnauthorizedException('Credenciais inválidas');
     }
 
     // Só depois de validar a palavra-passe, para não revelar contas inativas
     user.assertCanAuthenticate();
 
-    const access_token = await this.jwtService.signAsync({
+    await this.usersService.registerAccess(user.id);
+
+    const accessToken = await this.jwtService.signAsync({
       sub: user.id,
       username: user.username,
-      tipo_usuario: user.tipo_usuario,
-      is_admin: user.is_admin,
-      permissao_edicao: user.permissao_edicao,
-      id_turma: user.id_turma,
-      id_area: user.id_area,
+      userType: user.userType,
+      isAdmin: user.isAdmin,
+      editPermission: user.editPermission,
+      partnerId: user.partnerId,
+      areaId: user.areaId,
     });
 
     // Montado campo a campo: a senha nunca entra no retorno
     return {
       id: user.id!,
       username: user.username,
-      id_regional: user.id_regional,
-      nome_usuario: user.nome,
+      regionalId: user.regionalId,
+      name: user.name,
       email: user.email,
-      access_token,
-      is_admin: user.is_admin,
-      permissao_edicao: user.permissao_edicao,
-      id_turma: user.id_turma,
-      id_area: user.id_area, // ver nota abaixo
-      tipo_usuario: user.tipo_usuario,
+      accessToken,
+      isAdmin: user.isAdmin,
+      editPermission: user.editPermission,
+      partnerId: user.partnerId,
+      areaId: user.areaId, // ver nota abaixo
+      userType: user.userType,
     };
   }
 

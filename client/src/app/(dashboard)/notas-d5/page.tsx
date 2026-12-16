@@ -16,10 +16,27 @@ export default async function D5NotesPage() {
 
   let params = cookieParams ? JSON.parse(cookieParams) : undefined;
 
-  const filtersValues = {
+  // Os filtros "extras" (Status D5 (SAP), datas, nota D5) ficam fora de
+  // `selectedItems` e, antes, só eram aplicados quando o usuário clicava em
+  // "Aplicar Filtros" — por isso o carregamento inicial da página (inclusive
+  // vindo de um link com filtros já salvos no cookie) ignorava, por exemplo,
+  // o Status D5 (SAP). Agora replicamos aqui o mesmo buildExtraParams() do
+  // client (d5NotesFilters.tsx) para a busca inicial já vir filtrada certo.
+  const extra = params?.extraFilters ?? {};
+  const filtersValues: Record<string, string> = {
     ...Transform(params?.selectedItems || {}),
     page: "0",
   };
+  if (extra.dataCriacaoInicial)
+    filtersValues.dataCriacaoInicial = extra.dataCriacaoInicial;
+  if (extra.dataCriacaoFinal)
+    filtersValues.dataCriacaoFinal = extra.dataCriacaoFinal;
+  if (extra.dataConclusaoInicial)
+    filtersValues.dataConclusaoInicial = extra.dataConclusaoInicial;
+  if (extra.dataConclusaoFinal)
+    filtersValues.dataConclusaoFinal = extra.dataConclusaoFinal;
+  if (extra.statusD5Sap) filtersValues.statusD5Sap = extra.statusD5Sap;
+  if (extra.notaD5) filtersValues.notaD5 = extra.notaD5;
 
   const [filters, worksData] = await Promise.all([
     fetchFilters({

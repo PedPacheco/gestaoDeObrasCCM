@@ -22,7 +22,7 @@ export function ButtonForBILink({
 }: ButtonForBILinkProps) {
   const { permissions } = useUser();
 
-  if (permissions?.tipo_usuario === "PARCEIRA" && !visible) return null;
+  if (permissions?.userType === "PARCEIRA" && !visible) return null;
 
   if (compact) {
     return (

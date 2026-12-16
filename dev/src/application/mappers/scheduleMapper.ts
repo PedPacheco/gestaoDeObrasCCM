@@ -1,4 +1,3 @@
-import moment from 'moment';
 import {
   WorkSchedule,
   WorkScheduleProps,
@@ -12,28 +11,6 @@ import { BadRequestException } from '@nestjs/common';
 import { UpdateSchedulesInput } from '../types';
 
 export class WorkScheduleMapper {
-  static toConfirmation(row: any) {
-    return WorkSchedule.create({
-      id: row.id,
-      workId: row.id_obra,
-      statusId: row.id_status_programacao,
-
-      dataProg: moment(row.data_prog).toDate(),
-      startTime: moment(row.hora_ini).toDate(),
-      finishTime: moment(row.hora_ter).toDate(),
-      prog: row.prog,
-      exec: row.exec ?? undefined,
-      numDp: row.num_dp,
-      equipment: row.equip_desligado,
-      lvTeam: row.equipe_linha_viva,
-      lmTeam: row.equipe_linha_morta,
-      regulTeam: row.equipe_regularizacao,
-      serviceType: row.tipo_servico,
-      observation: row.observacao_programacao,
-      rejected: row.reprovada,
-    });
-  }
-
   static toPersistenceUpdate(entity: WorkSchedule) {
     return {
       id: entity.id,

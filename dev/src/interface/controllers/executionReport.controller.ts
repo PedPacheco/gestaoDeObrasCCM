@@ -24,6 +24,7 @@ import { CleanupUploadsOnErrorInterceptor } from 'src/core/interceptors/cleanupU
 import { UploadSignaturePipe } from 'src/core/pipes/uploadSignature.pipe';
 import { DOCUMENT_UPLOAD_PRESET } from 'src/shared/upload/uploadPresets';
 import { UpdateExecutionReportDTO } from '../dtos/executionReportDTO';
+import { AuthenticatedRequest } from '../types';
 
 @Controller('relatorio-execucao')
 export class ExecutionReportController {
@@ -48,12 +49,12 @@ export class ExecutionReportController {
   )
   @UseGuards(AreaEditGuard({ allowedAreas: [8] }))
   async update(
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
     @Param('id', ParseIntPipe) idExecutionReport: number,
     @Body() data: UpdateExecutionReportDTO,
     @UploadedFiles(UploadSignaturePipe) files?: Express.Multer.File[],
   ): Promise<any> {
-    const { id: userId } = req.user;
+    const { sub: userId } = req.user;
 
     await this.executionReportService.update(
       idExecutionReport,

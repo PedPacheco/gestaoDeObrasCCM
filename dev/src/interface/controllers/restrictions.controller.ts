@@ -24,35 +24,16 @@ import {
   InsertPublicationRestrictionsDTO,
   UpdatePublicationRestrictionsDTO,
 } from '../dtos/restrictionsDTO';
-
-interface CustomRequest extends Request {
-  idParceira?: number;
-  insufficientPermission?: boolean;
-}
+import { applyPartnerScope } from '../helpers/applyPartnerScope.helper';
+import { AuthenticatedRequest } from '../types';
 
 @Controller('restricao')
 export class RestrictionController {
   constructor(private restrictionsService: RestrictionsService) {}
 
-  private applyFilters<
-    T extends {
-      idParceira?: number | number[];
-    },
-  >(filters: T, req: CustomRequest): T {
-    if (req.idParceira) {
-      filters.idParceira = req.idParceira;
-    }
-
-    return filters;
-  }
-
   @Get('programacao')
   @UseGuards(AreaViewGuard({ allowedAreas: [8, 1], blockPartner: true }))
-  async getScheduleRestrictions(
-    @Query() restrictionFilters: GetRestrictionsDTO,
-    @Req() req: any,
-  ) {
-    const filters = this.applyFilters(restrictionFilters, req);
+  async getScheduleRestrictions(@Query() filters: GetRestrictionsDTO) {
     const response =
       await this.restrictionsService.getScheduleRestricion(filters);
 
@@ -67,9 +48,9 @@ export class RestrictionController {
   @UseGuards(AreaViewGuard({ allowedAreas: [8, 1, 7] }))
   async getPublicationsRestrictions(
     @Query() restrictionFilters: GetRestrictionsDTO,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
   ) {
-    const filters = this.applyFilters(restrictionFilters, req);
+    const filters = applyPartnerScope(restrictionFilters, req);
     const response =
       await this.restrictionsService.getPublicationRestriction(filters);
 

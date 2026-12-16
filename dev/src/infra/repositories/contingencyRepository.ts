@@ -176,8 +176,8 @@ export class ContingencyRepository implements IContingencyRepository {
               m.mes AS mes,
               SUM(COALESCE(m.valor, 0))::int AS capacidade,
               SUM(ce.should_cost * COALESCE(m.valor, 0))::float8 AS valor
-            FROM public.capacidade_execucao ce
-            JOIN public.turmas t ON t.id = ce.id_turma
+            FROM construcao_sp.capacidade_execucao ce
+            JOIN construcao_sp.turmas t ON t.id = ce.id_turma
             CROSS JOIN LATERAL (VALUES
               (1, jan), (2, fev), (3, mar), (4, abr),
               (5, mai), (6, jun), (7, jul), (8, ago),
@@ -251,7 +251,7 @@ export class ContingencyRepository implements IContingencyRepository {
               rc.id_parceira,
               rc.disponibilizado_csd,
               SUM(rc.quantidade_equipe)::int AS quantidade
-            FROM public.recursos_contingencia rc
+            FROM construcao_sp.recursos_contingencia rc
             ${this.toWhere(teamConditions)}
             GROUP BY 1, 2, rc.tipo_recurso_equipe, rc.id_parceira, rc.disponibilizado_csd
           ),
@@ -261,7 +261,7 @@ export class ContingencyRepository implements IContingencyRepository {
               tipo,
               id_turma AS id_parceira,
               should_cost / 22 AS valor_diario
-            FROM public.capacidade_execucao
+            FROM construcao_sp.capacidade_execucao
             ${this.toWhere(valueConditions)}
           )
           SELECT

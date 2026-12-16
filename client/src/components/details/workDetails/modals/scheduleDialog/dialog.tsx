@@ -95,7 +95,7 @@ export default function ScheduleFormDialog({
   const submitButtonText = isPending ? "Salvando..." : "Salvar Programação";
 
   const disabledFields = (): boolean => {
-    const isPartialPermission = permissions?.tipo_usuario === "PARCEIRA";
+    const isPartialPermission = permissions?.userType === "PARCEIRA";
 
     if (!isPartialPermission) {
       return false;
@@ -157,7 +157,7 @@ export default function ScheduleFormDialog({
               formErrors={formErrors}
               onInputChange={handleInputChange}
               disabledFields={disabledFields}
-              permissionVisualization={permissions?.tipo_usuario}
+              permissionVisualization={permissions?.userType}
             />
           </AccordionPanel>
 
@@ -190,7 +190,7 @@ export default function ScheduleFormDialog({
                 options={options}
                 onInputChange={handleInputChange}
                 disabledFields={disabledFields}
-                permission={permissions?.tipo_usuario}
+                permission={permissions?.userType}
               />
             </AccordionPanel>
 

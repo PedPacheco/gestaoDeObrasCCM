@@ -6,6 +6,12 @@ export type GetRestrictionsAdvancePartnerInput = {
   responsabilidade?: string;
 };
 
+export interface MonitoringInput {
+  dataInicial?: string;
+  dataFinal?: string;
+  idParceira?: number[];
+}
+
 export type RestrictionsAdvancePartnerOutput = {
   month: string;
   total: number;
@@ -39,3 +45,8 @@ export type WeeksByPartnerOutput = {
   parceira: string;
   semanas: number;
 };
+
+export interface Period {
+  ano: number;
+  mes: number; // 1-12
+}

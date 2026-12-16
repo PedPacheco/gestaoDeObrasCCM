@@ -13,7 +13,6 @@ import {
   PATH_METADATA,
   ROUTE_ARGS_METADATA,
 } from '@nestjs/common/constants';
-import type { Request } from 'express';
 import {
   afterEach,
   beforeEach,
@@ -29,6 +28,7 @@ import { UploadSignaturePipe } from 'src/core/pipes/uploadSignature.pipe';
 
 import { CapexController } from 'src/interface/controllers/capex.controller';
 import { CONSTRUCTION_AREA_ID } from 'src/shared/costants';
+import { makeReq } from '../helpers/export.utils';
 
 // ─── Shared mock state (hoisted so the vi.mock factories can use it) ──
 const h = vi.hoisted(() => {
@@ -107,9 +107,6 @@ const makeFile = (
     path: FILE_PATH,
     ...overrides,
   }) as Express.Multer.File;
-
-const makeReq = (user: unknown = { id: 42 }) =>
-  ({ user }) as Request & { user: any };
 
 /** Lets pending promise callbacks (the background .catch) run. */
 const flush = () => new Promise((resolve) => setImmediate(resolve));
@@ -278,16 +275,19 @@ describe('CapexController', () => {
       });
 
       it('registers the job in the gateway with the user id as owner', async () => {
-        const { jobId } = await call(makeFile(), makeReq({ id: 42 }));
+        const { jobId } = await call(
+          makeFile(),
+          makeReq({ user: { sub: 42 } }),
+        );
 
         expect(gateway.createEmitter).toHaveBeenCalledTimes(1);
         expect(gateway.createEmitter).toHaveBeenCalledWith(jobId, '42');
       });
 
       it('uses the JWT sub when there is no id', async () => {
-        const { jobId } = await call(makeFile(), makeReq({ sub: 'user-7' }));
+        const { jobId } = await call(makeFile(), makeReq({ user: { sub: 7 } }));
 
-        expect(gateway.createEmitter).toHaveBeenCalledWith(jobId, 'user-7');
+        expect(gateway.createEmitter).toHaveBeenCalledWith(jobId, '7');
       });
 
       it('starts the pipeline with the file path, the jobId and the emitter', async () => {
@@ -330,9 +330,9 @@ describe('CapexController', () => {
       });
 
       it('fails before creating the job when the JWT has no user id (current behaviour)', async () => {
-        await expect(call(makeFile(), makeReq({}))).rejects.toThrow(
-          'JWT sem identificador de usuário',
-        );
+        await expect(
+          call(makeFile(), makeReq({ user: { sub: null } })),
+        ).rejects.toThrow('JWT sem identificador de usuário');
 
         expect(gateway.createEmitter).not.toHaveBeenCalled();
         expect(service.run).not.toHaveBeenCalled();

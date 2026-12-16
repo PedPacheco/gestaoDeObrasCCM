@@ -72,10 +72,9 @@ export default function NewTabPanel({
   const [editingExecutionReport, setEditingExecutionReport] = useState<any>();
 
   const isAreaAllowed =
-    permissions?.id_area != null &&
-    [8, 2].includes(Number(permissions.id_area));
+    permissions?.areaId != null && [8, 2].includes(Number(permissions.areaId));
 
-  const canSeeTab = isAreaAllowed || permissions?.tipo_usuario === "PARCEIRA";
+  const canSeeTab = isAreaAllowed || permissions?.userType === "PARCEIRA";
 
   const executionForm = useExecutionServiceForm({
     enabled: false,

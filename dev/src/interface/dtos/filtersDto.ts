@@ -118,4 +118,11 @@ export class FiltersDto {
     value === 'true' ? true : value === 'false' ? false : value,
   )
   notaD5?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  @Transform(({ value }) =>
+    value === 'true' ? true : value === 'false' ? false : value,
+  )
+  area?: boolean;
 }

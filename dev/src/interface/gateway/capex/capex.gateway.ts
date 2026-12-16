@@ -20,6 +20,7 @@ import {
   extractTokenFromSocket,
   isPayloadExpired,
 } from 'src/core/guards/wsAuth.util';
+import { JwtPayload } from 'src/interface/types';
 
 const FINISHED_TTL_MS = 10 * 60_000; // após done/error: tempo para o cliente reconectar
 const IDLE_TTL_MS = 2 * 60 * 60_000; // sem eventos durante 2 h: job considerado abandonado
@@ -36,12 +37,11 @@ interface JobCache {
 }
 
 /** Ajuste ao campo de identificação do utilizador no payload do JWT */
-export const getUserId = (user: any): string => {
-  const id = user?.id ?? user?.sub;
-  if (id === undefined || id === null) {
+export const getUserId = (user: JwtPayload): string => {
+  if (!Number.isInteger(user?.sub)) {
     throw new Error('JWT sem identificador de usuário');
   }
-  return String(id);
+  return String(user.sub);
 };
 
 /**
@@ -119,7 +119,7 @@ export class CapexGateway
       throw new WsException('Job não encontrado ou expirado');
     }
 
-    if (!user.is_admin && job.ownerId !== getUserId(user)) {
+    if (!user.isAdmin && job.ownerId !== getUserId(user)) {
       throw new WsException('Sem acesso a este job');
     }
 

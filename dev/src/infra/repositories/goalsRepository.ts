@@ -21,13 +21,13 @@ export class GoalsRepository implements IGoalsRepository {
 
   async getGoals(filters: GoalsDTO): Promise<GetGoalsResponse[]> {
     const {
-      parceira,
-      regional,
-      tipo,
+      idParceira: parceira,
+      idRegional: regional,
+      idTipo: tipo,
       ano,
       anoPlan,
       btzero,
-      empreendimento,
+      idEmpreendimento: empreendimento,
       rda,
     } = filters;
 

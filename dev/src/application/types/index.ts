@@ -19,6 +19,7 @@ export * from './usecases/services/finalizeServices.types';
 export * from './usecases/services/importServicesSpreadsheet.types';
 export * from './usecases/services/queriesServices.types';
 export * from './usecases/services/workServices.types';
+export * from './usecases/users.types';
 export * from './usecases/works/management/contractUpdate.types';
 export * from './usecases/works/management/findExistingWorks.types';
 export * from './usecases/works/management/getAllWorks.types';

@@ -27,6 +27,7 @@ import { ValidateFeasibilityItemsPipe } from 'src/core/pipes/validateFeasibility
 import { DOCUMENT_UPLOAD_PRESET } from 'src/shared/upload/uploadPresets';
 import { RejectFeasibilityDTO } from '../dtos/feasibilityDTO';
 import { ServiceMaterialItemDto } from '../dtos/workServicesDTO';
+import { AuthenticatedRequest } from '../types';
 
 @Controller('viabilidade')
 export class FeasibilityController {
@@ -70,7 +71,7 @@ export class FeasibilityController {
     @Body('workId', ParseIntPipe) workId: number,
     @Body('pointByPoint', ParseBoolPipe) pointByPoint: boolean,
     @Body('existingFiles') existingFiles: string,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
     @Body('items', ValidateFeasibilityItemsPipe)
     items?: ServiceMaterialItemDto[],
   ) {
@@ -106,7 +107,7 @@ export class FeasibilityController {
     @UploadedFiles(UploadSignaturePipe) files: Express.Multer.File[] = [],
     @Body('workId', ParseIntPipe) workId: number,
     @Body('existingFiles') existingFiles: string,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
   ) {
     const userId = req.user.sub;
 
@@ -143,7 +144,7 @@ export class FeasibilityController {
   @UseGuards(AreaEditGuard({ allowedAreas: [8], blockPartner: true }))
   async approveFeasibility(
     @Param('id', ParseIntPipe) id: number,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
   ) {
     const userId = req.user.sub;
 

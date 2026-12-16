@@ -109,10 +109,10 @@ describe('GoalsRepository', () => {
 
     const baseFilters: GoalsDTO = {
       ano: [2023],
-      parceira: [],
-      regional: [],
-      tipo: [],
-      empreendimento: [],
+      idParceira: [],
+      idRegional: [],
+      idTipo: [],
+      idEmpreendimento: [],
       btzero: false,
       rda: false,
     };
@@ -179,7 +179,7 @@ describe('GoalsRepository', () => {
     it('should handle regional filter correctly', async () => {
       mockPrisma.$queryRaw.mockResolvedValue(mockQueryResult);
 
-      await goalsRepository.getGoals({ ...baseFilters, regional: [1, 2] });
+      await goalsRepository.getGoals({ ...baseFilters, idRegional: [1, 2] });
 
       const query = sentQuery();
       expect(sqlText(query)).toContain('AND metas_anuais.id_regional IN (');
@@ -189,7 +189,7 @@ describe('GoalsRepository', () => {
     it('should handle tipo filter correctly', async () => {
       mockPrisma.$queryRaw.mockResolvedValue(mockQueryResult);
 
-      await goalsRepository.getGoals({ ...baseFilters, tipo: [1, 2] });
+      await goalsRepository.getGoals({ ...baseFilters, idTipo: [1, 2] });
 
       const query = sentQuery();
       expect(sqlText(query)).toContain('AND metas_anuais.id_tipo IN (');
@@ -199,7 +199,7 @@ describe('GoalsRepository', () => {
     it('should handle parceira filter correctly', async () => {
       mockPrisma.$queryRaw.mockResolvedValue(mockQueryResult);
 
-      await goalsRepository.getGoals({ ...baseFilters, parceira: [1, 2] });
+      await goalsRepository.getGoals({ ...baseFilters, idParceira: [1, 2] });
 
       const query = sentQuery();
       expect(sqlText(query)).toContain('AND metas_anuais.id_turma IN (');
@@ -211,7 +211,7 @@ describe('GoalsRepository', () => {
 
       await goalsRepository.getGoals({
         ...baseFilters,
-        empreendimento: [1, 2],
+        idEmpreendimento: [1, 2],
       });
 
       const query = sentQuery();
@@ -226,10 +226,10 @@ describe('GoalsRepository', () => {
 
       await goalsRepository.getGoals({
         ...baseFilters,
-        regional: [1],
-        tipo: [2],
-        parceira: [3],
-        empreendimento: [4],
+        idRegional: [1],
+        idTipo: [2],
+        idParceira: [3],
+        idEmpreendimento: [4],
         btzero: true,
       });
 
@@ -259,10 +259,10 @@ describe('GoalsRepository', () => {
       const filters: GoalsDTO = {
         ano: [2023],
         anoPlan: null,
-        parceira: [],
-        regional: [],
-        tipo: [],
-        empreendimento: [],
+        idParceira: [],
+        idRegional: [],
+        idTipo: [],
+        idEmpreendimento: [],
         btzero: false,
         rda: false,
       };
@@ -288,10 +288,10 @@ describe('GoalsRepository', () => {
       const filters: GoalsDTO = {
         ano: [2022, 2023],
         anoPlan: 2026,
-        parceira: [],
-        regional: [],
-        tipo: [],
-        empreendimento: [],
+        idParceira: [],
+        idRegional: [],
+        idTipo: [],
+        idEmpreendimento: [],
         btzero: false,
         rda: false,
       };
@@ -306,10 +306,10 @@ describe('GoalsRepository', () => {
 
       const filters: GoalsDTO = {
         ano: [2023],
-        parceira: [1, 2],
-        regional: [3, 4],
-        tipo: [5, 6],
-        empreendimento: [7, 8],
+        idParceira: [1, 2],
+        idRegional: [3, 4],
+        idTipo: [5, 6],
+        idEmpreendimento: [7, 8],
         btzero: true,
         rda: true,
       };

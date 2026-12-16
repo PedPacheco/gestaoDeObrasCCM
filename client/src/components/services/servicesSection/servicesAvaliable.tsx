@@ -31,7 +31,7 @@ import {
   Typography,
 } from "@mui/material";
 
-import ConfirmationScheduleModalComponent from "@/components/common/confirmationScheduleModal";
+import ConfirmationModalComponent from "@/components/common/confirmationModal";
 import { MATERIAL_OR_SERVICE_OPTIONS } from "@/constants/services/services";
 import { useUser } from "@/contexts/userContext";
 import { useServicesFilters } from "@/hooks/services/useServicesFilters";
@@ -236,7 +236,7 @@ export function NewServicesAvaliable({
   const allSelected = selectedServices.length === filteredServicesData.length;
 
   const deleteButtonDisabled = (item: any) => {
-    return item.qtdePlanejada > 0 && permissions?.tipo_usuario === "PARCEIRA";
+    return item.qtdePlanejada > 0 && permissions?.userType === "PARCEIRA";
   };
 
   return (
@@ -496,11 +496,11 @@ export function NewServicesAvaliable({
         teams={teams}
       />
 
-      <ConfirmationScheduleModalComponent
+      <ConfirmationModalComponent
         open={Boolean(itemToDelete)}
         onClose={() => setItemToDelete(null)}
         onConfirm={handleDeleteItem}
-        idSchedule={itemToDelete?.id ?? 0}
+        actionId={itemToDelete?.id ?? 0}
         title="Excluir serviço/material"
         message={`Deseja realmente excluir "${
           itemToDelete?.textoBreve ?? ""

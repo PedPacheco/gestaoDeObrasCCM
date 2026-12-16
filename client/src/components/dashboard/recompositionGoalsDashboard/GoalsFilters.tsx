@@ -15,7 +15,7 @@ import {
 
 import { ButtonComponent } from "@/components/common/Button";
 import { MultipleSelectComponent } from "@/components/common/filter/MultipleSelect";
-import { EXCLUDE_PARCEIRAS } from "@/constants/excludePartners";
+import { filterPartners } from "@/constants/excludePartners";
 import { FiltersInterface } from "@/types/genericFilterSchema";
 import { FilterTag } from "../common/FilterTag";
 // ── Estilos reutilizáveis ─────────────────────────────────────────────────────
@@ -177,12 +177,7 @@ export function GoalsFilters({
           <div className="min-w-[160px] flex-1">
             <MultipleSelectComponent
               label="Parceiras"
-              menuItems={
-                filtersData.parceira?.filter(
-                  (item) =>
-                    !EXCLUDE_PARCEIRAS.has(item.turma.toUpperCase().trim()),
-                ) ?? []
-              }
+              menuItems={filterPartners(filtersData.parceira)}
               selectedItem={selPartner}
               setSelectedItem={setSelPartner}
               valueKey="id"

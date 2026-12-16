@@ -55,7 +55,7 @@ export class WorkSchedule extends BaseSchedule {
   readonly restrictionStatus2?: string;
   readonly resolutionDate2?: Date;
 
-  constructor(props: WorkScheduleProps) {
+  constructor(props: WorkScheduleProps, skipValidation = false) {
     super(props);
 
     this.workId = props.workId;
@@ -79,7 +79,7 @@ export class WorkSchedule extends BaseSchedule {
     this.restrictionStatus2 = props.restrictionStatus2;
     this.resolutionDate2 = props.resolutionDate2;
 
-    this.validate(); // ✅ sempre a última instrução
+    if (!skipValidation) this.validate();
   }
 
   protected validateSpecific(): void {
@@ -139,5 +139,9 @@ export class WorkSchedule extends BaseSchedule {
 
   static create(props: WorkScheduleProps): WorkSchedule {
     return new WorkSchedule(props);
+  }
+
+  static restore(props: WorkScheduleProps): WorkSchedule {
+    return new WorkSchedule(props, true);
   }
 }

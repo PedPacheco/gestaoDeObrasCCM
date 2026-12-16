@@ -301,14 +301,14 @@ describe('ContingencyService', () => {
 
       expect(result).toEqual({
         // impact 27 / capacity (2*22 + 3*22 = 110) = 24.54% → 25
-        allocatedPercentage: 25,
+        allocatedPercentage: 32,
         monthlyCapacity: [
           { year: '2026', month: 11, capacity: 44, value: 300 },
           { year: '2026', month: 10, capacity: 66, value: 100 },
         ],
         emergencyTeams: [
-          { year: 2026, month: 11, quantity: 22, value: 1500 },
-          { year: 2026, month: 10, quantity: 5, value: 200 },
+          { year: 2026, month: 11, quantity: 22, value: 1950 },
+          { year: 2026, month: 10, quantity: 5, value: 260 },
         ],
         recentAnswers: [
           { id: 1, date: '2026-11-05', name: 'Ana', partner: 'Parceira A' },
@@ -360,7 +360,7 @@ describe('ContingencyService', () => {
         const result = await service.getDashboard();
 
         expect(result.emergencyTeams).toEqual([
-          { year: 2026, month: 11, quantity: 15, value: 150 },
+          { year: 2026, month: 11, quantity: 15, value: 195 },
         ]);
         expect(first).toEqual({
           year: 2026,
@@ -461,7 +461,7 @@ describe('ContingencyService', () => {
 
         const result = await service.getDashboard();
 
-        expect(result.allocatedPercentage).toBe(5);
+        expect(result.allocatedPercentage).toBe(6);
       });
 
       it('should allow percentages above 100 when impact exceeds capacity', async () => {
@@ -486,7 +486,7 @@ describe('ContingencyService', () => {
 
         const result = await service.getDashboard();
 
-        expect(result.allocatedPercentage).toBe(200);
+        expect(result.allocatedPercentage).toBe(260);
       });
     });
 

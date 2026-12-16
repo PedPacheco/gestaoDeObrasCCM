@@ -11,13 +11,13 @@ import {
 } from '@nestjs/common';
 
 import {
-  CreateContingencyDTO,
-  DashboardFilterDTO,
-} from '../dtos/contingencyDTO';
-import {
   AreaEditGuard,
   AreaViewGuard,
 } from 'src/core/guards/newPermission.guard';
+import {
+  CreateContingencyDTO,
+  DashboardFilterDTO,
+} from '../dtos/contingencyDTO';
 
 @Controller('recursos-contingencia')
 export class ContingencyController {
@@ -35,7 +35,7 @@ export class ContingencyController {
   }
 
   @Get('dashboard')
-  @UseGuards(AreaViewGuard({ allowedAreas: [8] }))
+  @UseGuards(AreaViewGuard({ allowedAreas: [1, 8] }))
   async getDashboard(@Query() query: DashboardFilterDTO): Promise<any> {
     const response = await this.contingencyService.getDashboard(query);
 

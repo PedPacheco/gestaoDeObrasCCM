@@ -22,14 +22,14 @@ import { useOldSaveFilters } from "@/hooks/useOldSaveFilters";
 import { DailySummary, GroupSummary } from "@/types/dashboard/labor/labor";
 import { Transform } from "@/utils/transform";
 
+import { FiltersInterface } from "@/types/genericFilterSchema";
+import { FormatCurrency } from "@/utils/formatValue";
 import { ChartCard } from "../common/ChartCard";
 import { ChartTooltip } from "../common/ChartTooltip";
 import { DailySummaryTable } from "./DailySummaryTable";
 import { GroupSummaryTable } from "./GroupSummaryTable";
 import { KpiSection } from "./KpiSection";
 import { LaborDashboardFilters } from "./laborDashboardFilters";
-import { FormatCurrency } from "@/utils/formatValue";
-import { FiltersInterface } from "@/types/genericFilterSchema";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 

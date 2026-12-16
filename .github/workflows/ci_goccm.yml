@@ -26,6 +26,7 @@ jobs:
 
     name: Run backend tests on Windows
     env:
+      TZ: America/Sao_Paulo
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       UPLOAD_AS_BUILD: /tmp/upload-as-build
       UPLOAD_AS_DEST: /tmp/upload-dest

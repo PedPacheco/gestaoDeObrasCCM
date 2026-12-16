@@ -6,6 +6,10 @@ import { useEffect, useRef, useState } from "react";
 import { useUser } from "@/contexts/userContext";
 import { LoadingComponent } from "../common/Loading";
 import AdvancePartnerDashboard from "./advancePartner/advancePartner";
+import { AdvancePartnerPillarResult } from "./advancePartner/indicators/types";
+import D5NotesDashboard, {
+  D5DashboardData,
+} from "./d5NotesDashboard/d5NotesDashboard";
 import LaborDashboard from "./laborDashboard/laborDashboard";
 import MonitoringExecutionDashboard from "./monitoringExecutionDashboard/monitoringExecutionDashboard";
 import RecompositionGoalsDashboard from "./recompositionGoalsDashboard/RecompositionGoalsDashboard";
@@ -76,7 +80,10 @@ interface Props {
   initialReasonsReascheduling: any[];
   initialLaborMoveForwardPartner: any;
   initialDailyGoalMoveForwardPartner: number;
+  initialIndicators: AdvancePartnerPillarResult[];
   filtersData: any;
+  initialD5NotesDashboard: D5DashboardData;
+  d5FiltersData: any;
 }
 
 type Tab =
@@ -85,7 +92,8 @@ type Tab =
   | "forecast"
   | "metas-recomposicao"
   | "acompanhamento-execucao"
-  | "avanca-parceiro";
+  | "avanca-parceiro"
+  | "notas-d5";
 
 export function pctColor(pct: number) {
   if (pct >= 100) {
@@ -112,11 +120,14 @@ export default function DashboardClient({
   initialSparklinesPartners,
   initialLaborMoveForwardPartner,
   initialDailyGoalMoveForwardPartner,
+  initialIndicators,
   filtersData,
+  initialD5NotesDashboard,
+  d5FiltersData,
 }: Props) {
   const { permissions } = useUser();
 
-  const isRestricted = permissions?.id_area === 9;
+  const isRestricted = permissions?.areaId === 9;
   const isLoaded = permissions !== null && permissions !== undefined;
 
   const tabSwitcherRef = useRef<HTMLDivElement>(null);
@@ -153,6 +164,7 @@ export default function DashboardClient({
     { key: "metas-recomposicao", label: "Metas Recomposição" },
     { key: "acompanhamento-execucao", label: "Acompanhamento da Execução" },
     { key: "avanca-parceiro", label: "Avança Parceiro" },
+    { key: "notas-d5", label: "Notas D5" },
   ];
 
   const visibleTabs = isRestricted
@@ -242,9 +254,17 @@ export default function DashboardClient({
           initialSummary={initialLaborMoveForwardPartner}
           initialReasonsReascheduling={initialReasonsReascheduling}
           initialDailyGoal={initialDailyGoalMoveForwardPartner}
+          initialIndicators={initialIndicators}
           filtersData={goalsFilters}
           filtersTop={filtersTop}
           token={token}
+        />
+      ) : safeTab === "notas-d5" ? (
+        <D5NotesDashboard
+          initialData={initialD5NotesDashboard}
+          filtersData={d5FiltersData}
+          token={token}
+          filtersTop={filtersTop}
         />
       ) : (
         <LaborDashboard

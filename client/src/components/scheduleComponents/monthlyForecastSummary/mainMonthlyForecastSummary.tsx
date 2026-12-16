@@ -8,8 +8,8 @@ import { useEffect, useState, useTransition } from "react";
 import { fetchData } from "@/actions/fetchData.action";
 import { MonthlySummaryTableColumn } from "@/app/(dashboard)/programacao/resumo-mensal/page";
 import { ButtonComponent } from "@/components/common/Button";
-import { DateFilter } from "@/components/common/filter/DateFilter";
 import ErrorModal from "@/components/common/ErrorModal";
+import { DateFilter } from "@/components/common/filter/DateFilter";
 import { MultipleSelectComponent } from "@/components/common/filter/MultipleSelect";
 import { useOldSaveFilters } from "@/hooks/useOldSaveFilters";
 import { capitalize } from "@/utils/formatValue";
@@ -17,13 +17,13 @@ import { getButtonContent } from "@/utils/getButtonContent";
 import { Transform } from "@/utils/transform";
 import { ExclamationCircleIcon } from "@heroicons/react/20/solid";
 
-import { MonthlyForecastSummaryTable } from "./monthlyForecastSummaryTable";
 import { exportExcel } from "@/actions/generateExcel.action";
-import { mountUrl } from "@/utils/mountUrl";
 import { saveForecastSnapshot } from "@/actions/schedules";
 import { useUser } from "@/contexts/userContext";
 import { useFeedback } from "@/hooks/useFeedback";
 import { FiltersInterface } from "@/types/genericFilterSchema";
+import { mountUrl } from "@/utils/mountUrl";
+import { MonthlyForecastSummaryTable } from "./monthlyForecastSummaryTable";
 
 interface MainMonthlySummaryScheduleProps {
   dataFirstSummary: any;
@@ -262,7 +262,7 @@ export function MainMonthlyForecastSummarySchedule({
             styled="w-full mb-2 md:w-1/5 md:mb-0 max-w-md"
           />
 
-          {permissions?.is_admin && (
+          {permissions?.isAdmin && (
             <ButtonComponent
               onClick={handleSave}
               text={getButtonContent(isPending, "Salvar Forecast")}

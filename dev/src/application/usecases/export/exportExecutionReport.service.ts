@@ -6,6 +6,7 @@ import {
   EXPORT_REPOSITORY,
   IExportRepository,
 } from 'src/domain/contracts/IExportRepository';
+import { ProgrammingExecRow } from 'src/domain/types';
 
 @Injectable()
 export class ExportExecutionReportService {
@@ -16,6 +17,18 @@ export class ExportExecutionReportService {
 
   async export(response: Response) {
     const data = await this.exportRepository.exportExecutionReport();
+
+    const obraIds = [
+      ...new Set(
+        data
+          .map((item) => item.obras?.id)
+          .filter((id): id is number => id != null),
+      ),
+    ];
+
+    const programacoes =
+      await this.exportRepository.findProgrammingsExecByWorkIds(obraIds);
+    const execAcumulado = this.buildAccumulatedExec(programacoes);
 
     const formattedData = data.map((item) => ({
       ...item,
@@ -33,7 +46,10 @@ export class ExportExecutionReportService {
       ordem_dcim: item.obras?.ordem_dcim ?? null,
       tipo_obra: item.obras?.tipos?.tipo_obra ?? null,
       status_obra: item.obras?.status?.status ?? null,
-      executado: item.obras?.executado ?? null,
+      executado:
+        item.programacoes?.id != null
+          ? (execAcumulado.get(item.programacoes.id) ?? null)
+          : null,
       parceira: item.obras?.turmas?.turma ?? null,
 
       // programações
@@ -213,5 +229,32 @@ export class ExportExecutionReportService {
     }
 
     await workbook.xlsx.write(response);
+  }
+
+  private buildAccumulatedExec(
+    programacoes: ProgrammingExecRow[],
+  ): Map<number, number> {
+    const ordenadas = [...programacoes].sort(
+      (a, b) =>
+        a.id_obra - b.id_obra ||
+        (a.data_prog?.getTime() ?? Number.MAX_SAFE_INTEGER) -
+          (b.data_prog?.getTime() ?? Number.MAX_SAFE_INTEGER) ||
+        a.id - b.id,
+    );
+
+    const resultado = new Map<number, number>();
+    let obraAtual: number | null = null;
+    let acumulado = 0;
+
+    for (const p of ordenadas) {
+      if (p.id_obra !== obraAtual) {
+        obraAtual = p.id_obra;
+        acumulado = 0;
+      }
+      acumulado += p.exec ?? 0;
+      resultado.set(p.id, acumulado);
+    }
+
+    return resultado;
   }
 }

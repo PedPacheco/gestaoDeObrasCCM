@@ -13,9 +13,10 @@ import {
   LABOR_TYPES,
   TEAMS_TYPES,
 } from "@/constants/contingency";
-import { EXCLUDE_PARCEIRAS } from "@/constants/excludePartners";
+import { filterPartners } from "@/constants/excludePartners";
 import { FiltersInterface } from "@/types/genericFilterSchema";
 import { FormatCurrency } from "@/utils/formatValue";
+import { useMemo } from "react";
 import { BarListCard } from "./barListCard";
 
 interface ContingencyDashboardProps {
@@ -44,15 +45,14 @@ export function ContingencyDashboard({
   data,
   partnerOptions,
 }: ContingencyDashboardProps) {
-  const partnersFiltered =
-    partnerOptions.parceira?.filter(
-      (item) => !EXCLUDE_PARCEIRAS.has(item.turma.toUpperCase().trim()),
-    ) ?? [];
+  const partners = useMemo(() => {
+    const names = filterPartners(partnerOptions.parceira).map(
+      (partner) => partner.turma,
+    );
 
-  const partners = zeroFill(
-    partnersFiltered?.map((partner) => partner.turma) ?? [],
-    data.partners,
-  );
+    return zeroFill(names, data.partners);
+  }, [partnerOptions, data.partners]);
+
   const laborTypes = zeroFill(LABOR_TYPES, data.laborTypes);
   const teamTypes = zeroFill(TEAMS_TYPES, data.teamTypes);
   const csds = zeroFill(CSDS, data.csds);

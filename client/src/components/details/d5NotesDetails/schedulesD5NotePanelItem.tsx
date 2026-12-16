@@ -133,13 +133,13 @@ export default function SchedulesD5NotePanelItem({
     permissions: any,
     exec?: number | null,
   ): boolean => {
-    const isAdmin = permissions?.is_admin === true;
+    const isAdmin = permissions?.isAdmin === true;
 
     const isArea8WithEditPermission =
-      permissions?.id_area === 8 && permissions?.permissao_edicao === true;
+      permissions?.areaId === 8 && permissions?.editPermission === true;
 
     const isParceiraAllowed =
-      permissions?.tipo_usuario === "PARCEIRA" && exec === null;
+      permissions?.userType === "PARCEIRA" && exec === null;
 
     return isAdmin || isArea8WithEditPermission || isParceiraAllowed;
   };

@@ -8,6 +8,13 @@ const nextConfig = {
       bodySizeLimit: "5mb",
     },
   },
+  webpack: (config) => {
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      "@aws-sdk/client-s3": false,
+    };
+    return config;
+  },
   // Proxy para o backend NestJS — browser faz request na mesma origem (sem CORS)
   // e o servidor Next.js encaminha para localhost:8080.
   async rewrites() {
