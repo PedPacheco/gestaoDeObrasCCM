@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { ComplaintsMetrics } from 'src/domain/entities/complaints/complaintsMetrics';
 import {
   COMPLAINTS_AND_OMBUDSMANS_OFFICE_REPOSITORY,
   IComplaintsAndOmbudsmansOfficeRepository,
-} from 'src/domain/repositories/IComplaintsAndOmbudsmansOfficeRepository';
+} from 'src/domain/contracts/IComplaintsAndOmbudsmansOfficeRepository';
+import { ComplaintsMetrics } from 'src/domain/entities/complaints/complaintsMetrics';
 import { buildComplaintsMetrics } from 'src/domain/services/complaintsMetrics.calculator';
 
 import { ComplaintsAndOmbudsmansOfficeDTO } from 'src/interface/dtos/complaintsAndOmbudsmansOfficeDTO';

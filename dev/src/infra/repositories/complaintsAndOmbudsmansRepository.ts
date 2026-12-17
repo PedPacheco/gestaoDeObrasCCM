@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 
-import { Complaint } from 'src/domain/entities/complaints/complaints.entity';
 import {
   ComplaintsFilter,
   IComplaintsAndOmbudsmansOfficeRepository,
-} from 'src/domain/repositories/IComplaintsAndOmbudsmansOfficeRepository';
+} from 'src/domain/contracts/IComplaintsAndOmbudsmansOfficeRepository';
+import { Complaint } from 'src/domain/entities/complaints/complaints.entity';
 import { Prisma } from 'src/infra/generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 

@@ -620,7 +620,7 @@ model reclamacoes_ouvidoria {
   id_obra                 Int?
   id_municipio            Int
   nota                    String     @db.VarChar(15)
-  concluido_pot           String     @db.VarChar(20)
+  concluido_por           String     @db.VarChar(20)
   status                  String     @db.VarChar(20)
   canal_entrada           String     @db.VarChar(50)
   observacao              String?
