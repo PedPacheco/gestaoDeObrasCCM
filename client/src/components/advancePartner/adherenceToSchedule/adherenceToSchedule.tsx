@@ -4,8 +4,8 @@ import { useAdherenceToScheduleFilters } from "@/hooks/advancePartner/useAdvance
 import { AdvancePartnerFilters } from "./adherenceToScheduleFilters";
 import { ChartReasonsReascheduling } from "./chartReasonsReascheduling";
 
-import { AdvancePartnerIndicatorsSection } from "@/components/dashboard/advancePartner/indicators/components/advancePartnerIndicator";
-import { AdvancePartnerPillarResult } from "@/components/dashboard/advancePartner/indicators/types";
+import { AdvancePartnerIndicatorsSection } from "@/components/advancePartner/adherenceToSchedule/indicators/components/advancePartnerIndicator";
+import { AdvancePartnerPillarResult } from "@/components/advancePartner/adherenceToSchedule/indicators/types";
 import { KpiSection } from "./kpiSection";
 import { SparklinesSection } from "./sparklinesSection";
 
@@ -159,6 +159,8 @@ export default function AdherenceToScheduleDashboard({
     initialDailyGoal,
     initialIndicators,
   });
+
+  console.log(initialIndicators);
 
   return (
     // Removido: useState desnecessário que não estava em uso

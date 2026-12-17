@@ -59,31 +59,37 @@ export default async function AdvancePartnerDashboardPage() {
   const { inicio, fim } = getCurrentWeekData();
   const period = { dataInicial: inicio, dataFinal: fim };
 
-  const [eliminacao, aderencia, sparklines, semanas, motivos, resumo, filters] =
-    await Promise.all([
-      safeGet<any[]>("/avanca-parceira", period, token, []),
-      safeGet<any[]>("/avanca-parceira/aderencia-parceira", period, token, []),
-      safeGet<any[]>("/avanca-parceira/sparklines-parceira", period, token, []),
-      safeGet<any[]>("/avanca-parceira/semanas-parceira", {}, token, []),
-      safeGet<any[]>(
-        "/avanca-parceira/motivos-reprogramacao",
-        period,
-        token,
-        [],
-      ),
-      safeGet<any>("/programacao/resumo-mensal", period, token, null),
-      fetchFilters({
-        regional: true,
-        parceira: true,
-        tipo: true,
-        municipio: true,
-        grupo: true,
-        ovnota: true,
-      }).catch((error: any) => {
-        console.error("[AvancaParceira] filtros falharam:", error);
-        return EMPTY_FILTERS;
-      }),
-    ]);
+  const [
+    eliminacao,
+    aderencia,
+    sparklines,
+    semanas,
+    motivos,
+    indicadores,
+    notasD5,
+    resumo,
+    filters,
+  ] = await Promise.all([
+    safeGet<any[]>("/avanca-parceira", period, token, []),
+    safeGet<any[]>("/avanca-parceira/aderencia-parceira", period, token, []),
+    safeGet<any[]>("/avanca-parceira/sparklines-parceira", period, token, []),
+    safeGet<any[]>("/avanca-parceira/semanas-parceira", {}, token, []),
+    safeGet<any[]>("/avanca-parceira/motivos-reprogramacao", {}, token, []),
+    safeGet<any[]>("/avanca-parceira/indicadores", {}, token, []),
+    safeGet<any>("/notas-d5/dashboard", {}, token, []),
+    safeGet<any>("/programacao/resumo-mensal", period, token, null),
+    fetchFilters({
+      regional: true,
+      parceira: true,
+      tipo: true,
+      municipio: true,
+      grupo: true,
+      ovnota: true,
+    }).catch((error: any) => {
+      console.error("[AvancaParceira] filtros falharam:", error);
+      return EMPTY_FILTERS;
+    }),
+  ]);
 
   const summary = resumo?.firstSummary ?? { summary: [], totals: {} };
   const dailyGoal: number = summary?.totals?.totalFinancialGoal ?? 0;
@@ -97,6 +103,8 @@ export default async function AdvancePartnerDashboardPage() {
         initialSparklinesPartners={sparklines}
         initialPartnerWeeks={semanas}
         initialReasonsReascheduling={motivos}
+        initialIndicators={indicadores}
+        initialD5Notes={notasD5}
         initialSummary={summary}
         initialDailyGoal={dailyGoal}
         filtersData={filters}

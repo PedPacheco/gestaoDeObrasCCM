@@ -1,12 +1,3 @@
-"use client";
-
-import { useD5NotesDashboardFilters } from "@/hooks/dashboard/d5Notes/useD5NotesDashboardFilters";
-import { FiltersInterface } from "@/types/genericFilterSchema";
-import { D5NotesChartsSection } from "./chartsSection";
-import { D5NotesDashboardFilters } from "./d5NotesDashboardFilters";
-import { D5NotesKpiSection } from "./kpiSection";
-import { D5NotesMotivosSection } from "./motivosSection";
-
 export interface D5DashboardBucket {
   label: string;
   count: number;
@@ -96,77 +87,8 @@ export const EMPTY_D5_DASHBOARD: D5DashboardData = {
   retrabalho: { notasAbertas: 0, obrasExecutadas: 0 },
 };
 
-interface Props {
-  initialData: D5DashboardData;
-  filtersData: FiltersInterface;
-  token: string;
-  filtersTop: number;
-}
+export type D5SapFilter = "" | "Concluído" | "Pendente";
 
-export default function D5NotesDashboard({
-  initialData,
-  filtersData,
-  token,
-  filtersTop,
-}: Props) {
-  const {
-    data,
-    isPending,
-    selRegional,
-    setSelRegional,
-    selParceira,
-    setSelParceira,
-    selMunicipio,
-    setSelMunicipio,
-    statusSap,
-    setStatusSap,
-    dataCriacaoInicio,
-    setDataCriacaoInicio,
-    dataCriacaoFim,
-    setDataCriacaoFim,
-    dataConclusaoInicio,
-    setDataConclusaoInicio,
-    dataConclusaoFim,
-    setDataConclusaoFim,
-    applyFilters,
-    resetFilters,
-  } = useD5NotesDashboardFilters({ token, initialData });
-
-  return (
-    <div className="flex flex-col gap-4 sm:gap-6 pb-6">
-      {/* ── Filtros ── */}
-      <D5NotesDashboardFilters
-        filtersData={filtersData}
-        selRegional={selRegional}
-        setSelRegional={setSelRegional}
-        selParceira={selParceira}
-        setSelParceira={setSelParceira}
-        selMunicipio={selMunicipio}
-        setSelMunicipio={setSelMunicipio}
-        statusSap={statusSap}
-        setStatusSap={setStatusSap}
-        dataCriacaoInicio={dataCriacaoInicio}
-        setDataCriacaoInicio={setDataCriacaoInicio}
-        dataCriacaoFim={dataCriacaoFim}
-        setDataCriacaoFim={setDataCriacaoFim}
-        dataConclusaoInicio={dataConclusaoInicio}
-        setDataConclusaoInicio={setDataConclusaoInicio}
-        dataConclusaoFim={dataConclusaoFim}
-        setDataConclusaoFim={setDataConclusaoFim}
-        applyFilters={applyFilters}
-        clearFilters={resetFilters}
-        isPending={isPending}
-        filtersTop={filtersTop}
-      />
-
-      {/* ── KPIs ── */}
-      <D5NotesKpiSection data={data} filtersData={filtersData} />
-
-      {/* ── Motivos D5 ── */}
-      <D5NotesMotivosSection data={data} />
-
-      {/* ── Gráficos ── */}
-      <D5NotesChartsSection data={data} />
-    </div>
-  );
-}
+export type D5DashboardResult =
+  | { ok: true; data: D5DashboardData }
+  | { ok: false; error: string };

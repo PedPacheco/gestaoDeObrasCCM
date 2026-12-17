@@ -1,8 +1,9 @@
 import { DateFilter } from "@/components/common/filter/DateFilter";
 import { MultipleSelectComponent } from "@/components/common/filter/MultipleSelect";
-import { D5SapFilter } from "@/hooks/dashboard/d5Notes/useD5NotesDashboardFilters";
 import { FiltersInterface } from "@/types/genericFilterSchema";
 import { Dayjs } from "dayjs";
+import { D5SapFilter } from "../types/d5NotesDashboard";
+import type { LoadMode } from "./d5NotesDashboard";
 
 interface D5NotesDashboardFiltersProps {
   filtersData: FiltersInterface;
@@ -22,8 +23,7 @@ interface D5NotesDashboardFiltersProps {
   setDataConclusaoInicio: (date: Dayjs | null) => void;
   dataConclusaoFim: Dayjs | null;
   setDataConclusaoFim: (date: Dayjs | null) => void;
-  applyFilters: () => void;
-  clearFilters: () => void;
+  onApplyFilters: (mode: LoadMode) => void;
   isPending: boolean;
   filtersTop: number;
 }
@@ -52,8 +52,7 @@ export function D5NotesDashboardFilters({
   setDataConclusaoInicio,
   dataConclusaoFim,
   setDataConclusaoFim,
-  applyFilters,
-  clearFilters,
+  onApplyFilters,
   filtersTop,
   isPending,
 }: D5NotesDashboardFiltersProps) {
@@ -165,7 +164,7 @@ export function D5NotesDashboardFilters({
         <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-stretch sm:items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={applyFilters}
+            onClick={() => onApplyFilters("filter")}
             disabled={isPending}
             className="flex-1 lg:flex-none rounded-xl bg-[#3b82f6] px-4 sm:px-6 py-2 text-xs sm:text-sm font-semibold text-white shadow-lg transition-all hover:bg-[#2563eb] hover:shadow-[#3b82f6]/30 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
           >
@@ -174,7 +173,7 @@ export function D5NotesDashboardFilters({
 
           <button
             type="button"
-            onClick={clearFilters}
+            onClick={() => onApplyFilters("clear")}
             disabled={isPending}
             className="flex-1 lg:flex-none rounded-xl bg-transparent border border-white/20 px-4 sm:px-6 py-2 text-xs sm:text-sm font-semibold text-zinc-300 transition-all hover:border-white/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
           >

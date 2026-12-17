@@ -14,7 +14,7 @@ import {
 import { SparklineRow } from "@/components/advancePartner/adherenceToSchedule/sparklinesSection";
 import { useOldSaveFilters } from "@/hooks/filters/useOldSaveFilters";
 
-import { AdvancePartnerPillarResult } from "@/components/dashboard/advancePartner/indicators/types";
+import { AdvancePartnerPillarResult } from "@/components/advancePartner/adherenceToSchedule/indicators/types";
 import { Transform } from "@/utils/transform";
 import { findCurrentWeek, WEEKS } from "@/utils/weeks";
 import dayjs, { Dayjs } from "dayjs";

@@ -1,6 +1,6 @@
-import { ChartCard } from "../common/ChartCard";
+import { ChartCard } from "@/components/dashboard/common/ChartCard";
 import { NUM } from "@/utils/formatValue";
-import { D5DashboardData } from "./d5NotesDashboard";
+import { D5DashboardBucket } from "../types/d5NotesDashboard";
 
 function MotivoCard({ label, count }: { label: string; count: number }) {
   return (
@@ -25,14 +25,18 @@ function MotivoCard({ label, count }: { label: string; count: number }) {
   );
 }
 
-export function D5NotesMotivosSection({ data }: { data: D5DashboardData }) {
-  if (!data.motivosD5.length) return null;
+export function D5NotesMotivosSection({
+  motivos,
+}: {
+  motivos: D5DashboardBucket[];
+}) {
+  if (!motivos.length) return null;
 
   return (
     <div className="px-4 sm:px-5">
       <ChartCard title="Motivos D5">
         <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-10 gap-2">
-          {data.motivosD5.map((motivo) => (
+          {motivos.map((motivo) => (
             <MotivoCard
               key={motivo.label}
               label={motivo.label}

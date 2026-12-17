@@ -1,14 +1,15 @@
 // hooks/useD5NotesDashboardFilters.ts
 "use client";
 
-import { useCallback, useState, useTransition } from "react";
 import { Dayjs } from "dayjs";
+import { useCallback, useState, useTransition } from "react";
 
 import { fetchData } from "@/actions/fetchData.action";
+
 import {
   D5DashboardData,
   EMPTY_D5_DASHBOARD,
-} from "@/components/dashboard/d5NotesDashboard/d5NotesDashboard";
+} from "@/components/advancePartner/d5NotesDashboard/types/d5NotesDashboard";
 import { Transform } from "@/utils/transform";
 
 export type D5SapFilter = "" | "Concluído" | "Pendente";
@@ -36,11 +37,10 @@ export function useD5NotesDashboardFilters({
     null,
   );
   const [dataCriacaoFim, setDataCriacaoFim] = useState<Dayjs | null>(null);
-  const [dataConclusaoInicio, setDataConclusaoInicio] =
-    useState<Dayjs | null>(null);
-  const [dataConclusaoFim, setDataConclusaoFim] = useState<Dayjs | null>(
+  const [dataConclusaoInicio, setDataConclusaoInicio] = useState<Dayjs | null>(
     null,
   );
+  const [dataConclusaoFim, setDataConclusaoFim] = useState<Dayjs | null>(null);
 
   const buildParams = useCallback((): Record<string, string> => {
     const params = Transform({

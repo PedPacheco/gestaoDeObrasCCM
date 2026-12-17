@@ -11,7 +11,10 @@ import AdherenceToScheduleDashboard, {
   AderenciaRow,
   EliminacaoRow,
 } from "./adherenceToSchedule/adherenceToSchedule";
+import { AdvancePartnerPillarResult } from "./adherenceToSchedule/indicators/types";
 import MainComplaintsAndOmbudsmansOffice from "./complaintsAndOmbudsmansOffice/mainComplaintsAndOmbudsmansOffice";
+import D5NotesDashboard from "./d5NotesDashboard/components/d5NotesDashboard";
+import { D5DashboardData } from "./d5NotesDashboard/types/d5NotesDashboard";
 
 export interface Kpis {
   total: number;
@@ -66,13 +69,15 @@ interface Props {
   initialSparklinesPartners: any[];
   initialPartnerWeeks: any[];
   initialReasonsReascheduling: any[];
+  initialIndicators: AdvancePartnerPillarResult[];
+  initialD5Notes: D5DashboardData;
   initialSummary: any;
   initialDailyGoal: number;
   token: string;
   filtersData: FiltersInterface;
 }
 
-type Tab = "aderencia-programacao" | "reclamacoes-ouvidoria";
+type Tab = "aderencia-programacao" | "reclamacoes-ouvidoria" | "notas-d5";
 
 export default function AdvancePartnerDashboard({
   token,
@@ -83,6 +88,7 @@ export default function AdvancePartnerDashboard({
   initialPartnerWeeks,
   initialReasonsReascheduling,
   initialSparklinesPartners,
+  initialIndicators,
   filtersData,
 }: Props) {
   const { permissions } = useUser();
@@ -117,6 +123,7 @@ export default function AdvancePartnerDashboard({
   const allTabs: { key: Tab; label: string }[] = [
     { key: "aderencia-programacao", label: "Aderência à Programação" },
     { key: "reclamacoes-ouvidoria", label: "Reclamações e Ouvidorias" },
+    { key: "notas-d5", label: "Notas D5" },
   ];
   if (!isLoaded) {
     return (
@@ -133,6 +140,8 @@ export default function AdvancePartnerDashboard({
       </div>
     );
   }
+
+  console.log(initialIndicators);
 
   return (
     <>
@@ -186,6 +195,7 @@ export default function AdvancePartnerDashboard({
           initialDailyGoal={initialDailyGoal}
           initialReasonsReascheduling={initialReasonsReascheduling}
           initialSummary={initialSummary}
+          initialIndicators={initialIndicators}
           filtersData={filtersData}
           filtersTop={filtersTop}
           token={token}
@@ -198,6 +208,16 @@ export default function AdvancePartnerDashboard({
           <MainComplaintsAndOmbudsmansOffice
             filtersData={filtersData}
             token={token}
+          />
+        </div>
+      )}
+
+      {complaintsVisited && (
+        <div hidden={activeTab !== "notas-d5"}>
+          <D5NotesDashboard
+            filtersData={filtersData}
+            token={token}
+            filtersTop={filtersTop}
           />
         </div>
       )}

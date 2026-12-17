@@ -1,10 +1,10 @@
 import { useMemo } from "react";
 import { Cookies } from "react-cookie";
 
-import { KpiCard } from "../common/KpiCard";
-import { FormatCurrencyWhole, NUM } from "@/utils/formatValue";
+import { KpiCard } from "@/components/dashboard/common/KpiCard";
 import { FiltersInterface } from "@/types/genericFilterSchema";
-import { D5DashboardData } from "./d5NotesDashboard";
+import { FormatCurrencyWhole, NUM } from "@/utils/formatValue";
+import { D5DashboardData } from "../types/d5NotesDashboard";
 
 const D5_LIST_COOKIE = "d5NotesFilters";
 
@@ -298,68 +298,68 @@ export function D5NotesKpiSection({
         accent="#60a5fa"
         heightClass="h-full"
         ringCard={
-            <>
-              <ExecutionRateRing
-                label="Taxa de Execução"
-                value={metrics.txExecSigo}
-                size={84}
-              />
+          <>
+            <ExecutionRateRing
+              label="Taxa de Execução"
+              value={metrics.txExecSigo}
+              size={84}
+            />
 
-              <div className="flex flex-col gap-2">
-                <div>
-                  <p className="text-[10px] uppercase tracking-wider text-white/50 font-semibold mb-1">
-                    Visão SIGO
-                  </p>
-                  <div className="flex gap-1.5">
-                    <StatChip
-                      label="Concluídas"
-                      value={metrics.sigoConcluidas}
-                      color="#53FF75"
-                      onClick={
-                        sigoDoneStatusIds.length
-                          ? () => goToD5List({ idStatus: sigoDoneStatusIds })
-                          : undefined
-                      }
-                    />
-                    <StatChip
-                      label="Pendentes"
-                      value={metrics.visaoSigoPendentes}
-                      color="#facc15"
-                      onClick={
-                        sigoStatusIds.length
-                          ? () =>
-                              goToD5List({
-                                idStatus: sigoStatusIds,
-                                statusD5Sap: "Pendente",
-                              })
-                          : undefined
-                      }
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <p className="text-[10px] uppercase tracking-wider text-white/50 font-semibold mb-1">
-                    Visão SAP
-                  </p>
-                  <div className="flex gap-1.5">
-                    <StatChip
-                      label="Concluídas"
-                      value={metrics.concluidoSap}
-                      color="#53FF75"
-                      onClick={() => goToD5List({ statusD5Sap: "Concluído" })}
-                    />
-                    <StatChip
-                      label="Pendentes"
-                      value={metrics.pendenteSap}
-                      color="#facc15"
-                      onClick={() => goToD5List({ statusD5Sap: "Pendente" })}
-                    />
-                  </div>
+            <div className="flex flex-col gap-2">
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-white/50 font-semibold mb-1">
+                  Visão SIGO
+                </p>
+                <div className="flex gap-1.5">
+                  <StatChip
+                    label="Concluídas"
+                    value={metrics.sigoConcluidas}
+                    color="#53FF75"
+                    onClick={
+                      sigoDoneStatusIds.length
+                        ? () => goToD5List({ idStatus: sigoDoneStatusIds })
+                        : undefined
+                    }
+                  />
+                  <StatChip
+                    label="Pendentes"
+                    value={metrics.visaoSigoPendentes}
+                    color="#facc15"
+                    onClick={
+                      sigoStatusIds.length
+                        ? () =>
+                            goToD5List({
+                              idStatus: sigoStatusIds,
+                              statusD5Sap: "Pendente",
+                            })
+                        : undefined
+                    }
+                  />
                 </div>
               </div>
-            </>
-          }
+
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-white/50 font-semibold mb-1">
+                  Visão SAP
+                </p>
+                <div className="flex gap-1.5">
+                  <StatChip
+                    label="Concluídas"
+                    value={metrics.concluidoSap}
+                    color="#53FF75"
+                    onClick={() => goToD5List({ statusD5Sap: "Concluído" })}
+                  />
+                  <StatChip
+                    label="Pendentes"
+                    value={metrics.pendenteSap}
+                    color="#facc15"
+                    onClick={() => goToD5List({ statusD5Sap: "Pendente" })}
+                  />
+                </div>
+              </div>
+            </div>
+          </>
+        }
       />
 
       <KpiCard
