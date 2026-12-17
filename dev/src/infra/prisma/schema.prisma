@@ -278,6 +278,8 @@ model metas {
   turmas            turmas          @relation(fields: [id_parceira], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_parceira")
   regionais         regionais       @relation(fields: [id_regional], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_regionais")
   tipos             tipos           @relation(fields: [id_tipo], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_tipos")
+
+  @@index([id_empreendimento], map: "idx_metas_empreendimento")
 }
 
 model municipios {
@@ -322,6 +324,9 @@ model notas_d5 {
   novo_tabela_usuarios      novo_tabela_usuarios?         @relation(fields: [id_usuario_modificador], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_usuario_modificador")
   programacoes_d5           programacoes_d5[]
   programacoesD5Reprovacoes programacoes_d5_reprovacoes[]
+
+  @@index([id_obra], map: "idx_notas_d5_id_obra")
+  @@index([motivo_d5], map: "ix_notas_d5_motivo_d5", type: Gin)
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -432,6 +437,7 @@ model obras {
   @@index([ordem_dca], map: "idx_obras_ordem_dca")
   @@index([ordem_dcim], map: "idx_obras_ordem_dcim")
   @@index([ordem_dcdm], map: "idx_obras_ordem_dcdm")
+  @@index([id_tipo, id_status], map: "idx_obras_tipo_status")
 }
 
 model plano_capex {
@@ -454,7 +460,7 @@ model plano_capex {
   grupos      grupos    @relation(fields: [id_grupo], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_grupo")
   regionais   regionais @relation(fields: [id_regional], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_regional")
 
-  @@index([id_grupo])
+  @@index([id_grupo], map: "fki_fk_grupo")
 }
 
 model programacoes {
@@ -510,6 +516,7 @@ model programacoes {
   relatorio_execucao              relatorio_execucao[]
 
   @@unique([id, id_obra, data_prog], map: "programacoes_ID_IDOBRA_DATAPROG_key")
+  @@index([id_obra, data_prog], map: "idx_programacoes_obra_data")
 }
 
 model programacoes_reprovacoes {
@@ -534,7 +541,7 @@ model programacoes_reprovacoes {
 
 model programacoes_d5 {
   id                     Int                  @id(map: "programacoes_d5_pkey") @default(autoincrement())
-  id_nota_d5             Int                  @unique(map: "uq_programacoes_d5_nota_d5")
+  id_nota_d5             Int
   data_prog              DateTime             @db.Date
   prog                   Int
   exec                   Int?
