@@ -132,7 +132,7 @@ describe('GoalsRepository', () => {
       await goalsRepository.getGoals(baseFilters);
 
       const sql = sqlText(sentQuery());
-      expect(sql).toContain(`FROM ${SCHEMA}.get_view_data(`);
+      expect(sql).toContain(`FROM ${SCHEMA}.get_view_data_v2(`);
       expect(sql).toContain(`INNER JOIN ${SCHEMA}.tipos`);
       expect(sql).toContain(`INNER JOIN ${SCHEMA}.turmas`);
       expect(sql).toContain(`INNER JOIN ${SCHEMA}.regionais`);
@@ -275,7 +275,7 @@ describe('GoalsRepository', () => {
       expect(query).toBeDefined();
       expect(sql).toContain('SELECT');
       // O parâmetro (null) sai de strings, por isso fica "get_view_data()"
-      expect(sql).toContain(`FROM ${SCHEMA}.get_view_data()`);
+      expect(sql).toContain(`FROM ${SCHEMA}.get_view_data_v2()`);
       expect(sql).toContain('WHERE anocalc IN');
       expect(sql).toContain(
         'GROUP BY tipo_obra, turma, regional, empreendimento, anocalc, id_tipo',
