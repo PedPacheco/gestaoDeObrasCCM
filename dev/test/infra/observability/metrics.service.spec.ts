@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { performance } from 'perf_hooks';
 
 import { MetricsService } from 'src/infra/observability/metrics.service';
 
@@ -60,6 +61,28 @@ describe('MetricsService', () => {
     service.observeQuery(500);
 
     expect(slowInc).toHaveBeenCalledTimes(1);
+  });
+
+  it('records zero when event-loop utilization is not finite', async () => {
+    const utilization = vi
+      .spyOn(performance, 'eventLoopUtilization')
+      .mockImplementation(
+        (...args) =>
+          ({
+            idle: 0,
+            active: 0,
+            utilization: args.length > 1 ? Number.NaN : 0.25,
+          }) as ReturnType<typeof performance.eventLoopUtilization>,
+      );
+    const set = vi.spyOn(service.eventLoopUtilization, 'set');
+
+    await service.registry.metrics();
+
+    expect(utilization).toHaveBeenCalledWith(
+      expect.any(Object),
+      expect.any(Object),
+    );
+    expect(set).toHaveBeenCalledWith(0);
   });
 
   it('tracks a successful job and resets the running gauge', async () => {

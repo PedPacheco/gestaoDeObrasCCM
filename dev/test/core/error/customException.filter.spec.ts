@@ -255,6 +255,15 @@ describe('CustomExceptionFilter', () => {
       },
     );
 
+    it('uses the domain fallback message when the domain error message is empty', () => {
+      const { status, body } = run(new OtherDomainError(''));
+
+      expect(status).toBe(HttpStatus.UNPROCESSABLE_ENTITY);
+      expect(body.message).toBe(
+        'Não foi possível processar a solicitação',
+      );
+    });
+
     it('should use the friendly message when the domain error has no message', () => {
       const { status, body } = run(new NotFoundError(''));
 

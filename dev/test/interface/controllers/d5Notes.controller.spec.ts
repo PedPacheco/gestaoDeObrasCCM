@@ -38,6 +38,7 @@ describe('D5NotesController', () => {
 
   const findD5NotesService = {
     get: vi.fn(),
+    getDashboard: vi.fn(),
     getById: vi.fn(),
   };
 
@@ -176,6 +177,48 @@ describe('D5NotesController', () => {
 
       await expect(controller.getAll(filters, makeReq())).rejects.toThrow(
         error,
+      );
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // GET /notas-d5/dashboard
+  // -------------------------------------------------------------------------
+  describe('getDashboard', () => {
+    it('deve retornar o dashboard com os filtros e o envelope de resposta corretos', async () => {
+      const filters = {
+        idRegional: [3],
+        statusD5Sap: 'Pendente',
+      } as unknown as D5NotesFiltersDTO;
+      const data = { total: 4, trend: [] };
+      findD5NotesService.getDashboard.mockResolvedValue(data);
+
+      const result = await controller.getDashboard(filters, makeReq());
+
+      expect(findD5NotesService.getDashboard).toHaveBeenCalledWith(filters);
+      expect(result).toEqual({
+        statusCode: HttpStatus.OK,
+        message: 'Dashboard de Notas D5 retornado com sucesso',
+        data,
+      });
+    });
+
+    it('deve aplicar o escopo da parceira antes de consultar o dashboard', async () => {
+      const filters = {
+        idParceira: [99],
+      } as unknown as D5NotesFiltersDTO;
+      findD5NotesService.getDashboard.mockResolvedValue({});
+
+      await controller.getDashboard(
+        filters,
+        makeReq({
+          partnerScope: { idParceira: [10] },
+          user: { partnerId: 10 },
+        }),
+      );
+
+      expect(findD5NotesService.getDashboard).toHaveBeenCalledWith(
+        expect.objectContaining({ idParceira: [10] }),
       );
     });
   });

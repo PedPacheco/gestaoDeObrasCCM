@@ -111,6 +111,23 @@ describe('GetWorkDetailsService', () => {
     expect(mockQueriesServicesService.getAllItems).not.toHaveBeenCalled();
   });
 
+  it('should allow a partner user to access a work belonging to the same partner', async () => {
+    const id = 244;
+    mockQueriesServicesService.getAllItems.mockResolvedValue([]);
+    mockRepository.get.mockResolvedValue(
+      mockGetWorkDetailsRepositoryQueryResponse,
+    );
+
+    await expect(
+      getWorkDetailsService.get(id, {
+        partnerId: 1,
+        userType: TipoUsuario.PARCEIRA,
+      }),
+    ).resolves.toMatchObject({ id_turma: 1 });
+
+    expect(mockQueriesServicesService.getAllItems).toHaveBeenCalledWith(id);
+  });
+
   it('should be return the work details with format correct without feasibility info', async () => {
     const id = 244;
     mockQueriesServicesService.getAllItems.mockResolvedValue([

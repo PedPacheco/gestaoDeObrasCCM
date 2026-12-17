@@ -228,7 +228,12 @@ describe('FindScheduleByIdRepository', () => {
 
     it('converts nullable columns to undefined', async () => {
       prisma.programacoes.findUnique.mockResolvedValue(
-        makeRow({ exec: null, num_dp: null, observacao_programacao: null }),
+        makeRow({
+          exec: null,
+          num_dp: null,
+          observacao_programacao: null,
+          tipo_servico: null,
+        }),
       );
 
       const result = await repository.findById(SCHEDULE_ID);
@@ -236,6 +241,7 @@ describe('FindScheduleByIdRepository', () => {
       expect(result?.exec).toBeUndefined();
       expect(result?.numDp).toBeUndefined();
       expect(result?.observation).toBeUndefined();
+      expect(result?.serviceType).toBeUndefined();
     });
 
     it('loads a legacy schedule with an invalid DP/BRA without throwing', async () => {

@@ -98,6 +98,22 @@ describe('AdvancePartnerService', () => {
     expect(service).toBeDefined();
   });
 
+  it('converts valid DD/MM/YYYY filter dates to ISO dates', async () => {
+    mockRepository.getRestrictionsAdvancePartner.mockResolvedValue([]);
+
+    await service.getRestrictionsAdvancePartner({
+      dataInicial: '12/05/2026',
+      dataFinal: '31/05/2026',
+    });
+
+    expect(mockRepository.getRestrictionsAdvancePartner).toHaveBeenCalledWith(
+      expect.objectContaining({
+        dataInicial: '2026-05-12',
+        dataFinal: '2026-05-31',
+      }),
+    );
+  });
+
   describe('getRestrictionsAdvancePartner', () => {
     it('should return restrictions for partner advancement and correctly format totals from repository response', async () => {
       mockRepository.getRestrictionsAdvancePartner.mockResolvedValue([

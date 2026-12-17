@@ -811,6 +811,22 @@ describe('AuxiliaryBaseRepository', () => {
         dbError.stack,
       );
     });
+
+    it('stringifies non-Error rejection values when logging', async () => {
+      const loggerSpy = vi
+        .spyOn(repository['logger'], 'error')
+        .mockImplementation(() => {});
+      prisma.$executeRaw.mockRejectedValueOnce('database unavailable');
+
+      await expect(
+        repository.insertNotes([makeNote(1)] as any),
+      ).rejects.toThrow('Falha ao inserir dados da base auxiliar');
+
+      expect(loggerSpy).toHaveBeenCalledWith(
+        'Erro ao inserir dados da base auxiliar',
+        'database unavailable',
+      );
+    });
   });
 
   // ─── insertCapex ──────────────────────────────────────────────────────────
