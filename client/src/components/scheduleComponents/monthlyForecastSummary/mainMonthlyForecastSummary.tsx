@@ -262,7 +262,7 @@ export function MainMonthlyForecastSummarySchedule({
             styled="w-full mb-2 md:w-1/5 md:mb-0 max-w-md"
           />
 
-          {permissions?.is_admin && (
+          {permissions?.isAdmin && (
             <ButtonComponent
               onClick={handleSave}
               text={getButtonContent(isPending, "Salvar Forecast")}

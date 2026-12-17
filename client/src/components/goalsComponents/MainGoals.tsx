@@ -96,11 +96,11 @@ export default function MainGoals({
 
   const buildParams = useCallback(
     (): Record<string, string[]> => ({
-      parceira: selectedParceiras,
-      regional: selectedRegionais,
-      tipo: selectedTiposObra,
+      idParceira: selectedParceiras,
+      idRegional: selectedRegionais,
+      idTipo: selectedTiposObra,
       ano: selectedYear.length ? selectedYear : [defaultYear],
-      empreendimento: selectedEmpreendimento,
+      idEmpreendimento: selectedEmpreendimento,
     }),
     [
       selectedParceiras,

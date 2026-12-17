@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
 import { useUser } from "@/contexts/userContext";
+import { UseScheduleFormReturn } from "@/hooks/details/useScheduleForm";
 import {
   Collapse,
   FormControl,
@@ -11,9 +11,9 @@ import {
   Select,
   TextField,
 } from "@mui/material";
+import { useState } from "react";
 import { RestrictionBlock } from "./restrictionsBlock";
 import { SectionHeader } from "./sectionHeader";
-import { UseScheduleFormReturn } from "@/hooks/details/useScheduleForm";
 
 interface ScheduleSectionProps {
   isInsert: boolean;
@@ -51,7 +51,7 @@ export function NewScheduleSection({
   const [restrictionsOpen, setRestrictionsOpen] = useState(false);
 
   const disabledFields = (): boolean => {
-    const isPartialPermission = permissions?.tipo_usuario === "PARCEIRA";
+    const isPartialPermission = permissions?.userType === "PARCEIRA";
 
     if (!isPartialPermission) {
       return false;

@@ -1,23 +1,17 @@
 import { useRouter } from "next/navigation";
-import { DragEvent, useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import { DisplayFile } from "@/types/feasibility";
-import {
-  DocumentArrowUpIcon,
-  DocumentCheckIcon,
-  ExclamationCircleIcon,
-  PhotoIcon,
-  XMarkIcon,
-} from "@heroicons/react/20/solid";
+import { ExclamationCircleIcon } from "@heroicons/react/20/solid";
 
+import { useUser } from "@/contexts/userContext";
+import { UseComplementaryFilesUploadResult } from "@/hooks/feasibility/useComplementaryFilesUpload";
+import { UseTechnicalFilesUploadResult } from "@/hooks/feasibility/useTechnicalFilesUpload";
+import { FeasibilityWorkflowStatus } from "@/utils/feasibilityWorkflow";
 import { ButtonComponent } from "../../common/Button";
 import ModalComponent from "../../common/Modal";
-import { useUser } from "@/contexts/userContext";
-import { DropzoneOfTechnicalFiles } from "./dropzoneOfTechnicalFiles";
 import { DropzoneOfComplementaryFiles } from "./dropzoneOfComplementaryFiles";
-import { UseTechnicalFilesUploadResult } from "@/hooks/feasibility/useTechnicalFilesUpload";
-import { UseComplementaryFilesUploadResult } from "@/hooks/feasibility/useComplementaryFilesUpload";
-import { FeasibilityWorkflowStatus } from "@/utils/feasibilityWorkflow";
+import { DropzoneOfTechnicalFiles } from "./dropzoneOfTechnicalFiles";
 
 interface FeasibilityFileUploadStepProps {
   technicalFilesUpload: UseTechnicalFilesUploadResult;
@@ -86,7 +80,7 @@ export function FeasibilityFileUploadStep({
 
   const canEditComplementaryFiles =
     ["aprovado", "aprovacao"].includes(workflowStatus) &&
-    permissions?.tipo_usuario === "INTERNO";
+    permissions?.userType === "INTERNO";
 
   return (
     <>

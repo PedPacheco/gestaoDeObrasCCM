@@ -1,30 +1,20 @@
-import { Response } from 'express';
 import { Controller, Get, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { Response } from 'express';
 
+import { ExportMonthlyForecastSummaryService } from 'src/application/usecases/export/exportMonthlyForecastSummary.service';
+import { ExportMonthlyMOSummaryService } from 'src/application/usecases/export/exportMonthlySummary.service';
+import { ExportScheduleService } from 'src/application/usecases/export/exportSchedule.service';
+import { MonthlySummaryService } from 'src/application/usecases/works/schedule/getMonthlySummary.service';
+import { GetMonthlySummaryForecastService } from 'src/application/usecases/works/schedule/getMonthlySummaryForecast.service';
+import { GetScheduleValuesService } from 'src/application/usecases/works/schedule/getScheduleValues.service';
 import { AreaViewGuard } from 'src/core/guards/newPermission.guard';
 import {
   GetMonthlySummaryDTO,
   GetScheduleValuesDTO,
 } from 'src/interface/dtos/scheduleDTO';
-import { GoalsDTO } from 'src/interface/dtos/goalsDto';
-
-import { GetScheduleValuesService } from 'src/application/usecases/works/schedule/getScheduleValues.service';
-import { MonthlySummaryService } from 'src/application/usecases/works/schedule/getMonthlySummary.service';
-import { GetMonthlySummaryForecastService } from 'src/application/usecases/works/schedule/getMonthlySummaryForecast.service';
-import { GoalsService } from 'src/application/usecases/goals.service';
-import { ExportScheduleService } from 'src/application/usecases/export/exportSchedule.service';
-import { ExportMonthlyMOSummaryService } from 'src/application/usecases/export/exportMonthlySummary.service';
-import { ExportMonthlyForecastSummaryService } from 'src/application/usecases/export/exportMonthlyForecastSummary.service';
-import { ExportExecutionCapacityService } from 'src/application/usecases/export/exportExecutionCapacity.service';
-import { ExportExecutionReportService } from 'src/application/usecases/export/exportExecutionReport.service';
-import { ExportForecastService } from 'src/application/usecases/export/exportForecast.service';
-import { ExportGoalsService } from 'src/application/usecases/export/exportGoals.service';
-
-import {
-  ExportRequest,
-  applyPartnerFilters,
-  setXlsxHeaders,
-} from './export.helpers';
+import { applyPartnerScope } from 'src/interface/helpers/applyPartnerScope.helper';
+import { setXlsxHeaders } from 'src/interface/helpers/export.helpers';
+import { AuthenticatedRequest } from 'src/interface/types';
 
 @Controller('exportacao')
 export class ExportScheduleController {
@@ -32,14 +22,9 @@ export class ExportScheduleController {
     private readonly getScheduleValuesService: GetScheduleValuesService,
     private readonly monthlyMOSummary: MonthlySummaryService,
     private readonly monthlyForecastSummary: GetMonthlySummaryForecastService,
-    private readonly getGoalsService: GoalsService,
     private readonly exportScheduleService: ExportScheduleService,
     private readonly exportMonthlyMOSummaryService: ExportMonthlyMOSummaryService,
     private readonly exportMonthlyForecastSummaryService: ExportMonthlyForecastSummaryService,
-    private readonly exportExecutionCapacityService: ExportExecutionCapacityService,
-    private readonly exportExecutionReportService: ExportExecutionReportService,
-    private readonly exportForecastService: ExportForecastService,
-    private readonly exportGoalsService: ExportGoalsService,
   ) {}
 
   @Get('programacao')
@@ -47,9 +32,9 @@ export class ExportScheduleController {
   async exportSchedule(
     @Query() filters: GetScheduleValuesDTO,
     @Res() res: Response,
-    @Req() req: ExportRequest,
+    @Req() req: AuthenticatedRequest,
   ) {
-    const appliedFilters = applyPartnerFilters(filters, req);
+    const appliedFilters = applyPartnerScope(filters, req);
     const { works } =
       await this.getScheduleValuesService.getValues(appliedFilters);
 
@@ -62,9 +47,9 @@ export class ExportScheduleController {
   async exportMonthlyMOSummary(
     @Query() summaryFilters: GetMonthlySummaryDTO,
     @Res() res: Response,
-    @Req() req: ExportRequest,
+    @Req() req: AuthenticatedRequest,
   ) {
-    const filters = applyPartnerFilters(summaryFilters, req);
+    const filters = applyPartnerScope(summaryFilters, req);
     const [firstSummary, secondSummary] = await Promise.all([
       this.monthlyMOSummary.getSummary(filters),
       this.monthlyMOSummary.getSecondSummary(filters),
@@ -83,9 +68,9 @@ export class ExportScheduleController {
   async exportMonthlyForecastSummary(
     @Query() summaryFilters: GetMonthlySummaryDTO,
     @Res() res: Response,
-    @Req() req: ExportRequest,
+    @Req() req: AuthenticatedRequest,
   ) {
-    const filters = applyPartnerFilters(summaryFilters, req);
+    const filters = applyPartnerScope(summaryFilters, req);
     const [firstSummary, secondSummary] = await Promise.all([
       this.monthlyForecastSummary.getSummary(filters),
       this.monthlyForecastSummary.getSecondSummary(filters),
@@ -97,40 +82,5 @@ export class ExportScheduleController {
       secondSummary.summary,
       res,
     );
-  }
-
-  @Get('metas')
-  @UseGuards(AreaViewGuard({ allowedAreas: [8, 1], blockPartner: true }))
-  async exportGoals(
-    @Query() filters: GoalsDTO,
-    @Res() res: Response,
-    @Req() req: ExportRequest,
-  ) {
-    const appliedFilters = applyPartnerFilters(filters, req);
-    const goalsData = await this.getGoalsService.getGoals(appliedFilters);
-
-    setXlsxHeaders(res, 'Exportação Metas');
-    return this.exportGoalsService.export(goalsData, res);
-  }
-
-  @Get('forecast')
-  @UseGuards(AreaViewGuard({ allowedAreas: [8, 1], blockPartner: true }))
-  async exportForecast(@Res() res: Response) {
-    setXlsxHeaders(res, 'Exportação do Forecast');
-    return this.exportForecastService.export(res);
-  }
-
-  @Get('capacidade-execucao')
-  @UseGuards(AreaViewGuard({ allowedAreas: [8, 1], blockPartner: true }))
-  async exportExecutionCapacity(@Res() res: Response) {
-    setXlsxHeaders(res, 'Exportação capacidade de execução');
-    return this.exportExecutionCapacityService.export(res);
-  }
-
-  @Get('relatorio-execucao')
-  @UseGuards(AreaViewGuard({ allowedAreas: [8, 1, 7], blockPartner: true }))
-  async exportExecutionReport(@Res() res: Response) {
-    setXlsxHeaders(res, 'Exportação Relatório de Execução');
-    return this.exportExecutionReportService.export(res);
   }
 }

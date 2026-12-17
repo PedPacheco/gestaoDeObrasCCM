@@ -31,7 +31,8 @@ import {
   Typography,
 } from "@mui/material";
 
-import ConfirmationScheduleModalComponent from "@/components/common/confirmationScheduleModal";
+import ConfirmationModalComponent from "@/components/common/confirmationModal";
+import { useUser } from "@/contexts/userContext";
 import { useServicesFilters } from "@/hooks/services/useServicesFilters";
 import { MATERIAL_OR_SERVICE_OPTIONS } from "@/lib/services/constants";
 import { ServiceQuantityToBt0Modal } from "./serviceQuantityToBt0Modal";
@@ -95,6 +96,8 @@ export function NewServicesAvaliable({
   const [isPending, startTransition] = useTransition();
 
   const { showError, showSuccess } = useFeedback();
+
+  const { permissions } = useUser();
 
   const router = useRouter();
 
@@ -231,6 +234,10 @@ export function NewServicesAvaliable({
   });
 
   const allSelected = selectedServices.length === filteredServicesData.length;
+
+  const deleteButtonDisabled = (item: any) => {
+    return item.qtdePlanejada > 0 && permissions?.userType === "PARCEIRA";
+  };
 
   return (
     <>
@@ -397,19 +404,22 @@ export function NewServicesAvaliable({
 
                     <TableCell>
                       <Tooltip title="Excluir Serviço/Material" placement="top">
-                        <IconButton
-                          size="small"
-                          color="error"
-                          onClick={() => handleOpenDeleteModal(row)}
-                          sx={{
-                            padding: "4px",
-                            "&:hover": {
-                              backgroundColor: "rgba(211, 47, 47, 0.08)",
-                            },
-                          }}
-                        >
-                          <TrashIcon width={24} height={24} />
-                        </IconButton>
+                        <span style={{ display: "inline-flex" }}>
+                          <IconButton
+                            disabled={deleteButtonDisabled(row)}
+                            size="small"
+                            color="error"
+                            onClick={() => handleOpenDeleteModal(row)}
+                            sx={{
+                              padding: "4px",
+                              "&:hover": {
+                                backgroundColor: "rgba(211, 47, 47, 0.08)",
+                              },
+                            }}
+                          >
+                            <TrashIcon width={24} height={24} />
+                          </IconButton>
+                        </span>
                       </Tooltip>
                     </TableCell>
 
@@ -486,11 +496,11 @@ export function NewServicesAvaliable({
         teams={teams}
       />
 
-      <ConfirmationScheduleModalComponent
+      <ConfirmationModalComponent
         open={Boolean(itemToDelete)}
         onClose={() => setItemToDelete(null)}
         onConfirm={handleDeleteItem}
-        idSchedule={itemToDelete?.id ?? 0}
+        actionId={itemToDelete?.id ?? 0}
         title="Excluir serviço/material"
         message={`Deseja realmente excluir "${
           itemToDelete?.textoBreve ?? ""

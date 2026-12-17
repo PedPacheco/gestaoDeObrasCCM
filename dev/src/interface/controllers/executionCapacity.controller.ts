@@ -12,18 +12,15 @@ import {
 } from '@nestjs/common';
 
 import {
-  ExecutionCapacityDTO,
-  UpdateExecutionCapacityDTO,
-} from '../dtos/executionCapacityDTO';
-import {
   AreaEditGuard,
   AreaViewGuard,
 } from 'src/core/guards/newPermission.guard';
-
-interface CustomRequest extends Request {
-  idParceira?: number;
-  insufficientPermission?: boolean;
-}
+import {
+  ExecutionCapacityDTO,
+  UpdateExecutionCapacityDTO,
+} from '../dtos/executionCapacityDTO';
+import { applyPartnerScope } from '../helpers/applyPartnerScope.helper';
+import { AuthenticatedRequest } from '../types';
 
 @Controller('capacidade-execucao')
 export class ExecutionCapacityController {
@@ -31,26 +28,14 @@ export class ExecutionCapacityController {
     private readonly executionCapacityService: ExecutionCapacityService,
   ) {}
 
-  private applyFilters<
-    T extends {
-      idParceira?: number | number[];
-    },
-  >(filters: T, req: CustomRequest): T {
-    if (req.idParceira) {
-      filters.idParceira = req.idParceira;
-    }
-
-    return filters;
-  }
-
   @Get()
   @UseGuards(AreaViewGuard({ allowedAreas: [8, 1] }))
   async getExecutionCapacity(
     @Query()
     filters: ExecutionCapacityDTO,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
   ) {
-    const filtersWithPermission = this.applyFilters(filters, req);
+    const filtersWithPermission = applyPartnerScope(filters, req);
 
     const [executionCapacityValues, financialValues] = await Promise.all([
       this.executionCapacityService.get(filtersWithPermission),

@@ -85,14 +85,12 @@ export default async function Page({ params, searchParams }: Props) {
   ]);
 
   const userAuthorizedForApproval =
-    (user.id_area === 8 &&
-      user.permissao_edicao &&
-      user.tipo_usuario === "INTERNO") ||
-    user.is_admin;
+    (user.areaId === 8 && user.editPermission && user.userType === "INTERNO") ||
+    user.isAdmin;
 
   return (
     <FeasibiltyUpload
-      idWork={id}
+      workId={id}
       servicesData={servicesData?.data ?? null}
       contracts={contracts?.data ?? null}
       materials={materials?.data ?? null}

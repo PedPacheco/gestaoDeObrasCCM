@@ -6,9 +6,11 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common';
 
-import { UpdateSchedulesService } from '../works/schedule/updateSchedules.service';
-import { GetWorkDetailsService } from '../works/management/getWorkDetails.service';
+import { WorkAccessContext } from 'src/application/types';
+import { TipoUsuario } from 'src/domain/entities/user.entity';
 import { ExecutionReportService } from '../executionReport.service';
+import { GetWorkDetailsService } from '../works/management/getWorkDetails.service';
+import { UpdateSchedulesService } from '../works/schedule/updateSchedules.service';
 
 @Injectable()
 export class HandleSchedulesUpdateService {
@@ -19,10 +21,13 @@ export class HandleSchedulesUpdateService {
     private readonly getDetailsWorkService: GetWorkDetailsService,
   ) {}
 
-  async newUpdate(data: any, permission: boolean) {
-    const work = await this.getDetailsWorkService.get(data.idWork);
+  async newUpdate(data: any, requester: WorkAccessContext) {
+    const work = await this.getDetailsWorkService.get(data.workId, requester);
 
-    if ([2, 3, 4, 37, 42].includes(work.id_status) && permission) {
+    if (
+      [2, 3, 4, 37, 42].includes(work.id_status) &&
+      requester.userType !== TipoUsuario.INTERNO
+    ) {
       throw new BadRequestException(
         'Usuário não tem permissão para atualizar essa obra',
       );
@@ -39,14 +44,20 @@ export class HandleSchedulesUpdateService {
 
   async oldUpdate(
     data: any,
-    permission: boolean,
+    requester: WorkAccessContext,
     files?: Express.Multer.File[],
   ) {
     const { updateData, executionReportData } = data;
 
-    const work = await this.getDetailsWorkService.get(updateData.idWork);
+    const work = await this.getDetailsWorkService.get(
+      updateData.workId,
+      requester,
+    );
 
-    if ([2, 3, 4, 37, 42].includes(work.id_status) && permission) {
+    if (
+      [2, 3, 4, 37, 42].includes(work.id_status) &&
+      requester.userType !== TipoUsuario.INTERNO
+    ) {
       throw new BadRequestException(
         'Usuário não tem permissão para atualizar essa obra',
       );
@@ -60,7 +71,7 @@ export class HandleSchedulesUpdateService {
           await this.executionReportService.create(
             {
               idSchedule: result.scheduleId,
-              idWork: result.idWork,
+              workId: result.workId,
               ...executionReportData,
             },
             result.scheduleFinishTime,

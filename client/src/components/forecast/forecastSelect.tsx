@@ -1,21 +1,21 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
 import dayjs, { Dayjs } from "dayjs";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import {
+  Box,
   FormControl,
   InputLabel,
-  Select,
   MenuItem,
+  Select,
   SelectChangeEvent,
-  Box,
   Typography,
 } from "@mui/material";
 
-import { ButtonComponent } from "../common/Button";
 import { useUser } from "@/contexts/userContext";
+import { ButtonComponent } from "../common/Button";
 import { DateFilter } from "../common/filter/DateFilter";
 
 type Snapshot = {
@@ -211,7 +211,7 @@ export function SnapshotSelect({ snapshots, selectedId, token }: Props) {
       </div>
 
       {/* ✅ Botão deletar */}
-      {permissions?.is_admin && (
+      {permissions?.isAdmin && (
         <ButtonComponent
           text="Excluir relatório"
           styled="mb-4 mt-6 w-56"

@@ -15,6 +15,8 @@ import {
 import { Transform } from "@/utils/transform";
 import dayjs from "dayjs";
 
+const STATUS_D5_SAP_OPTIONS = ["Concluído", "Pendente"] as const;
+
 const SCHEDULE_FILTER_SCHEMA: FilterFieldConfig[] = [
   { type: "dateRange", key: "data", label: "Data" }, // gera dataInicial / dataFinal
   {
@@ -53,11 +55,10 @@ const SCHEDULE_FILTER_SCHEMA: FilterFieldConfig[] = [
     displayKey: "grupo",
   },
   {
-    type: "select",
-    dataKey: "status",
-    filterKey: "idStatus",
-    valueKey: "id",
-    displayKey: "status",
+    type: "options",
+    key: "statusD5Sap",
+    label: "Status D5 (SAP)",
+    options: STATUS_D5_SAP_OPTIONS,
   },
   {
     type: "select",
@@ -125,6 +126,7 @@ interface D5NotesSchedulesFiltersProps {
   searchFilteredData: (
     params: Record<string, string[] | string | boolean | null>,
   ) => void;
+  generateExcel: (params: Record<string, string | string[] | boolean>) => void;
   isPending: boolean;
 }
 
@@ -132,6 +134,7 @@ export default function D5NotesSchedulesFilters({
   data,
   url,
   isPending,
+  generateExcel,
   searchFilteredData,
 }: D5NotesSchedulesFiltersProps) {
   const formattedFilters = useMemo<FiltersInterface>(
@@ -186,8 +189,8 @@ export default function D5NotesSchedulesFilters({
     };
   }
 
-  function buildApiParams(emptyDate: "" | null) {
-    const toBr = (value: ExtraFilterValue) =>
+  function buildApiParams<T extends string | null>(emptyDate: T) {
+    const toBr = (value: ExtraFilterValue): string | T =>
       dayjs.isDayjs(value) && value.isValid()
         ? value.format("DD/MM/YYYY")
         : emptyDate;
@@ -224,6 +227,15 @@ export default function D5NotesSchedulesFilters({
     });
   }
 
+  function handleGenerateExcel() {
+    const extraParams = buildApiParams("");
+
+    generateExcel({
+      ...Transform(selectedItems),
+      ...extraParams,
+    });
+  }
+
   return (
     <GenericFilterBar
       schema={SCHEDULE_FILTER_SCHEMA}
@@ -237,6 +249,7 @@ export default function D5NotesSchedulesFilters({
       onApply={handleApplyFilters}
       onClear={handleClearFilters}
       hasExport={true}
+      handleGenerateExcel={handleGenerateExcel}
     />
   );
 }

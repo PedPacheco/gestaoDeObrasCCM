@@ -9,14 +9,11 @@ import { D5NotesController } from 'src/interface/controllers/d5Notes.controller'
 import {
   CreateProgramacaoD5Dto,
   D5NotesFiltersDTO,
+  D5NotesSchedulesFiltersDTO,
   RejectD5ScheduleDTO,
   UpdateScheduleD5Dto,
 } from 'src/interface/dtos/d5NotesDTO';
-
-interface CustomRequest extends Request {
-  idParceira?: number;
-  user: any;
-}
+import { makeReq } from '../helpers/export.utils';
 
 // ---------------------------------------------------------------------------
 // Mocks dos guards (evita dependências de autenticação/permissões nos testes)
@@ -91,16 +88,6 @@ describe('D5NotesController', () => {
   // -------------------------------------------------------------------------
   // GET /notas-d5
   // -------------------------------------------------------------------------
-  // Helper no topo do describe('D5NotesController')
-  const buildRequest = (overrides: Partial<CustomRequest> = {}) =>
-    ({
-      user: { tipo_usuario: 'INTERNO' },
-      ...overrides,
-    }) as unknown as CustomRequest;
-
-  // -------------------------------------------------------------------------
-  // GET /notas-d5
-  // -------------------------------------------------------------------------
   describe('getAll', () => {
     const filters = { page: 1 } as unknown as D5NotesFiltersDTO;
 
@@ -108,7 +95,7 @@ describe('D5NotesController', () => {
       const data = [{ id: 1 }, { id: 2 }];
       findD5NotesService.get.mockResolvedValue(data);
 
-      const result = await controller.getAll(filters, buildRequest());
+      const result = await controller.getAll(filters, makeReq());
 
       expect(findD5NotesService.get).toHaveBeenCalledTimes(1);
       expect(findD5NotesService.get).toHaveBeenCalledWith(filters);
@@ -126,7 +113,7 @@ describe('D5NotesController', () => {
       } as unknown as D5NotesFiltersDTO;
       findD5NotesService.get.mockResolvedValue([]);
 
-      await controller.getAll(internalFilters, buildRequest());
+      await controller.getAll(internalFilters, makeReq());
 
       expect(findD5NotesService.get).toHaveBeenCalledWith(
         expect.objectContaining({ idParceira: [5, 7] }),
@@ -138,31 +125,35 @@ describe('D5NotesController', () => {
         ...filters,
         idParceira: [99],
       } as unknown as D5NotesFiltersDTO;
-      const req = buildRequest({
-        user: { tipo_usuario: 'PARCEIRA' },
-        idParceira: 10,
-      } as Partial<CustomRequest>);
       findD5NotesService.get.mockResolvedValue([]);
 
-      await controller.getAll(maliciousFilters, req);
+      await controller.getAll(
+        maliciousFilters,
+        makeReq({
+          partnerScope: { idParceira: [10] },
+          user: { partnerId: 10 },
+        }),
+      );
 
       const [calledFilters] = findD5NotesService.get.mock.calls[0];
-      expect(calledFilters.idParceira).toEqual(10);
+      expect(calledFilters.idParceira).toEqual([10]);
       expect(calledFilters.idParceira).not.toEqual([99]);
     });
 
     it('deve aplicar a parceira do usuário mesmo sem idParceira na query', async () => {
-      const req = buildRequest({
-        user: { tipo_usuario: 'PARCEIRA' },
-        idParceira: 10,
-      } as Partial<CustomRequest>);
       findD5NotesService.get.mockResolvedValue([]);
 
-      await controller.getAll(filters, req);
+      await controller.getAll(
+        filters,
+        makeReq({
+          partnerScope: { idParceira: [10] },
+          user: { partnerId: 10 },
+        }),
+      );
 
       expect(findD5NotesService.get).toHaveBeenCalledWith({
         ...filters,
-        idParceira: 10,
+        idParceira: [10],
       });
     });
 
@@ -171,10 +162,10 @@ describe('D5NotesController', () => {
         ...filters,
         idParceira: [99],
       } as unknown as D5NotesFiltersDTO;
-      const req = buildRequest({ idParceira: 10 } as Partial<CustomRequest>);
+
       findD5NotesService.get.mockResolvedValue([]);
 
-      await controller.getAll(original, req);
+      await controller.getAll(original, makeReq());
 
       expect(original.idParceira).toEqual([99]);
     });
@@ -183,7 +174,7 @@ describe('D5NotesController', () => {
       const error = new Error('falha ao buscar notas');
       findD5NotesService.get.mockRejectedValue(error);
 
-      await expect(controller.getAll(filters, buildRequest())).rejects.toThrow(
+      await expect(controller.getAll(filters, makeReq())).rejects.toThrow(
         error,
       );
     });
@@ -216,6 +207,107 @@ describe('D5NotesController', () => {
   });
 
   // -------------------------------------------------------------------------
+  // GET /programacoes
+  // -------------------------------------------------------------------------
+  describe('getSchedules', () => {
+    const filters = { page: 1 } as unknown as D5NotesSchedulesFiltersDTO;
+
+    it('deve retornar as notas D5 com o envelope de resposta correto', async () => {
+      const data = [{ id: 1 }, { id: 2 }];
+      findD5SchedulesService.findD5NotesSchedules.mockResolvedValue(data);
+
+      const result = await controller.getSchedules(filters, makeReq());
+
+      expect(findD5SchedulesService.findD5NotesSchedules).toHaveBeenCalledTimes(
+        1,
+      );
+      expect(findD5SchedulesService.findD5NotesSchedules).toHaveBeenCalledWith(
+        filters,
+      );
+      expect(result).toEqual({
+        statusCode: HttpStatus.OK,
+        message: 'Programações da Nota D5 retornado com sucesso',
+        data,
+      });
+    });
+
+    it('deve manter o idParceira da query para usuários internos', async () => {
+      const internalFilters = {
+        ...filters,
+        idParceira: [5, 7],
+      } as unknown as D5NotesSchedulesFiltersDTO;
+      findD5SchedulesService.findD5NotesSchedules.mockResolvedValue([]);
+
+      await controller.getSchedules(internalFilters, makeReq());
+
+      expect(findD5SchedulesService.findD5NotesSchedules).toHaveBeenCalledWith(
+        expect.objectContaining({ idParceira: [5, 7] }),
+      );
+    });
+
+    it('deve sobrescrever o idParceira da query pela parceira do usuário parceiro', async () => {
+      const maliciousFilters = {
+        ...filters,
+        idParceira: [99],
+      } as unknown as D5NotesSchedulesFiltersDTO;
+
+      findD5SchedulesService.findD5NotesSchedules.mockResolvedValue([]);
+
+      await controller.getSchedules(
+        maliciousFilters,
+        makeReq({
+          partnerScope: { idParceira: [10] },
+          user: { partnerId: 10 },
+        }),
+      );
+
+      const [calledFilters] =
+        findD5SchedulesService.findD5NotesSchedules.mock.calls[0];
+      expect(calledFilters.idParceira).toEqual([10]);
+      expect(calledFilters.idParceira).not.toEqual([99]);
+    });
+
+    it('deve aplicar a parceira do usuário mesmo sem idParceira na query', async () => {
+      findD5SchedulesService.findD5NotesSchedules.mockResolvedValue([]);
+
+      await controller.getSchedules(
+        filters,
+        makeReq({
+          partnerScope: { idParceira: [10] },
+          user: { partnerId: 10 },
+        }),
+      );
+
+      expect(findD5SchedulesService.findD5NotesSchedules).toHaveBeenCalledWith({
+        ...filters,
+        idParceira: [10],
+      });
+    });
+
+    it('não deve mutar o DTO original', async () => {
+      const original = {
+        ...filters,
+        idParceira: [99],
+      } as unknown as D5NotesSchedulesFiltersDTO;
+
+      findD5SchedulesService.findD5NotesSchedules.mockResolvedValue([]);
+
+      await controller.getSchedules(original, makeReq());
+
+      expect(original.idParceira).toEqual([99]);
+    });
+
+    it('deve propagar erros do serviço', async () => {
+      const error = new Error('falha ao buscar notas');
+      findD5SchedulesService.findD5NotesSchedules.mockRejectedValue(error);
+
+      await expect(controller.getSchedules(filters, makeReq())).rejects.toThrow(
+        error,
+      );
+    });
+  });
+
+  // -------------------------------------------------------------------------
   // GET /notas-d5/programacoes/:id
   // -------------------------------------------------------------------------
   describe('getSchedulesByD5NoteId', () => {
@@ -241,7 +333,10 @@ describe('D5NotesController', () => {
     });
   });
 
-  describe('getSchedulesByD5NoteId', () => {
+  // -------------------------------------------------------------------------
+  // GET /notas-d5/reprovacoes/:id
+  // -------------------------------------------------------------------------
+  describe('getRejections', () => {
     it('deve retornar as reprovações da nota informada', async () => {
       const data = [{ id: 1, notaId: 7 }];
       findD5SchedulesService.findRejectionsByD5Note.mockResolvedValue(data);
@@ -303,7 +398,6 @@ describe('D5NotesController', () => {
     const files = [
       { originalname: 'anexo.pdf' },
     ] as unknown as Express.Multer.File[];
-    const req = { user: { sub: 'user-123' } };
 
     it('deve atualizar a programação com ficheiros e utilizador autenticado', async () => {
       manageD5NoteScheduleService.update.mockResolvedValue(undefined);
@@ -312,14 +406,14 @@ describe('D5NotesController', () => {
         15,
         files,
         dto,
-        req,
+        makeReq(),
       );
 
       expect(manageD5NoteScheduleService.update).toHaveBeenCalledWith(
         15,
         dto,
         files,
-        'user-123',
+        1,
       );
       expect(result).toEqual({
         statusCode: HttpStatus.OK,
@@ -330,13 +424,13 @@ describe('D5NotesController', () => {
     it('deve atualizar mesmo sem ficheiros enviados', async () => {
       manageD5NoteScheduleService.update.mockResolvedValue(undefined);
 
-      await controller.updateD5NotesSchedule(15, [], dto, req);
+      await controller.updateD5NotesSchedule(15, [], dto, makeReq());
 
       expect(manageD5NoteScheduleService.update).toHaveBeenCalledWith(
         15,
         dto,
         [],
-        'user-123',
+        1,
       );
     });
 
@@ -345,7 +439,7 @@ describe('D5NotesController', () => {
       manageD5NoteScheduleService.update.mockRejectedValue(error);
 
       await expect(
-        controller.updateD5NotesSchedule(15, files, dto, req),
+        controller.updateD5NotesSchedule(15, files, dto, makeReq()),
       ).rejects.toThrow(error);
     });
 
@@ -390,7 +484,7 @@ describe('D5NotesController', () => {
       const result = await controller.updateD5Notes(
         1,
         { partnerId: 1 },
-        { user: { sub: 1 } },
+        makeReq(),
       );
 
       expect(mockManageD5NoteScheduleService.update).toHaveBeenCalledWith(
@@ -414,17 +508,15 @@ describe('D5NotesController', () => {
       { reason: 'data' },
     ] as unknown as RejectD5ScheduleDTO[];
 
-    const req = { user: { sub: 'user-123' } };
-
     it('deve eliminar a programação e retornar NO_CONTENT', async () => {
       manageD5NoteScheduleService.reject.mockResolvedValue(undefined);
 
-      const result = await controller.rejectD5Schedules(3, dto, req);
+      const result = await controller.rejectD5Schedules(3, dto, makeReq());
 
       expect(manageD5NoteScheduleService.reject).toHaveBeenCalledWith(
         3,
         dto,
-        'user-123',
+        1,
       );
       expect(result).toEqual({
         statusCode: HttpStatus.NO_CONTENT,
@@ -436,9 +528,9 @@ describe('D5NotesController', () => {
       const error = new Error('não foi possível excluir');
       manageD5NoteScheduleService.reject.mockRejectedValue(error);
 
-      await expect(controller.rejectD5Schedules(3, dto, req)).rejects.toThrow(
-        error,
-      );
+      await expect(
+        controller.rejectD5Schedules(3, dto, makeReq()),
+      ).rejects.toThrow(error);
     });
   });
 });

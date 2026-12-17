@@ -6,7 +6,9 @@ import {
   Type,
   mixin,
 } from '@nestjs/common';
-import { convertParameterValue } from 'src/utils/convertParameterValue';
+import { resolvePartnerScope } from 'src/interface/helpers/applyPartnerScope.helper';
+import { JwtPayload } from 'src/interface/types';
+import { CONSTRUCTION_AREA_ID } from 'src/shared/costants';
 
 interface AreaPermissionOptions {
   allowedAreas?: number[];
@@ -15,7 +17,7 @@ interface AreaPermissionOptions {
 }
 
 function validateBasePermissions(
-  user: any,
+  user: JwtPayload,
   options: AreaPermissionOptions,
 ): void {
   const {
@@ -28,28 +30,28 @@ function validateBasePermissions(
     throw new ForbiddenException('Usuário não autenticado');
   }
 
-  if (adminOnly && !user.is_admin) {
+  if (adminOnly && !user.isAdmin) {
     throw new ForbiddenException(
       'Apenas administradores podem acessar este recurso',
     );
   }
 
-  if (user.is_admin) {
+  if (user.isAdmin) {
     return;
   }
 
-  if (blockPartner && user.tipo_usuario === 'PARCEIRA') {
+  if (blockPartner && user.userType === 'PARCEIRA') {
     throw new ForbiddenException(
       'Usuários parceiros não têm acesso a este recurso',
     );
   }
 
-  if (user.tipo_usuario === 'INTERNO') {
-    if (!user.id_area) {
+  if (user.userType === 'INTERNO') {
+    if (!user.areaId) {
       throw new ForbiddenException('Usuário interno sem área vinculada');
     }
 
-    if (allowedAreas.length > 0 && !allowedAreas.includes(user.id_area)) {
+    if (allowedAreas.length > 0 && !allowedAreas.includes(user.areaId)) {
       throw new ForbiddenException('Sua área não possui acesso a este recurso');
     }
   }
@@ -67,9 +69,7 @@ export function AreaViewGuard(
 
       validateBasePermissions(user, options);
 
-      if (user.tipo_usuario === 'PARCEIRA') {
-        request.idParceira = convertParameterValue(`${user.id_turma}`);
-      }
+      request.partnerScope = resolvePartnerScope(user);
 
       return true;
     }
@@ -90,7 +90,11 @@ export function AreaEditGuard(
       validateBasePermissions(user, options);
 
       // Admin já foi liberado no validateBasePermissions
-      if (!user.is_admin && user.id_area === 8 && !user.permissao_edicao) {
+      if (
+        !user.isAdmin &&
+        user.areaId === CONSTRUCTION_AREA_ID &&
+        !user.editPermission
+      ) {
         throw new ForbiddenException(
           'Usuário da área de construção sem permissão de edição',
         );

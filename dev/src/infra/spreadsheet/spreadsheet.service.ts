@@ -1,6 +1,6 @@
-import { Injectable, Logger, BadRequestException } from '@nestjs/common';
-import { Workbook, Worksheet, Row } from 'exceljs';
-import { ParsedSpreadsheetItem } from 'src/domain/repositories/worksService/IWorkServicesRepository';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { Row, Workbook, Worksheet } from 'exceljs';
+import { ParsedSpreadsheetItem } from 'src/domain/types';
 
 export interface ParseResult {
   items: ParsedSpreadsheetItem[];
@@ -21,7 +21,7 @@ export class SpreadsheetParserService {
   readonly dataStartRow = 4;
 
   // Mínimo de colunas esperadas (equivalente ao len(row) > 10)
-  private readonly MIN_COLUMNS = 11;
+  private readonly MIN_COLUMNS = 14;
 
   // Colunas (1-based, como no ExcelJS)
   private readonly COL = {

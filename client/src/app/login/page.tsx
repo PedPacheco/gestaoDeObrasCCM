@@ -1,64 +1,46 @@
-import Image from "next/image";
-
 import { FormLogin } from "@/components/login/FormLogin";
 
 export default function Login() {
   return (
-    <div className="flex min-h-screen w-full flex-col lg:flex-row">
-      <div className="relative hidden lg:flex lg:w-1/2 items-center justify-center bg-[#212E3E]">
-        <Image
-          src="/fundo.png"
-          alt=""
-          fill
-          className="object-cover"
-          priority
+    <div className="flex min-h-screen w-full">
+      {/* Lado esquerdo — fundo escuro com espiral EDP apagada + logo SIGO */}
+      <div className="hidden md:flex md:w-1/2 relative items-center justify-center overflow-hidden px-8 lg:px-12 py-10 bg-[#212e3e]">
+        <div
+          className="absolute inset-0 bg-no-repeat bg-center bg-cover opacity-30"
+          style={{ backgroundImage: "url('/fundo.png')" }}
         />
-        <div className="absolute inset-0 bg-[#212E3E]/75" />
-
-        <div className="relative z-10 flex w-full max-w-md items-center justify-center px-8">
-          <Image
-            src="/logo-sigo.png"
-            alt="Logo SIGO"
-            width={520}
-            height={360}
-            className="h-auto w-full object-contain"
-            priority
-          />
-        </div>
-
-        <div className="absolute bottom-8 left-0 right-0 z-10 flex items-center justify-center gap-4">
-          <Image
-            src="/edpLogo.png"
-            alt="EDP"
-            width={80}
-            height={60}
-            className="h-auto w-20 object-contain"
-          />
-          <div className="h-8 w-px bg-zinc-400" />
-          <span className="text-zinc-300">São Paulo</span>
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/logo-sigo.png"
+          alt="SIGO - Sistema Integrado Gestão de Obras"
+          className="relative z-10 w-[320px] lg:w-[420px] h-auto object-contain"
+        />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/edpLogo.png"
+          alt="EDP"
+          className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 w-[120px] h-auto object-contain"
+        />
       </div>
-
-      <div className="flex flex-1 flex-col bg-white lg:w-1/2">
-        <div className="flex justify-center bg-[#212E3E] px-6 py-8 lg:hidden">
-          <Image
-            src="/logo-sigo.png"
-            alt="Logo SIGO"
-            width={160}
-            height={110}
-            className="h-auto w-32 object-contain"
-            priority
-          />
-        </div>
-
-        <div className="flex flex-1 items-center justify-center px-6 py-10">
-          <div className="w-full max-w-[480px]">
-            <h1 className="text-4xl font-bold text-[#212E3E]">Entrar</h1>
-            <p className="mt-2 mb-8 text-zinc-500">
-              Use suas credenciais corporativas para acessar o sistema.
-            </p>
-            <FormLogin />
+      {/* Lado direito — fundo branco com login */}
+      <div className="flex flex-1 items-center justify-center bg-white px-6 py-8">
+        <div className="w-full max-w-[420px] lg:max-w-[480px] xl:max-w-[520px] px-8 py-10">
+          {/* Logo mobile */}
+          <div className="md:hidden mb-8 text-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo-sigo.png"
+              alt="SIGO"
+              className="mx-auto w-[180px] h-auto object-contain"
+            />
           </div>
+          <h2 className="text-3xl lg:text-4xl font-black text-slate-800 mb-2">
+            Entrar
+          </h2>
+          <p className="text-base text-slate-500 mb-10">
+            Use suas credenciais corporativas para acessar o sistema.
+          </p>
+          <FormLogin />
         </div>
       </div>
     </div>

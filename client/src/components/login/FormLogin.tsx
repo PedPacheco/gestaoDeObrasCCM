@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -13,6 +12,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, Checkbox, TextField } from "@mui/material";
 
 import { ArrowPathIcon } from "@heroicons/react/20/solid";
+import { ButtonComponent } from "../common/Button";
 
 type UserLoginSchema = z.infer<typeof userLoginSchema>;
 
@@ -113,12 +113,15 @@ export function FormLogin() {
           <span className="text-zinc-700 text-nowrap">Exibir senha</span>
         </label>
 
+        {/* <div className="flex items-center justify-between">
+ 
         <Link
           href="/login/forget-password"
           className="font-medium text-[#16B97D] hover:underline"
         >
           Esqueceu a senha?
         </Link>
+          </div> */}
       </div>
 
       <Button

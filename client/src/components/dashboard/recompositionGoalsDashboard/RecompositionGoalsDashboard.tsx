@@ -126,9 +126,11 @@ export default function RecompositionGoalsDashboard({
 
   const [year, setYear] = useState<Dayjs>(dayjs());
   const [anoPlan, setAnoPlan] = useState<Dayjs>(dayjs());
+
   const [selectedStartMonth, setSelectedStartMonth] = useState<number>(0);
   const [selectedEndMonth, setSelectedEndMonth] =
     useState<number>(currentMonth);
+
   const [selectedRegionais, setSelectedRegionais] = useState<string[]>(
     () => filters?.regional ?? [],
   );
@@ -138,6 +140,7 @@ export default function RecompositionGoalsDashboard({
   const [selectedTiposObra, setSelectedTiposObra] = useState<string[]>(
     () => filters?.tipo ?? [],
   );
+
   const [isPending, startTransition] = useTransition();
 
   const metrics = useDashboardMetrics(
@@ -153,9 +156,9 @@ export default function RecompositionGoalsDashboard({
 
   const buildParams = useCallback(
     (): Record<string, string[]> => ({
-      parceira: selectedParceiras,
-      regional: selectedRegionais,
-      tipo: selectedTiposObra,
+      idParceira: selectedParceiras,
+      idRegional: selectedRegionais,
+      idTipo: selectedTiposObra,
     }),
     [selectedParceiras, selectedRegionais, selectedTiposObra],
   );

@@ -32,7 +32,7 @@ const TabActions = memo(
     canSeeTabs,
   }: TabActionsProps) => {
     const canValidateOrConfirm =
-      permissions?.permissao_edicao && permissions?.tipo_usuario !== "PARCEIRA";
+      permissions?.editPermission && permissions?.userType !== "PARCEIRA";
 
     return (
       <div className="flex items-center justify-between">
@@ -65,7 +65,7 @@ const TabActions = memo(
                   statusWork === 2 ||
                   statusWork === 3 ||
                   !feasibilityData.aprovada ||
-                  !permissions.permissao_edicao
+                  !permissions.editPermission
                 }
                 text="Nova programação"
               />

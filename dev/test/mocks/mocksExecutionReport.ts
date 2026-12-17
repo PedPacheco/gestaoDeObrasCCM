@@ -1,9 +1,11 @@
+import { UpdateExecutionReportInput } from 'src/application/types';
+import { EquipmentItem, ProgrammingExecRow } from 'src/domain/types';
 import { ExecutionReportDataDTO } from 'src/interface/dtos/executionReportDTO';
 
 export const mockExecutionReportService = {
   idSchedule: 1,
   userId: 1,
-  idWork: 1,
+  workId: 1,
   supervisor: 'Erick',
   partialConnectionReleased: false,
   startTime: '08:00',
@@ -94,6 +96,7 @@ export const mockExecutionReportPersistenceObject = {
   chave_provisoria_retirada: false,
   motivo: 'Instalação programada',
   caminho_arquivo: 'teste.pdf',
+  caminhos_arquivos: ['teste.pdf'],
   chave_provisoria_instalada: true,
   referencia_chave_provisoria_retirada: null,
 };
@@ -152,6 +155,7 @@ export const mockExecutionReportRepository = {
   patrimonio_equipamento_retirado: '',
   instalacao_equipamento_retirado: '',
   caminho_arquivo: 'teste.pdf',
+  caminhos_arquivos: ['teste.pdf'],
 };
 
 export const mockFindByWorkIdResponse = [
@@ -179,16 +183,17 @@ export const mockFindByWorkIdResponse = [
     chave_provisoria_retirada: false,
     motivo: 'Instalação programada',
     usuario: {
-      nome_usuario: 'Carlos Oliveira',
+      nome: 'Carlos Oliveira',
     },
     obras: {
+      id: 1,
       ovnota: '16004316',
       diagrama: '2000000000',
       ordem_dci: '170000023493',
       ordem_dca: '150000023493',
       ordem_dcd: '190000023493',
       ordem_dcim: '180000023493',
-      executado: 50,
+      executado: 60,
       tipos: {
         tipo_obra: 'Manutenção',
       },
@@ -196,9 +201,10 @@ export const mockFindByWorkIdResponse = [
       turmas: { turma: 'Engelmig' },
     },
     programacoes: {
+      id: 10,
       data_prog: new Date('2025-06-24T08:30:00.000Z'),
       prog: 100,
-      exec: 50,
+      exec: 60,
       num_dp: 2135,
       hora_ini: new Date('2025-06-24T08:30:00.000Z'),
       hora_ter: new Date('2025-06-24T12:30:00.000Z'),
@@ -242,7 +248,7 @@ export const mockFindByWorkIdResponseFormatted = [
     ordem_dca: '150000023493',
     ordem_dcd: '190000023493',
     ordem_dcim: '180000023493',
-    executado: 50,
+    executado: 60,
     tipo_obra: 'Manutenção',
     status_obra: 'EM EMPREITAMENTO',
     parceira: 'Engelmig',
@@ -250,7 +256,7 @@ export const mockFindByWorkIdResponseFormatted = [
     // 🔽 campos achatados do objeto programacoes
     data_prog: new Date('2025-06-24T08:30:00.000Z'),
     prog: 100,
-    exec: 50,
+    exec: 60,
     num_dp: 2135,
     hora_ini: new Date('2025-06-24T08:30:00.000Z'),
     hora_ter: new Date('2025-06-24T12:30:00.000Z'),
@@ -369,5 +375,59 @@ export const mockFindByWorkIdResponseFormattedNull = [
     usuario: undefined,
     obras: undefined,
     programacoes: undefined,
+  },
+];
+
+export const mockEquipmentItem = (
+  overrides: Partial<EquipmentItem> = {},
+): EquipmentItem =>
+  ({
+    equipment: 'Transformador',
+    power: '75 kVA',
+    patrimony: 'PAT-000123',
+    installation: 'INST-456789',
+    ...overrides,
+  }) as EquipmentItem;
+
+export const mockUpdateExecutionReportInput = (
+  overrides: Partial<UpdateExecutionReportInput> = {},
+): UpdateExecutionReportInput => ({
+  supervisor: 'João Silva',
+  partialConnectionReleased: false,
+  startTime: '08:00',
+  finishTime: '12:00',
+  startContact: 'COD - Operador 1',
+  endContact: 'COD - Operador 2',
+  delayJustification: '',
+  hasEquipmentInstalled: true,
+  appliedEquipment: [
+    mockEquipmentItem(),
+    mockEquipmentItem({
+      equipment: 'EQ-001',
+    }),
+  ],
+  hasEquipmentRemoved: true,
+  equipmentRemoved: [
+    mockEquipmentItem({
+      equipment: 'EQ-004',
+    }),
+  ],
+  changesExecution: false,
+  generalObservation: 'Execução concluída sem intercorrências.',
+  reason: '',
+  provisionalKeyInstalled: false,
+  provisionalKeyReference: '',
+  provisionalKeyWithdrawn: undefined,
+  provisionalKeyReferenceWithdrawn: undefined,
+  userId: 46,
+  ...overrides,
+});
+
+export const mockProgrammingsExecResponse: ProgrammingExecRow[] = [
+  {
+    id: 10,
+    id_obra: 1,
+    data_prog: new Date('2026-12-01T00:00:00.000Z'),
+    exec: 60,
   },
 ];

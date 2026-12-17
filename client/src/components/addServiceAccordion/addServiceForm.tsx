@@ -23,12 +23,12 @@ import {
 import { ServicesContractSelect } from "./servicesContractSelect";
 
 interface Props {
-  idWork: number;
+  workId: number;
   serviceContractData: ServiceContract[];
   points: string[];
   operationsDescription: string[];
   onSubmit: (data: {
-    idWork: number;
+    workId: number;
     idService: number;
     point: string;
     operation: string;
@@ -39,7 +39,7 @@ interface Props {
 }
 
 export function AddServiceForm({
-  idWork,
+  workId,
   serviceContractData,
   points,
   operationsDescription,
@@ -87,7 +87,7 @@ export function AddServiceForm({
       setLoading(true);
 
       await onSubmit({
-        idWork,
+        workId,
         idService: form.idService!,
         point: form.point,
         operation: form.operation,

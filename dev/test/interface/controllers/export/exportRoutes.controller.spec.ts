@@ -2,7 +2,11 @@ import { RequestMethod, Type } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { ExportBIController } from 'src/interface/controllers/export/exportBi.controller';
 import { ExportD5NotesController } from 'src/interface/controllers/export/exportD5.controller';
+import { ExportExecutionCapacityController } from 'src/interface/controllers/export/exportExecutionCapacity.controller';
+import { ExportExecutionReportController } from 'src/interface/controllers/export/exportExecutionReport.controller';
 import { ExportFeasibilityController } from 'src/interface/controllers/export/exportFeasibility.controller';
+import { ExportForecastController } from 'src/interface/controllers/export/exportForecast.controller';
+import { ExportGoalsController } from 'src/interface/controllers/export/exportGoals.controller';
 import { ExportPublicationsController } from 'src/interface/controllers/export/exportPublication.controller';
 import { ExportScheduleController } from 'src/interface/controllers/export/exportSchedule.controller';
 import { ExportServicesController } from 'src/interface/controllers/export/exportServices.controller';
@@ -18,6 +22,7 @@ const EXPECTED_ROUTES = [
   'GET /exportacao/metas',
 
   'GET /exportacao/notas-d5',
+
   'GET /exportacao/obras-carteira',
   'GET /exportacao/obras-carteira-bi',
   'GET /exportacao/obras-executadas',
@@ -25,6 +30,7 @@ const EXPECTED_ROUTES = [
   'GET /exportacao/obras-multas',
   'GET /exportacao/ordens',
   'GET /exportacao/programacao',
+  'GET /exportacao/programacao/notas-d5',
   'GET /exportacao/programacoes-bi',
   'GET /exportacao/publicacoes',
   'GET /exportacao/relatorio-execucao',
@@ -64,6 +70,10 @@ describe('Export controllers routes', () => {
     ExportFeasibilityController,
     ExportBIController,
     ExportD5NotesController,
+    ExportGoalsController,
+    ExportExecutionReportController,
+    ExportExecutionCapacityController,
+    ExportForecastController,
   ].flatMap(collectRoutes);
 
   it('should expose exactly the same public routes as the former ExportController', () => {

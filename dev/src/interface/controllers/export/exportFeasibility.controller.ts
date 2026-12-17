@@ -1,13 +1,12 @@
-import { Response } from 'express';
 import { Controller, Get, Query, Res, UseGuards } from '@nestjs/common';
+import { Response } from 'express';
 
 import { AreaViewGuard } from 'src/core/guards/newPermission.guard';
 import { ExportFeasibilityInputDto } from 'src/interface/dtos/feasibilityDTO';
 
-import { FeasibilityService } from 'src/application/usecases/feasibility.service';
 import { ExportFeasibilityService } from 'src/application/usecases/export/exportFeasibility.service';
-
-import { setXlsxHeaders } from './export.helpers';
+import { FeasibilityService } from 'src/application/usecases/feasibility.service';
+import { setXlsxHeaders } from 'src/interface/helpers/export.helpers';
 
 @Controller('exportacao/viabilidade')
 export class ExportFeasibilityController {

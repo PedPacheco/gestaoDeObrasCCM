@@ -4,23 +4,24 @@ import { convertParameterValue } from 'src/utils/convertParameterValue';
 
 export class GoalsDTO {
   @IsOptional()
-  @IsBoolean()
-  insufficientPermission?: boolean;
+  @IsArray()
+  @Transform(({ value }) => convertParameterValue(value))
+  idTipo?: number[];
 
   @IsOptional()
   @IsArray()
   @Transform(({ value }) => convertParameterValue(value))
-  tipo?: number[];
+  idRegional?: number[];
 
   @IsOptional()
   @IsArray()
   @Transform(({ value }) => convertParameterValue(value))
-  regional?: number[];
+  idParceira?: number[];
 
   @IsOptional()
   @IsArray()
   @Transform(({ value }) => convertParameterValue(value))
-  parceira?: number[];
+  idEmpreendimento?: number[];
 
   @IsArray()
   @Transform(({ value }) => convertParameterValue(value))
@@ -30,11 +31,6 @@ export class GoalsDTO {
   @IsOptional()
   @Type(() => Number)
   anoPlan?: number;
-
-  @IsOptional()
-  @IsArray()
-  @Transform(({ value }) => convertParameterValue(value))
-  empreendimento?: number[];
 
   @IsBoolean()
   @Transform(({ value }) => (value === 'true' ? true : false))

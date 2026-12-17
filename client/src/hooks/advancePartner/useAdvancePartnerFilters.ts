@@ -13,6 +13,8 @@ import {
 } from "@/components/advancePartner/adherenceToSchedule/adherenceToSchedule";
 import { SparklineRow } from "@/components/advancePartner/adherenceToSchedule/sparklinesSection";
 import { useOldSaveFilters } from "@/hooks/filters/useOldSaveFilters";
+
+import { AdvancePartnerPillarResult } from "@/components/dashboard/advancePartner/indicators/types";
 import { Transform } from "@/utils/transform";
 import { findCurrentWeek, WEEKS } from "@/utils/weeks";
 import dayjs, { Dayjs } from "dayjs";
@@ -25,6 +27,7 @@ interface UseAdherenceToScheduleFiltersProps {
   initialSparklinesPartners: SparklineRow[];
   initialPartnerWeeks: any[];
   initialReasonsReascheduling: MotivoRow[];
+  initialIndicators: AdvancePartnerPillarResult[];
   initialSummary: any;
   initialDailyGoal: number;
 }
@@ -46,6 +49,7 @@ export function useAdherenceToScheduleFilters({
   initialSparklinesPartners,
   initialSummary,
   initialDailyGoal,
+  initialIndicators,
 }: UseAdherenceToScheduleFiltersProps) {
   const [isPending, startTransition] = useTransition();
 
@@ -76,7 +80,7 @@ export function useAdherenceToScheduleFilters({
   );
 
   const [selParceira, setSelParceira] = useState<string[]>(
-    () => filters?.parceira ?? [],
+    () => filters?.turma ?? [],
   );
 
   /* -------------------------------------------------------------------------- */
@@ -114,6 +118,9 @@ export function useAdherenceToScheduleFilters({
   }));
 
   const [dailyGoal, setDailyGoal] = useState<number>(initialDailyGoal ?? 0);
+
+  const [indicadores, setIndicadores] =
+    useState<AdvancePartnerPillarResult[]>(initialIndicators);
 
   const [sparklines, setSparklines] = useState<SparklineRow[]>(
     initialSparklinesPartners ?? [],
@@ -182,6 +189,10 @@ export function useAdherenceToScheduleFilters({
       setMotivos(data.motivos.data ?? []);
     }
 
+    if (data.indicadores.success) {
+      setIndicadores(data.indicadores.data ?? []);
+    }
+
     if (data.semanas.success) {
       const map: Record<string, number> = {};
 
@@ -231,6 +242,7 @@ export function useAdherenceToScheduleFilters({
         motivosRes,
         resumoMensalRes,
         semanasRes,
+        indicadoresRes,
       ] = await Promise.all([
         fetchData(
           `${process.env.NEXT_PUBLIC_API_URL}/avanca-parceira`,
@@ -266,10 +278,21 @@ export function useAdherenceToScheduleFilters({
           token,
           { cache: "no-store" },
         ),
-
         fetchData(
           `${process.env.NEXT_PUBLIC_API_URL}/avanca-parceira/semanas-parceira`,
           motivosParams,
+          token,
+          { cache: "no-store" },
+        ),
+        await fetchData(
+          `${process.env.NEXT_PUBLIC_API_URL}/avanca-parceira/indicadores`,
+          selParceira
+            ? {
+                dataInicial: startDate?.format("YYYY-MM-DD") ?? null,
+                dataFinal: endDate?.format("YYYY-MM-DD") ?? null,
+                idParceira: selParceira,
+              }
+            : undefined,
           token,
           { cache: "no-store" },
         ),
@@ -282,9 +305,10 @@ export function useAdherenceToScheduleFilters({
         motivos: motivosRes,
         resumoMensal: resumoMensalRes,
         semanas: semanasRes,
+        indicadores: indicadoresRes,
       };
     },
-    [token, motivoTab],
+    [motivoTab, token, selParceira, startDate, endDate],
   );
 
   /* -------------------------------------------------------------------------- */
@@ -370,5 +394,6 @@ export function useAdherenceToScheduleFilters({
     dailyGoal,
     applyFilters,
     resetFilters,
+    indicadores,
   };
 }

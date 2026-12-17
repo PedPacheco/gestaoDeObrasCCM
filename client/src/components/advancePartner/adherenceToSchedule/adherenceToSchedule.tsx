@@ -1,11 +1,13 @@
 "use client";
 
+import { useAdherenceToScheduleFilters } from "@/hooks/advancePartner/useAdvancePartnerFilters";
 import { AdvancePartnerFilters } from "./adherenceToScheduleFilters";
+import { ChartReasonsReascheduling } from "./chartReasonsReascheduling";
+
+import { AdvancePartnerIndicatorsSection } from "@/components/dashboard/advancePartner/indicators/components/advancePartnerIndicator";
+import { AdvancePartnerPillarResult } from "@/components/dashboard/advancePartner/indicators/types";
 import { KpiSection } from "./kpiSection";
 import { SparklinesSection } from "./sparklinesSection";
-import { ChartReasonsReascheduling } from "./chartReasonsReascheduling";
-import { useAdherenceToScheduleFilters } from "@/hooks/advancePartner/useAdvancePartnerFilters";
-import { FiltersInterface } from "@/types/genericFilterSchema";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -43,14 +45,13 @@ interface Props {
   initialSparklinesPartners: any[];
   initialPartnerWeeks: any[];
   initialReasonsReascheduling: any[];
+  initialIndicators: AdvancePartnerPillarResult[];
   initialSummary: any;
   initialDailyGoal: number;
   filtersData: any;
   token: string;
   filtersTop: number;
 }
-
-// ── Helpers ────────────────────────────────────────────────────────────────
 
 export function pctExact(num: number, den: number) {
   if (den === 0) return 0;
@@ -113,6 +114,7 @@ export default function AdherenceToScheduleDashboard({
   initialReasonsReascheduling,
   initialSparklinesPartners,
   initialDailyGoal,
+  initialIndicators,
   filtersData,
   filtersTop,
   token,
@@ -121,6 +123,7 @@ export default function AdherenceToScheduleDashboard({
     aderencia,
     applyFilters,
     eliminacao,
+    indicadores,
     startDate,
     endDate,
     finalWeek,
@@ -154,6 +157,7 @@ export default function AdherenceToScheduleDashboard({
     initialSparklinesPartners,
     initialSummary,
     initialDailyGoal,
+    initialIndicators,
   });
 
   return (
@@ -209,6 +213,13 @@ export default function AdherenceToScheduleDashboard({
           motivos={motivos}
           aderencia={aderencia}
           isPending={isPending}
+        />
+      </div>
+
+      <div className="w-full px-4 sm:px-5">
+        <AdvancePartnerIndicatorsSection
+          indicators={indicadores}
+          partners={filtersData.parceira || []}
         />
       </div>
     </div>

@@ -23,6 +23,7 @@ model base_auxiliar {
   dcd                String?     @db.VarChar(30)
   dca                String?     @db.VarChar(30)
   dcim               String?     @db.VarChar(30)
+  dcdm               String?     @db.VarChar(12)
   entrada            DateTime?   @db.Date
   prazo              String?     @db.VarChar(5)
   tipo               String?     @db.VarChar(30)
@@ -66,15 +67,15 @@ model base_auxiliar_ov {
   aux_referencia                                        String?     @db.VarChar(14)
   id                                                    BigInt      @id @default(autoincrement())
   tecnico_resp                                          String?     @db.VarChar(40)
-  circuitos                                             circuitos   @relation(fields: [aux_circuito], references: [id], onDelete: SetDefault, onUpdate: NoAction, map: "fk_aux_circuito")
-  municipios_base_auxiliar_ov_aux_municipioTomunicipios municipios  @relation("base_auxiliar_ov_aux_municipioTomunicipios", fields: [aux_municipio], references: [id], onDelete: SetDefault, onUpdate: NoAction, map: "fk_aux_municipio")
-  tipos                                                 tipos       @relation(fields: [aux_tipo_obra], references: [id], onDelete: SetDefault, onUpdate: NoAction, map: "fk_aux_tipo_obra")
-  turmas                                                turmas      @relation(fields: [aux_turma], references: [id], onDelete: SetDefault, onUpdate: NoAction, map: "fk_aux_turma")
+  circuitos                                             circuitos   @relation(fields: [aux_circuito], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_aux_circuito")
+  municipios_base_auxiliar_ov_aux_municipioTomunicipios municipios  @relation("base_auxiliar_ov_aux_municipioTomunicipios", fields: [aux_municipio], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_aux_municipio")
+  tipos                                                 tipos       @relation(fields: [aux_tipo_obra], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_aux_tipo_obra")
+  turmas                                                turmas      @relation(fields: [aux_turma], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_aux_turma")
   municipios                                            municipios? @relation(fields: [gpm], references: [mun], onDelete: NoAction, onUpdate: NoAction, map: "fk_municipios")
 }
 
 model capacidade_execucao {
-  id              Int       @id(map: "capacidade_execucao_nova_pkey") @default(autoincrement())
+  id              Int       @id @default(autoincrement())
   id_regional     Int
   id_turma        Int
   should_cost     Float?
@@ -99,7 +100,7 @@ model capacidade_execucao {
 }
 
 model circuitos {
-  id               Int                @id(map: "CIRCUITOS_pkey") @default(autoincrement())
+  id               Int                @id @default(autoincrement())
   circuito         String             @db.VarChar(12)
   circ_abrev       String             @db.VarChar(12)
   id_conjunto      Int
@@ -136,10 +137,12 @@ model cn52n {
   id                  BigInt    @id @default(autoincrement())
   id_obra             Int
   obras               obras     @relation(fields: [id_obra], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_obras")
+
+  @@index([id_obra], map: "idx_cn52n_id_obra")
 }
 
 model conjuntos {
-  id        Int         @id(map: "CONJUNTOS_pkey") @default(autoincrement())
+  id        Int         @id @default(autoincrement())
   conjunto  String      @db.VarChar(100)
   circuitos circuitos[]
 }
@@ -234,7 +237,7 @@ model gap_analysis {
 }
 
 model grupos {
-  id             Int              @id(map: "GRUPOS_pkey") @default(autoincrement())
+  id             Int              @id @default(autoincrement())
   grupo          String           @db.VarChar(20)
   empreendimento empreendimento[]
   plano_capex    plano_capex[]
@@ -275,6 +278,8 @@ model metas {
   turmas            turmas          @relation(fields: [id_parceira], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_parceira")
   regionais         regionais       @relation(fields: [id_regional], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_regionais")
   tipos             tipos           @relation(fields: [id_tipo], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_tipos")
+
+  @@index([id_empreendimento], map: "idx_metas_empreendimento")
 }
 
 model municipios {
@@ -311,6 +316,7 @@ model notas_d5 {
   local_instalacao          String?                       @db.VarChar(50)
   validacao_anual           Boolean?
   atualizado_em             DateTime                      @db.Timestamptz
+  motivo_d5                 Int[]
   municipios                municipios                    @relation(fields: [id_municipio], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_municipio")
   obras                     obras?                        @relation(fields: [id_obra], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_obra")
   turmas                    turmas                        @relation(fields: [id_parceira], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_parceira")
@@ -319,6 +325,9 @@ model notas_d5 {
   novo_tabela_usuarios      novo_tabela_usuarios?         @relation(fields: [id_usuario_modificador], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_usuario_modificador")
   programacoes_d5           programacoes_d5[]
   programacoesD5Reprovacoes programacoes_d5_reprovacoes[]
+
+  @@index([id_obra], map: "idx_notas_d5_id_obra")
+  @@index([motivo_d5], map: "ix_notas_d5_motivo_d5", type: Gin)
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -335,6 +344,7 @@ model novo_tabela_usuarios {
   nome                        String                        @db.VarChar(100)
   email                       String                        @db.VarChar(100)
   ativo                       Boolean?                      @default(true)
+  ultimo_acesso               DateTime                      @default(now())
   areas                       areas?                        @relation(fields: [id_area], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_area")
   turmas                      turmas                        @relation(fields: [id_turma], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_parceira")
   regionais                   regionais                     @relation(fields: [id_regional], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_regional")
@@ -361,6 +371,7 @@ model obras {
   ordem_dcd                 String?                    @db.VarChar(12)
   ordem_dca                 String?                    @db.VarChar(12)
   ordem_dcim                String?                    @db.VarChar(12)
+  ordem_dcdm                String?                    @db.VarChar(12)
   status_ov_sap             Int?
   status_pep                String?                    @db.VarChar(4)
   status_diagrama           String?                    @db.VarChar(4)
@@ -421,6 +432,14 @@ model obras {
   suspensoes                suspensoes[]
   suspensoes_retiradas      suspensoes_retiradas[]
   reclamacoesOuvidorias     reclamacoes_ouvidoria[]
+
+  @@index([diagrama], map: "idx_obras_diagrama")
+  @@index([ordem_dci], map: "idx_obras_ordem_dci")
+  @@index([ordem_dcd], map: "idx_obras_ordem_dcd")
+  @@index([ordem_dca], map: "idx_obras_ordem_dca")
+  @@index([ordem_dcim], map: "idx_obras_ordem_dcim")
+  @@index([ordem_dcdm], map: "idx_obras_ordem_dcdm")
+  @@index([id_tipo, id_status], map: "idx_obras_tipo_status")
 }
 
 model plano_capex {
@@ -443,11 +462,11 @@ model plano_capex {
   grupos      grupos    @relation(fields: [id_grupo], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_grupo")
   regionais   regionais @relation(fields: [id_regional], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_regional")
 
-  @@index([id_grupo])
+  @@index([id_grupo], map: "fki_fk_grupo")
 }
 
 model programacoes {
-  id                              Int                     @id(map: "PROGRAMACOES_pkey") @default(autoincrement())
+  id                              Int                     @id @default(autoincrement())
   id_obra                         Int
   data_prog                       DateTime                @db.Date
   prog                            Float                   @default(0)
@@ -498,7 +517,8 @@ model programacoes {
   programacoes_servicos           programacoes_servicos[]
   relatorio_execucao              relatorio_execucao[]
 
-  @@unique([id, id_obra, data_prog], map: "unique_programacoes")
+  @@unique([id, id_obra, data_prog], map: "programacoes_ID_IDOBRA_DATAPROG_key")
+  @@index([id_obra, data_prog], map: "idx_programacoes_obra_data")
 }
 
 model programacoes_reprovacoes {
@@ -523,12 +543,12 @@ model programacoes_reprovacoes {
 
 model programacoes_d5 {
   id                     Int                  @id(map: "programacoes_d5_pkey") @default(autoincrement())
-  id_nota_d5             Int                  @unique(map: "uq_programacoes_d5_nota_d5")
+  id_nota_d5             Int
   data_prog              DateTime             @db.Date
   prog                   Int
   exec                   Int?
   observacao_programacao String?
-  num_dp                 String?              @db.VarChar(8)
+  num_dp                 String?              @db.VarChar(12)
   hora_ini               DateTime?            @db.Time(6)
   hora_ter               DateTime?            @db.Time(6)
   equipe_lv              Int?
@@ -546,6 +566,7 @@ model programacoes_d5 {
   id_usuario_modificador Int
   caminhos_arquivos      String[]
   reprovada              Boolean              @default(false)
+  fiscalizacao           Boolean              @default(false)
   notas_d5               notas_d5             @relation(fields: [id_nota_d5], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_nota_d5")
   restricoes             restricoes           @relation(fields: [id_restricao], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_restricao")
   tecnicos               tecnicos             @relation(fields: [id_tecnico], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_tecnico")
@@ -580,7 +601,7 @@ model programacoes_d5_reprovacoes {
 }
 
 model programacoes_servicos {
-  id             Int          @id(map: "PROGRAMACOES_SERVICOS_pkey") @default(autoincrement())
+  id             Int          @id @default(autoincrement())
   id_servico     Int
   id_programacao Int
   prog           Float?
@@ -626,10 +647,10 @@ model reclamacoes_ouvidoria {
 model recursos_contingencia {
   id                    Int                  @id @default(autoincrement())
   dia_disponibilidade   DateTime             @db.Date
-  tipo_recurso_mao_obra String               @db.VarChar(100)
-  quantidade_mao_obra   Int                  @default(0)
-  tipo_recurso_equipe   String               @db.VarChar(100)
-  quantidade_equipe     Int                  @default(0)
+  tipo_recurso_mao_obra String?              @db.VarChar(100)
+  quantidade_mao_obra   Int?
+  tipo_recurso_equipe   String?              @db.VarChar(100)
+  quantidade_equipe     Int?
   disponibilizado_csd   String               @db.VarChar(100)
   id_usuario            Int
   criado_em             DateTime             @default(now()) @db.Timestamp(6)
@@ -639,7 +660,7 @@ model recursos_contingencia {
 }
 
 model regionais {
-  id                   Int                    @id(map: "REGIONAIS_pkey") @default(autoincrement())
+  id                   Int                    @id @default(autoincrement())
   regional             String                 @db.VarChar(20)
   csd                  String?                @db.VarChar(4)
   gestor               String?                @db.VarChar(20)
@@ -695,6 +716,7 @@ model relatorio_execucao {
   instalacao_equipamento_retirado      String?
   referencia_chave_provisoria_retirada String?               @db.VarChar(25)
   caminho_arquivo                      String?               @db.VarChar(420)
+  caminhos_arquivos                    String[]
   criado_em                            DateTime?             @default(now()) @db.Timestamp(6)
   modificado_por                       Int?
   modificado_em                        DateTime?             @default(now()) @db.Timestamptz(6)
@@ -763,7 +785,7 @@ model restricoes_publicacoes {
 }
 
 model servicos {
-  id                    Int                     @id(map: "SERVICOS_pkey") @default(autoincrement())
+  id                    Int                     @id @default(autoincrement())
   id_obra               Int
   ponto                 String                  @db.VarChar(15)
   operacao              String                  @db.VarChar(30)
@@ -775,7 +797,7 @@ model servicos {
   id_material           Int?
   viabilizado           Float?
   numero_operacao       String?                 @db.VarChar(10)
-  descricao_operacao    String?                 @db.VarChar(100)
+  descricao_operacao    String                  @db.VarChar(100)
   programacoes_servicos programacoes_servicos[]
   materiais             materiais?              @relation(fields: [id_material], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_materiais")
   obras                 obras                   @relation(fields: [id_obra], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_obras")
@@ -798,7 +820,7 @@ model servicos_contratos {
 }
 
 model status {
-  id                   Int                    @id(map: "STATUS_pkey") @default(autoincrement())
+  id                   Int                    @id @default(autoincrement())
   status               String?                @db.VarChar(25)
   onde                 String?                @db.VarChar(20)
   obras                obras[]
@@ -813,14 +835,14 @@ model status_programacao {
 }
 
 model status_sap {
-  id         Int     @id(map: "STATUS SAP_pkey") @default(autoincrement())
+  id         Int     @id @default(autoincrement())
   codigo_sap String? @db.VarChar(2)
   status_sap String? @db.VarChar(50)
   obras      obras[]
 }
 
 model subgrupo {
-  id       Int     @id(map: "SUBGRUPO_pkey") @default(autoincrement())
+  id       Int     @id @default(autoincrement())
   subgrupo String  @db.VarChar(20)
   id_grupo Int
   grupos   grupos  @relation(fields: [id_grupo], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_grupos")
@@ -855,7 +877,7 @@ model tecnicos {
 }
 
 model tipos {
-  id               Int                @id(map: "TIPOS_pkey") @default(autoincrement())
+  id               Int                @id @default(autoincrement())
   tipo_obra        String             @db.VarChar(30)
   tipo_abrev       String             @db.VarChar(15)
   descricao_sap    String?            @db.VarChar(40)
@@ -874,26 +896,27 @@ model tipos {
 }
 
 model turmas {
-  id                    Int                     @id(map: "TURMAS_pkey") @default(autoincrement())
-  turma                 String                  @db.VarChar(15)
-  turma_abrev           String?                 @db.VarChar(5)
-  deposito_atual        String?                 @db.VarChar(4)
-  turma_sap             String?                 @db.VarChar(9)
-  contrato              String?                 @db.VarChar(10)
-  fornecedor            String?                 @db.VarChar(50)
-  id_regional           Int
-  centro                String?                 @db.VarChar(5)
-  base_auxiliar_ov      base_auxiliar_ov[]
-  capacidade_execucao   capacidade_execucao[]
-  equipes               equipes[]
-  metas                 metas[]
-  notas_d5              notas_d5[]
-  novo_tabela_usuarios  novo_tabela_usuarios[]
-  obras                 obras[]
-  recursos_contingencia recursos_contingencia[]
-  servicos_contratos    servicos_contratos[]
-  valores_contratos     valores_contratos[]
-  reclamacoesOuvidorias reclamacoes_ouvidoria[]
+  id                            Int                             @id(map: "TURMAS_pkey") @default(autoincrement())
+  turma                         String                          @db.VarChar(15)
+  turma_abrev                   String?                         @db.VarChar(5)
+  deposito_atual                String?                         @db.VarChar(4)
+  turma_sap                     String?                         @db.VarChar(9)
+  contrato                      String?                         @db.VarChar(10)
+  fornecedor                    String?                         @db.VarChar(50)
+  id_regional                   Int
+  centro                        String?                         @db.VarChar(5)
+  base_auxiliar_ov              base_auxiliar_ov[]
+  capacidade_execucao           capacidade_execucao[]
+  equipes                       equipes[]
+  metas                         metas[]
+  notas_d5                      notas_d5[]
+  novo_tabela_usuarios          novo_tabela_usuarios[]
+  obras                         obras[]
+  recursos_contingencia         recursos_contingencia[]
+  servicos_contratos            servicos_contratos[]
+  valores_contratos             valores_contratos[]
+  reclamacoesOuvidorias         reclamacoes_ouvidoria[]
+  avanca_parceiro_monitoramento avanca_parceiro_monitoramento[]
 }
 
 model valores_contratos {
@@ -902,6 +925,77 @@ model valores_contratos {
   id_turma       Int
   valor_contrato Decimal? @db.Decimal(15, 2)
   turmas         turmas   @relation(fields: [id_turma], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_turmas")
+}
+
+model avanca_parceiro_indicadores {
+  id                                    Int      @id @default(autoincrement())
+  baseline_proc_num_semanas_prog        Decimal  @db.Decimal(10, 2)
+  meta_proc_num_semanas_prog            Decimal? @db.Decimal(10, 2)
+  baseline_proc_aderencia_restr         Decimal  @db.Decimal(5, 2)
+  meta_proc_aderencia_restr             Decimal? @db.Decimal(5, 2)
+  baseline_proc_aderencia_prog          Decimal  @db.Decimal(5, 2)
+  meta_proc_aderencia_prog              Decimal? @db.Decimal(5, 2)
+  baseline_prazo_aderencia_exec         Decimal  @db.Decimal(5, 2)
+  meta_prazo_aderencia_exec             Decimal? @db.Decimal(5, 2)
+  baseline_prazo_multas                 Decimal  @db.Decimal(15, 2)
+  meta_prazo_multas                     Decimal? @db.Decimal(15, 2)
+  baseline_prazo_backlog                Int
+  meta_prazo_backlog                    Int?
+  baseline_retr_tempo_d5                Int
+  meta_retr_tempo_d5                    Int?
+  baseline_retr_backlog_d5_qtd          Int
+  meta_retr_backlog_d5_qtd              Int?
+  baseline_retr_backlog_d5_valor        Decimal  @db.Decimal(15, 2)
+  meta_retr_backlog_d5_valor            Decimal? @db.Decimal(15, 2)
+  baseline_wpa_ociosidade               Int
+  meta_wpa_ociosidade                   Int?
+  baseline_wpa_saida_base_tms           Int
+  meta_wpa_saida_base_tms               Int?
+  baseline_wpa_ocupacao                 Decimal  @db.Decimal(5, 2)
+  meta_wpa_ocupacao                     Decimal? @db.Decimal(5, 2)
+  baseline_wpa_aderencia_disp           Decimal  @db.Decimal(5, 2)
+  meta_wpa_aderencia_disp               Decimal? @db.Decimal(5, 2)
+  baseline_retr_taxa                    Decimal  @db.Decimal(5, 2)
+  meta_retr_taxa                        Decimal? @db.Decimal(5, 2)
+  baseline_clientes_entrada_reclamacoes Int
+  meta_clientes_entrada_reclamacoes     Int?
+  baseline_clientes_fora_prazo          Decimal  @db.Decimal(5, 2)
+  meta_clientes_fora_prazo              Decimal? @db.Decimal(5, 2)
+  baseline_clientes_procedencia         Decimal  @db.Decimal(5, 2)
+  meta_clientes_procedencia             Decimal? @db.Decimal(5, 2)
+}
+
+model avanca_parceiro_monitoramento {
+  id                          Int      @id @default(autoincrement())
+  id_parceira                 Int
+  ano_referencia              Int
+  mes_referencia              Int
+  proc_num_semanas_prog       Decimal  @db.Decimal(10, 2)
+  proc_aderencia_elim_restr   Decimal  @db.Decimal(5, 2)
+  proc_aderencia_prog         Decimal  @db.Decimal(5, 2)
+  prazo_aderencia_exec        Decimal  @db.Decimal(5, 2)
+  prazo_multas                Decimal  @db.Decimal(15, 2)
+  prazo_backlog_vencidas      Int
+  retr_tempo_resol_d5         Int
+  retr_backlog_d5_qtd         Int
+  retr_backlog_d5_valor       Decimal  @db.Decimal(15, 2)
+  wpa_ociosidade              Int
+  wpa_tms_saida_base          Int
+  wpa_ocupacao                Decimal  @db.Decimal(5, 2)
+  wpa_aderencia_disp          Decimal  @db.Decimal(5, 2)
+  retr_taxa                   Decimal  @db.Decimal(5, 2)
+  cli_entrada_reclamacoes     Int
+  cli_reclamacoes_fora_prazo  Decimal  @db.Decimal(5, 2)
+  cli_procedencia_reclamacoes Decimal  @db.Decimal(5, 2)
+  proc_reflexao               String
+  prazo_reflexao              String
+  retr_reflexao               String
+  wpa_reflexao                String
+  cli_reflexao                String
+  criado_em                   DateTime @default(now()) @db.Timestamp(6)
+  turmas                      turmas   @relation(fields: [id_parceira], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_parceira")
+
+  @@unique([id_parceira, ano_referencia, mes_referencia], name: "uk_parceira_periodo", map: "uk_avanca_parceiro_monitoramento")
 }
 
 view exportacao_obras_executadas {

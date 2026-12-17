@@ -23,11 +23,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { AreaEditGuard } from 'src/core/guards/newPermission.guard';
-
-interface CustomRequest extends Request {
-  idParceira?: number;
-  insufficientPermission?: boolean;
-}
+import { AuthenticatedRequest } from 'src/interface/types';
 
 @Controller('obras')
 export class WorksUpdateController {
@@ -64,13 +60,15 @@ export class WorksUpdateController {
   async Update(
     @Param('id', ParseIntPipe) id: number,
     @Body() data: UpdateWorkDTO,
-    @Req() req: CustomRequest,
+    @Req() req: AuthenticatedRequest,
   ) {
-    await this.handleWorkUpdateService.update(
-      data,
-      id,
-      req.insufficientPermission,
-    );
+    const { userType, partnerId } = req.user;
+
+    await this.handleWorkUpdateService.update(data, id, {
+      userType,
+      partnerId,
+    });
+
     return {
       statusCode: HttpStatus.OK,
       message: 'Obra atualizada com sucesso',

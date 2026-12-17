@@ -1,240 +1,284 @@
-import type { Mock } from 'vitest';
-import { compare, genSalt, hash } from 'bcrypt';
-import { AuthService } from 'src/application/usecases/auth.service';
-import { UsersService } from 'src/application/usecases/users.service';
-import { TipoUsuario, User } from 'src/domain/entities/user.entity';
-import { AUTH_REPOSITORY } from 'src/domain/repositories/IAuthRepository';
-import { RegisterUserDTO } from 'src/interface/dtos/registerUserDto';
-import { generateRandomPassword } from 'src/utils/generatePassword';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 
-import { BadRequestException, UnauthorizedException } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
-import { Test, TestingModule } from '@nestjs/testing';
+// vi.hoisted: o mock tem de existir antes de o vi.mock (que sobe para o topo) correr
+const { compareMock } = vi.hoisted(() => ({ compareMock: vi.fn() }));
 
 vi.mock('bcrypt', () => ({
-  compare: vi.fn(),
-  hash: vi.fn(),
-  genSalt: vi.fn(),
+  compare: compareMock,
+  default: { compare: compareMock }, // cobre também o import por omissão
 }));
 
-const mockAuthRepository = {
-  register: vi.fn(),
-};
+vi.mock('src/application/usecases/users.service', () => ({
+  UsersService: class {},
+}));
 
-vi.mock('src/utils/generatePassword');
+import type { JwtService } from '@nestjs/jwt';
+// Ajuste os caminhos para a localização real dos ficheiros
+import type { RegisterUserInput } from 'src/application/types';
+import { AuthService } from 'src/application/usecases/auth.service';
+import type { UsersService } from 'src/application/usecases/users.service';
+import type { UserRecord } from 'src/domain/types';
 
-const registerUser: RegisterUserDTO = {
-  username: 'username',
-  senha: 'teste123',
-  nome: 'test',
-  email: 'teste@gmail.com',
-  id_regional: 1,
-  id_turma: 2,
-  id_area: 8,
-  is_admin: true,
-  tipo_usuario: TipoUsuario.INTERNO,
-  permissao_edicao: true,
-};
+const CREDENTIALS = { username: 'joao.silva', password: 'senha-correta' };
+const ACCESS_TOKEN = 'jwt.token.assinado';
 
-const loginUser = {
+const buildUser = (overrides: Record<string, unknown> = {}) => ({
   id: 1,
-  username: 'username',
-  senha: 'teste123',
-  nome: 'test',
-  email: 'teste@gmail.com',
-  id_regional: 1,
-  id_turma: 2,
-  id_area: 8,
-  is_admin: true,
-  tipo_usuario: TipoUsuario.INTERNO,
-  permissao_edicao: true,
-  ativo: true,
-};
+  username: 'joao.silva',
+  password: 'hashed-password',
+  regionalId: 5,
+  name: 'João Silva',
+  email: 'joao.silva@edp.com',
+  isAdmin: false,
+  editPermission: true,
+  partnerId: 10,
+  areaId: 8,
+  userType: 'INTERNO',
+  assertCanAuthenticate: vi.fn(),
+  ...overrides,
+});
 
 describe('AuthService', () => {
-  let authService: AuthService;
-  let usersService: UsersService;
-  let jwtService: JwtService;
+  let service: AuthService;
+  let usersService: { findUser: Mock; registerAccess: Mock; createUser: Mock };
+  let jwtService: { signAsync: Mock };
+  let user: ReturnType<typeof buildUser>;
 
-  beforeEach(async () => {
-    vi.resetAllMocks();
+  beforeEach(() => {
+    vi.clearAllMocks();
 
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        AuthService,
-        {
-          provide: UsersService,
-          useValue: {
-            findUser: vi.fn(),
-            registerUser: vi.fn(),
-          },
-        },
-        {
-          provide: JwtService,
-          useValue: {
-            signAsync: vi.fn(),
-            sign: vi.fn(),
-          },
-        },
-        {
-          provide: AUTH_REPOSITORY,
-          useValue: mockAuthRepository,
-        },
-      ],
-    }).compile();
+    user = buildUser();
+    usersService = {
+      findUser: vi.fn().mockResolvedValue(user),
+      registerAccess: vi.fn().mockResolvedValue(undefined),
+      createUser: vi.fn(),
+    };
+    jwtService = { signAsync: vi.fn().mockResolvedValue(ACCESS_TOKEN) };
+    compareMock.mockResolvedValue(true);
 
-    authService = module.get<AuthService>(AuthService);
-    usersService = module.get<UsersService>(UsersService);
-    jwtService = module.get<JwtService>(JwtService);
+    service = new AuthService(
+      usersService as unknown as UsersService,
+      jwtService as unknown as JwtService,
+    );
   });
 
   describe('login', () => {
-    it('should throw NotFoundExpection if user is not found', async () => {
-      vi.spyOn(usersService, 'findUser').mockResolvedValue(null);
+    describe('sucesso', () => {
+      it('should look up the user by username', async () => {
+        await service.login(CREDENTIALS);
 
-      await expect(authService.login('7081545', 'pedro132')).rejects.toThrow(
-        new UnauthorizedException('Usuário ou senha inválidos'),
-      );
+        expect(usersService.findUser).toHaveBeenCalledWith('joao.silva');
+      });
+
+      it('should compare the password with the stored hash', async () => {
+        await service.login(CREDENTIALS);
+
+        expect(compareMock).toHaveBeenCalledWith(
+          'senha-correta',
+          'hashed-password',
+        );
+      });
+
+      it('should register the access of the user', async () => {
+        await service.login(CREDENTIALS);
+
+        expect(usersService.registerAccess).toHaveBeenCalledWith(1);
+      });
+
+      it('should sign the token with the expected payload (without the password)', async () => {
+        await service.login(CREDENTIALS);
+
+        expect(jwtService.signAsync).toHaveBeenCalledTimes(1);
+        expect(jwtService.signAsync).toHaveBeenCalledWith({
+          sub: 1,
+          username: 'joao.silva',
+          userType: 'INTERNO',
+          isAdmin: false,
+          editPermission: true,
+          partnerId: 10,
+          areaId: 8,
+        });
+      });
+
+      it('should return the user data with the access token and without the password', async () => {
+        const result = await service.login(CREDENTIALS);
+
+        expect(result).toStrictEqual({
+          id: 1,
+          username: 'joao.silva',
+          regionalId: 5,
+          name: 'João Silva',
+          email: 'joao.silva@edp.com',
+          accessToken: ACCESS_TOKEN,
+          isAdmin: false,
+          editPermission: true,
+          partnerId: 10,
+          areaId: 8,
+          userType: 'INTERNO',
+        });
+        expect(result).not.toHaveProperty('password');
+      });
+
+      it('should run the steps in order: password → status → access → token', async () => {
+        await service.login(CREDENTIALS);
+
+        const order = [
+          compareMock.mock.invocationCallOrder[0],
+          user.assertCanAuthenticate.mock.invocationCallOrder[0],
+          usersService.registerAccess.mock.invocationCallOrder[0],
+          jwtService.signAsync.mock.invocationCallOrder[0],
+        ];
+        expect(order).toEqual([...order].sort((a, b) => a - b));
+      });
+
+      it('should keep null optional fields (e.g. user without partner)', async () => {
+        usersService.findUser.mockResolvedValue(
+          buildUser({ partnerId: null, regionalId: null }),
+        );
+
+        const result = await service.login(CREDENTIALS);
+
+        expect(result.partnerId).toBeNull();
+        expect(result.regionalId).toBeNull();
+        expect(jwtService.signAsync).toHaveBeenCalledWith(
+          expect.objectContaining({ partnerId: null }),
+        );
+      });
     });
 
-    it('should throw UnauthorizedExpection if password is incorrect', async () => {
-      vi
-        .spyOn(usersService, 'findUser')
-        .mockResolvedValue(new User(loginUser));
-      (compare as Mock).mockResolvedValue(false);
+    describe('credenciais inválidas', () => {
+      it.each([null, undefined])(
+        'should throw Unauthorized when the user is %s',
+        async (value) => {
+          usersService.findUser.mockResolvedValue(value);
 
-      await expect(
-        authService.login('username', 'wrong_password'),
-      ).rejects.toThrow(
-        new UnauthorizedException('Usuário ou senha inválidos'),
+          await expect(service.login(CREDENTIALS)).rejects.toThrow(
+            new UnauthorizedException('Credenciais inválidas'),
+          );
+          expect(compareMock).not.toHaveBeenCalled();
+        },
       );
+
+      it('should throw Unauthorized when the password is wrong', async () => {
+        compareMock.mockResolvedValue(false);
+
+        await expect(service.login(CREDENTIALS)).rejects.toThrow(
+          new UnauthorizedException('Credenciais inválidas'),
+        );
+      });
+
+      it('should use the same error for unknown user and wrong password', async () => {
+        usersService.findUser.mockResolvedValueOnce(null);
+        const unknownUser = await service.login(CREDENTIALS).catch((e) => e);
+
+        compareMock.mockResolvedValueOnce(false);
+        const wrongPassword = await service.login(CREDENTIALS).catch((e) => e);
+
+        expect(unknownUser).toBeInstanceOf(UnauthorizedException);
+        expect(wrongPassword).toBeInstanceOf(UnauthorizedException);
+        expect(unknownUser.getResponse()).toEqual(wrongPassword.getResponse());
+      });
+
+      it('should not check the account status, register access or sign a token', async () => {
+        compareMock.mockResolvedValue(false);
+
+        await expect(service.login(CREDENTIALS)).rejects.toThrow(
+          UnauthorizedException,
+        );
+
+        expect(user.assertCanAuthenticate).not.toHaveBeenCalled();
+        expect(usersService.registerAccess).not.toHaveBeenCalled();
+        expect(jwtService.signAsync).not.toHaveBeenCalled();
+      });
+
+      it('should not reveal that an inactive account exists when the password is wrong', async () => {
+        user.assertCanAuthenticate.mockImplementation(() => {
+          throw new ForbiddenException('Utilizador inativo');
+        });
+        compareMock.mockResolvedValue(false);
+
+        await expect(service.login(CREDENTIALS)).rejects.toThrow(
+          UnauthorizedException,
+        );
+      });
     });
 
-    it('should throw BadRequestException if user is not active', async () => {
-      vi.spyOn(usersService, 'findUser').mockResolvedValue({
-        ...loginUser,
-        ativo: false,
-      } as User);
+    describe('conta sem permissão para autenticar', () => {
+      beforeEach(() => {
+        user.assertCanAuthenticate.mockImplementation(() => {
+          throw new ForbiddenException('Utilizador inativo');
+        });
+      });
 
-      await expect(authService.login('username', 'teste123')).rejects.toThrow(
-        new BadRequestException('Usuário está inativo no sistema'),
-      );
+      it('should propagate the error of assertCanAuthenticate', async () => {
+        await expect(service.login(CREDENTIALS)).rejects.toThrow(
+          new ForbiddenException('Utilizador inativo'),
+        );
+      });
+
+      it('should not register access nor sign a token', async () => {
+        await expect(service.login(CREDENTIALS)).rejects.toThrow();
+
+        expect(usersService.registerAccess).not.toHaveBeenCalled();
+        expect(jwtService.signAsync).not.toHaveBeenCalled();
+      });
     });
 
-    it('should return user and access_token if login is successful', async () => {
-      const access_token = 'jwt_token';
+    describe('falhas das dependências', () => {
+      it('should propagate errors from findUser', async () => {
+        usersService.findUser.mockRejectedValue(new Error('DB error'));
 
-      vi
-        .spyOn(usersService, 'findUser')
-        .mockResolvedValue(new User(loginUser));
-      (compare as Mock).mockResolvedValue(true);
-      vi.spyOn(jwtService, 'signAsync').mockResolvedValue(access_token);
+        await expect(service.login(CREDENTIALS)).rejects.toThrow('DB error');
+      });
 
-      const result = await authService.login('username', 'teste123');
+      it('should not sign a token when registerAccess fails', async () => {
+        usersService.registerAccess.mockRejectedValue(new Error('DB error'));
 
-      expect(result).toEqual({
-        id: loginUser.id,
-        id_area: loginUser.id_area,
-        id_turma: loginUser.id_turma,
-        id_regional: loginUser.id_regional,
-        is_admin: loginUser.is_admin,
-        permissao_edicao: loginUser.permissao_edicao,
-        tipo_usuario: loginUser.tipo_usuario,
-        username: loginUser.username,
-        nome_usuario: loginUser.nome,
-        email: loginUser.email,
-        access_token: access_token,
+        await expect(service.login(CREDENTIALS)).rejects.toThrow('DB error');
+        expect(jwtService.signAsync).not.toHaveBeenCalled();
+      });
+
+      it('should propagate errors from signAsync', async () => {
+        jwtService.signAsync.mockRejectedValue(
+          new Error('secretOrPrivateKey must have a value'),
+        );
+
+        await expect(service.login(CREDENTIALS)).rejects.toThrow(
+          'secretOrPrivateKey must have a value',
+        );
       });
     });
   });
 
   describe('register', () => {
-    it('should throw BadRequestExpection when user already exists', async () => {
-      vi
-        .spyOn(usersService, 'findUser')
-        .mockResolvedValue(new User(loginUser));
+    const input = {
+      username: 'maria.santos',
+      password: 'nova-senha',
+      name: 'Maria Santos',
+    } as unknown as RegisterUserInput;
 
-      await expect(authService.register(loginUser)).rejects.toThrow(
-        new BadRequestException('Nome de usuário já está em uso.'),
-      );
+    it('should delegate to usersService.createUser and return the created user', async () => {
+      const created = {
+        id: 2,
+        username: 'maria.santos',
+      } as unknown as UserRecord;
+      usersService.createUser.mockResolvedValue(created);
+
+      const result = await service.register(input);
+
+      expect(usersService.createUser).toHaveBeenCalledWith(input);
+      expect(result).toBe(created);
     });
 
-    it('should throw BadRequestExpection when password not sent', async () => {
-      vi.spyOn(usersService, 'findUser').mockResolvedValue(undefined);
-
-      await expect(
-        authService.register({ ...loginUser, senha: undefined }),
-      ).rejects.toThrow(
-        new BadRequestException('A senha do usuário tem que ser enviada.'),
-      );
-    });
-
-    it('should throw BadRequestExpection the internal user does not have a defined area.', async () => {
-      vi.spyOn(usersService, 'findUser').mockResolvedValue(null);
-
-      await expect(
-        authService.register({ ...registerUser, id_area: undefined }),
-      ).rejects.toThrow(
-        new BadRequestException(
-          'Usuários internos devem possuir uma área vinculada.',
-        ),
-      );
-    });
-
-    it('should be set the partner user area to null', async () => {
-      const salt = 10;
-      const hashedPassword = 'hashPassword';
-
-      vi.spyOn(usersService, 'findUser').mockResolvedValue(
-        new User({
-          ...registerUser,
-          tipo_usuario: TipoUsuario.PARCEIRA,
-          ativo: true,
-        }),
+    it('should propagate errors from createUser', async () => {
+      usersService.createUser.mockRejectedValue(
+        new Error('Utilizador já existe'),
       );
 
-      vi.spyOn(usersService, 'findUser').mockResolvedValue(null);
-
-      (genSalt as Mock).mockResolvedValue(salt);
-      (hash as Mock).mockResolvedValue(hashedPassword);
-
-      await authService.register({
-        ...registerUser,
-        senha: hashedPassword,
-        tipo_usuario: TipoUsuario.PARCEIRA,
-      });
-
-      expect(mockAuthRepository.register).toHaveBeenCalledWith({
-        ...registerUser,
-        senha: hashedPassword,
-        id_area: null,
-        tipo_usuario: 'PARCEIRA',
-        ativo: true,
-      });
-    });
-
-    it('should create user and return user', async () => {
-      const salt = 10;
-      const hashedPassword = 'hashPassword';
-
-      vi.spyOn(usersService, 'findUser').mockResolvedValue(null);
-
-      (genSalt as Mock).mockResolvedValue(salt);
-      (hash as Mock).mockResolvedValue(hashedPassword);
-
-      const user = new User({
-        ...registerUser,
-        senha: hashedPassword,
-        ativo: true,
-      });
-
-      vi.spyOn(usersService, 'findUser').mockResolvedValue(null);
-      mockAuthRepository.register.mockResolvedValue(user);
-      (generateRandomPassword as Mock).mockReturnValue('hashPassword');
-
-      const result = await authService.register(registerUser);
-
-      expect(result).toEqual(user);
+      await expect(service.register(input)).rejects.toThrow(
+        'Utilizador já existe',
+      );
     });
   });
 });

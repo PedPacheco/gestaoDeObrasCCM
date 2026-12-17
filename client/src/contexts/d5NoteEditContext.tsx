@@ -1,19 +1,18 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import {
   createContext,
   ReactNode,
   useCallback,
-  useContext,
   useMemo,
   useState,
   useTransition,
 } from "react";
-import { useRouter } from "next/navigation";
 
+import { updateD5NoteAction } from "@/actions/d5Notes";
 import { useUser } from "@/contexts/userContext";
 import { useFeedback } from "@/hooks/useFeedback";
-import { updateD5NoteAction } from "@/actions/d5Notes";
 
 export interface UpdateD5NotePayload {
   partnerId?: number;
@@ -102,7 +101,7 @@ export function D5NoteEditProvider({
   const [form, setForm] = useState(baseline);
 
   const readOnly =
-    permissions?.tipo_usuario === "PARCEIRA" || !permissions?.permissao_edicao;
+    permissions?.userType === "PARCEIRA" || !permissions?.editPermission;
 
   const payload = useMemo(() => buildPayload(baseline, form), [baseline, form]);
   const dirty = Object.keys(payload).length > 0;

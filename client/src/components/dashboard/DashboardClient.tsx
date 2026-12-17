@@ -43,7 +43,7 @@ export default function DashboardClient({
 }: Props) {
   const { permissions } = useUser();
   const isLoaded = permissions !== null && permissions !== undefined;
-  const isRestricted = permissions?.id_area === RESTRICTED_AREA;
+  const isRestricted = permissions?.areaId === RESTRICTED_AREA;
 
   const [activeTab, setActiveTab] = useState<Tab>(initialTab);
 

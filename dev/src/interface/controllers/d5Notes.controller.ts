@@ -24,6 +24,9 @@ import {
   AreaEditGuard,
   AreaViewGuard,
 } from 'src/core/guards/newPermission.guard';
+import { CleanupUploadsOnErrorInterceptor } from 'src/core/interceptors/cleanupUploadsOnError.interceptor';
+import { UploadSignaturePipe } from 'src/core/pipes/uploadSignature.pipe';
+import { DOCUMENT_UPLOAD_PRESET } from 'src/shared/upload/uploadPresets';
 import {
   CreateProgramacaoD5Dto,
   D5NotesFiltersDTO,
@@ -32,11 +35,8 @@ import {
   UpdateD5NoteDTO,
   UpdateScheduleD5Dto,
 } from '../dtos/d5NotesDTO';
-
-interface CustomRequest extends Request {
-  idParceira?: number;
-  user: any;
-}
+import { applyPartnerScope } from '../helpers/applyPartnerScope.helper';
+import { AuthenticatedRequest } from '../types';
 
 @Controller('notas-d5')
 export class D5NotesController {
@@ -47,24 +47,13 @@ export class D5NotesController {
     private manageD5NoteService: ManageD5NoteService,
   ) {}
 
-  private applyFilters<T extends { idParceira?: number | number[] }>(
-    filters: T,
-    req: CustomRequest,
-  ): T {
-    if (req.user.tipo_usuario === 'PARCEIRA') {
-      return { ...filters, idParceira: req.idParceira };
-    }
-
-    return filters;
-  }
-
   @Get()
   @UseGuards(AreaViewGuard({ allowedAreas: [8, 1] }))
   async getAll(
     @Query() d5NoteFilters: D5NotesFiltersDTO,
-    @Req() req: CustomRequest,
+    @Req() req: AuthenticatedRequest,
   ) {
-    const filters = this.applyFilters(d5NoteFilters, req);
+    const filters = applyPartnerScope(d5NoteFilters, req);
     const response = await this.findD5NotesService.get(filters);
 
     return {
@@ -78,9 +67,9 @@ export class D5NotesController {
   @UseGuards(AreaViewGuard({ allowedAreas: [8, 1] }))
   async getSchedules(
     @Query() d5NoteFilters: D5NotesSchedulesFiltersDTO,
-    @Req() req: CustomRequest,
+    @Req() req: AuthenticatedRequest,
   ) {
-    const filters = this.applyFilters(d5NoteFilters, req);
+    const filters = applyPartnerScope(d5NoteFilters, req);
 
     const response =
       await this.findD5NotesSchedules.findD5NotesSchedules(filters);
@@ -100,6 +89,22 @@ export class D5NotesController {
     return {
       statusCode: HttpStatus.OK,
       message: 'Reprovações da nota D5 retornadas com sucesso',
+      data: response,
+    };
+  }
+
+  @Get('/dashboard')
+  @UseGuards(AreaViewGuard({ allowedAreas: [8, 1] }))
+  async getDashboard(
+    @Query() d5NoteFilters: D5NotesFiltersDTO,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    const filters = applyPartnerScope(d5NoteFilters, req);
+    const response = await this.findD5NotesService.getDashboard(filters);
+
+    return {
+      statusCode: HttpStatus.OK,
+      message: 'Dashboard de Notas D5 retornado com sucesso',
       data: response,
     };
   }
@@ -143,7 +148,7 @@ export class D5NotesController {
   async updateD5Notes(
     @Param('id', ParseIntPipe) id: number,
     @Body() data: UpdateD5NoteDTO,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
   ) {
     await this.manageD5NoteService.update(id, data, req.user.sub);
 
@@ -155,12 +160,15 @@ export class D5NotesController {
 
   @Put('/programacoes/:id')
   @UseGuards(AreaEditGuard({ allowedAreas: [8] }))
-  @UseInterceptors(FilesInterceptor('files', 5))
+  @UseInterceptors(
+    FilesInterceptor('files', DOCUMENT_UPLOAD_PRESET.maxFiles),
+    CleanupUploadsOnErrorInterceptor,
+  )
   async updateD5NotesSchedule(
     @Param('id', ParseIntPipe) id: number,
-    @UploadedFiles() files: Express.Multer.File[],
+    @UploadedFiles(UploadSignaturePipe) files: Express.Multer.File[],
     @Body() data: UpdateScheduleD5Dto,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
   ) {
     await this.manageD5NoteScheduleService.update(
       id,
@@ -191,7 +199,7 @@ export class D5NotesController {
   async rejectD5Schedules(
     @Param('id', ParseIntPipe) id: number,
     @Body() data: RejectD5ScheduleDTO[],
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
   ) {
     await this.manageD5NoteScheduleService.reject(id, data, req.user.sub);
 

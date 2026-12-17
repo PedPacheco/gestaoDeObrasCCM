@@ -26,6 +26,7 @@ interface SelectProps<T> {
   displayKey?: string;
   backgroundColor?: string;
   textColor?: string;
+  marginBottom?: string;
 }
 
 type SelectItem = string | number;
@@ -39,6 +40,7 @@ export function MultipleSelectComponent<T>({
   displayKey,
   backgroundColor,
   textColor,
+  marginBottom = "0.5rem",
 }: SelectProps<T>) {
   const { fieldSx, paperSx } = useFilterStyles(backgroundColor, textColor);
 
@@ -70,6 +72,7 @@ export function MultipleSelectComponent<T>({
   };
 
   return (
+<<<<<<< HEAD
     <FormControl
       {...filterRootProps}
       sx={{ ...filterRootProps.sx, ...fieldSx }}
@@ -113,6 +116,13 @@ export function MultipleSelectComponent<T>({
           </Box>
         )}
         MenuProps={{ slotProps: { paper: { sx: paperSx } } }}
+=======
+    <>
+      <FormControl
+        className="lg:ml-4 lg:first:ml-0 w-full"
+        sx={{ marginBottom }}
+        size="small"
+>>>>>>> f680b034ca8f293a24403a45681b93c62c906c18
       >
         {menuItems.map((item) => {
           const value = getValue(item);

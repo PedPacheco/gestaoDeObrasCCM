@@ -28,6 +28,10 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
+import { CleanupUploadsOnErrorInterceptor } from 'src/core/interceptors/cleanupUploadsOnError.interceptor';
+import { UploadSignaturePipe } from 'src/core/pipes/uploadSignature.pipe';
+import { AuthenticatedRequest } from 'src/interface/types';
+import { DOCUMENT_UPLOAD_PRESET } from 'src/shared/upload/uploadPresets';
 
 @Controller('programacao')
 export class SchedulesActionsController {
@@ -40,10 +44,13 @@ export class SchedulesActionsController {
 
   @Post()
   @UseGuards(AreaEditGuard({ allowedAreas: [8] }))
-  async addSchedules(@Body() schedulesData: SchedulesDataDTO, @Req() req: any) {
-    const idUser = req.user.sub;
+  async addSchedules(
+    @Body() schedulesData: SchedulesDataDTO,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    const userId = req.user.sub;
 
-    const data = { ...schedulesData, idUser };
+    const data = { ...schedulesData, userId };
 
     const id = await this.handleAddScheduleService.add(data);
 
@@ -58,15 +65,15 @@ export class SchedulesActionsController {
   @UseGuards(AreaEditGuard({ allowedAreas: [8] }))
   async newAddSchedules(
     @Body() schedulesData: CreateScheduleWithServicesDTO,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
   ) {
-    const idUser = req.user.sub;
+    const userId = req.user.sub;
 
     const data = {
       ...schedulesData,
       schedule: {
         ...schedulesData.schedule,
-        idUser,
+        userId,
       },
     };
 
@@ -128,19 +135,16 @@ export class SchedulesActionsController {
   async updateSchedules(
     @Param('id', ParseIntPipe) id: number,
     @Body() schedulesData: NewSchedulesDataDTO,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
   ) {
-    let permission: boolean;
+    const { userType, partnerId, sub } = req.user;
 
-    if (req.insufficientPermission !== undefined) {
-      permission = req.insufficientPermission;
-    }
+    const data = { id, userId: sub, ...schedulesData };
 
-    const idUser = req.user.sub;
-
-    const data = { id, idUser, ...schedulesData };
-
-    await this.handleSchedulesUpdateService.newUpdate(data, permission);
+    await this.handleSchedulesUpdateService.newUpdate(data, {
+      userType,
+      partnerId,
+    });
 
     return {
       statusCode: HttpStatus.NO_CONTENT,
@@ -150,32 +154,36 @@ export class SchedulesActionsController {
 
   @Patch(':id')
   @UseGuards(AreaEditGuard({ allowedAreas: [8] }))
-  @UseInterceptors(FilesInterceptor('files'))
+  @UseInterceptors(
+    FilesInterceptor('files', DOCUMENT_UPLOAD_PRESET.maxFiles),
+    CleanupUploadsOnErrorInterceptor,
+  )
   async oldUpdateSchedules(
     @Param('id', ParseIntPipe) id: number,
-    @UploadedFiles() files: Express.Multer.File[],
+    @UploadedFiles(UploadSignaturePipe) files: Express.Multer.File[],
     @Body() schedulesData: UpdateSchedulesDataDTO,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
   ) {
-    let permission: boolean;
-
-    if (req.insufficientPermission !== undefined) {
-      permission = req.insufficientPermission;
-    }
-
-    const userId = req.user.sub;
+    const { userType, partnerId, sub } = req.user;
 
     const data = {
-      updateData: { id, userId, ...schedulesData.updateData },
+      updateData: { id, userId: sub, ...schedulesData.updateData },
       ...(schedulesData.executionReportData && {
         executionReportData: {
           ...schedulesData.executionReportData,
-          userId,
+          userId: sub,
         },
       }),
     };
 
-    await this.handleSchedulesUpdateService.oldUpdate(data, permission, files);
+    await this.handleSchedulesUpdateService.oldUpdate(
+      data,
+      {
+        userType,
+        partnerId,
+      },
+      files,
+    );
 
     return {
       statusCode: HttpStatus.NO_CONTENT,

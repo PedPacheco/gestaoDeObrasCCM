@@ -1,12 +1,11 @@
 import * as ExcelJS from 'exceljs';
 import { ExportExcelServicesService } from 'src/application/usecases/export/services/exportExcelServices.service';
+import { ExportServicesExcelOutput } from 'src/domain/types';
 
 // mocks compartilhados (fora do vi.mock)
 const addRowsMock = vi.fn();
 const addWorksheetMock = vi.fn();
 const writeMock = vi.fn();
-
-import { ExportServicesExcelOutput } from 'src/interface/types/servicesInterface';
 
 export const exportServicesExcelMock: ExportServicesExcelOutput[] = [
   {
@@ -83,12 +82,14 @@ export const exportServicesExcelMock: ExportServicesExcelOutput[] = [
 
 vi.mock('exceljs', () => {
   return {
-    Workbook: vi.fn().mockImplementation(function () { return ({
-      addWorksheet: addWorksheetMock,
-      xlsx: {
-        write: writeMock,
-      },
-    }); }),
+    Workbook: vi.fn().mockImplementation(function () {
+      return {
+        addWorksheet: addWorksheetMock,
+        xlsx: {
+          write: writeMock,
+        },
+      };
+    }),
   };
 });
 
@@ -117,7 +118,7 @@ describe('ExportExcelServicesService ', () => {
   // ============================================================
 
   it('should create workbook, add worksheet, set columns and write response', async () => {
-    await service.export(exportServicesExcelMock, mockResponse, true);
+    await service.export(exportServicesExcelMock, mockResponse);
 
     expect(ExcelJS.Workbook).toHaveBeenCalled();
 
@@ -148,11 +149,7 @@ describe('ExportExcelServicesService ', () => {
       ovnota: String(i),
     }));
 
-    await service.export(
-      data as ExportServicesExcelOutput[],
-      mockResponse,
-      true,
-    );
+    await service.export(data as ExportServicesExcelOutput[], mockResponse);
 
     expect(addRowsMock).toHaveBeenCalledTimes(3);
 
@@ -166,7 +163,7 @@ describe('ExportExcelServicesService ', () => {
   // ============================================================
 
   it('should handle empty works array', async () => {
-    await service.export([] as ExportServicesExcelOutput[], mockResponse, true);
+    await service.export([] as ExportServicesExcelOutput[], mockResponse);
 
     expect(addRowsMock).not.toHaveBeenCalled();
     expect(writeMock).toHaveBeenCalledWith(mockResponse);
@@ -183,7 +180,6 @@ describe('ExportExcelServicesService ', () => {
       service.export(
         [{ ovnota: '1' }] as ExportServicesExcelOutput[],
         mockResponse,
-        false,
       ),
     ).rejects.toThrow('write error');
   });
@@ -193,11 +189,7 @@ describe('ExportExcelServicesService ', () => {
   // ============================================================
 
   it('should define worksheet columns correctly', async () => {
-    await service.export(
-      [] as ExportServicesExcelOutput[],
-      mockResponse,
-      false,
-    );
+    await service.export([] as ExportServicesExcelOutput[], mockResponse);
 
     const worksheet = addWorksheetMock.mock.results[0].value;
 
