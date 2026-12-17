@@ -60,9 +60,7 @@ describe('main bootstrap', () => {
     vi.clearAllMocks();
     vi.resetModules();
 
-    processOnSpy = vi
-      .spyOn(process, 'on')
-      .mockImplementation(() => process);
+    processOnSpy = vi.spyOn(process, 'on').mockImplementation(() => process);
 
     const app = {
       enableShutdownHooks: mocks.enableShutdownHooks,
@@ -92,34 +90,29 @@ describe('main bootstrap', () => {
   it('configures and starts the Nest application', async () => {
     process.env.PORT = '3001';
 
-    await import('src/main');
+    await import('../src/main.js');
 
     await vi.waitFor(() => {
-      expect(mocks.create).toHaveBeenCalledWith(
-        expect.any(Function),
-        { bufferLogs: true },
-      );
+      expect(mocks.create).toHaveBeenCalledWith(expect.any(Function), {
+        bufferLogs: true,
+      });
     });
     expect(mocks.enableShutdownHooks).toHaveBeenCalled();
     expect(mocks.use).toHaveBeenCalledWith('observability-middleware');
     expect(mocks.use).toHaveBeenCalledWith('helmet-middleware');
     expect(mocks.use).toHaveBeenCalledWith('compression-middleware');
     expect(mocks.useBodyParser).toHaveBeenCalledWith('json', { limit: '5mb' });
-    expect(mocks.useBodyParser).toHaveBeenCalledWith(
-      'urlencoded',
-      { limit: '5mb', extended: true },
-    );
+    expect(mocks.useBodyParser).toHaveBeenCalledWith('urlencoded', {
+      limit: '5mb',
+      extended: true,
+    });
     expect(mocks.enableCors).toHaveBeenCalledWith({
       origin: ['https://app.example.com'],
       credentials: true,
     });
-    expect(mocks.useWebSocketAdapter).toHaveBeenCalledWith(
-      expect.any(Object),
-    );
+    expect(mocks.useWebSocketAdapter).toHaveBeenCalledWith(expect.any(Object));
     expect(mocks.listen).toHaveBeenCalledWith('3001', '0.0.0.0');
-    expect(mocks.loggerLog).toHaveBeenCalledWith(
-      'API ouvindo na porta 3001',
-    );
+    expect(mocks.loggerLog).toHaveBeenCalledWith('API ouvindo na porta 3001');
 
     const server = mocks.getHttpServer.mock.results[0]?.value;
     expect(server.keepAliveTimeout).toBe(65_000);
@@ -127,7 +120,7 @@ describe('main bootstrap', () => {
   });
 
   it('registers handlers for unhandled rejections and uncaught exceptions', async () => {
-    await import('src/main');
+    await import('../src/main.js');
 
     await vi.waitFor(() => {
       expect(processOnSpy).toHaveBeenCalledWith(
@@ -153,9 +146,9 @@ describe('main bootstrap', () => {
     );
 
     vi.useFakeTimers();
-    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(
-      ((code?: number) => undefined) as never,
-    );
+    const exitSpy = vi
+      .spyOn(process, 'exit')
+      .mockImplementation((() => undefined) as never);
     const uncaught = processOnSpy.mock.calls.find(
       ([event]) => event === 'uncaughtException',
     )?.[1] as (error: Error) => void;
