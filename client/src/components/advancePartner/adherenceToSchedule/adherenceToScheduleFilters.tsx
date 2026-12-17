@@ -1,11 +1,10 @@
 import { DateFilter } from "@/components/common/filter/DateFilter";
 import { MultipleSelectComponent } from "@/components/common/filter/MultipleSelect";
-import { filterPartners } from "@/constants/excludePartners";
 import {
   FilterMode,
   MotivoTab,
 } from "@/hooks/advancePartner/useAdvancePartnerFilters";
-import { EXCLUDE_PARCEIRAS } from "@/lib/dashboard/constants";
+import { filterPartners } from "@/lib/excludePartners";
 import { WEEKS } from "@/utils/weeks";
 import { Dayjs } from "dayjs";
 import { useEffect, useRef, useState } from "react";

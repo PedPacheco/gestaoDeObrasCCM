@@ -1,7 +1,7 @@
 "use client";
 
-import { EDITABLE_COLUMNS } from "@/constants/executionCapacity";
 import { useUser } from "@/contexts/userContext";
+import { EDITABLE_COLUMNS } from "@/lib/executionCapacity";
 import {
   Paper,
   Table,

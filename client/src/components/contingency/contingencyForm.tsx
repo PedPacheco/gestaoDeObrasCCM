@@ -4,8 +4,8 @@ import {
   ContingenciaPayload,
   saveContingencia,
 } from "@/actions/contingencia.action";
-import { CSDS, LABOR_TYPES, TEAMS_TYPES } from "@/constants/contingency";
 import { useUser } from "@/contexts/userContext";
+import { CSDS, LABOR_TYPES, TEAMS_TYPES } from "@/lib/contingency";
 import { FiltersInterface } from "@/types/genericFilterSchema";
 import {
   Alert,

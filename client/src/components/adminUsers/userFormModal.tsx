@@ -9,7 +9,7 @@ import { ButtonComponent } from "@/components/common/Button";
 import ModalComponent from "@/components/common/Modal";
 import { AdminUser } from "@/types/adminUsers";
 
-import { filterPartners } from "@/constants/excludePartners";
+import { filterPartners } from "@/lib/excludePartners";
 import { FiltersInterface } from "@/types/genericFilterSchema";
 import {
   CreateUserFormData,

@@ -1,7 +1,7 @@
 "use client";
 
-import { CSDS, LABOR_TYPES, TEAMS_TYPES } from "@/constants/contingency";
-import { filterPartners } from "@/constants/excludePartners";
+import { CSDS, LABOR_TYPES, TEAMS_TYPES } from "@/lib/contingency";
+import { filterPartners } from "@/lib/excludePartners";
 import { FiltersInterface } from "@/types/genericFilterSchema";
 import { ButtonComponent } from "../common/Button";
 import { MultipleSelectComponent } from "../common/filter/MultipleSelect";

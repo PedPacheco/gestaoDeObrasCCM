@@ -19,8 +19,8 @@ import { Transform } from "@/utils/transform";
 
 import { ButtonComponent } from "../common/Button";
 
-import { EDITABLE_KEYS, toNumberOrNull } from "@/constants/executionCapacity";
 import { useFeedback } from "@/hooks/useFeedback";
+import { EDITABLE_KEYS, toNumberOrNull } from "@/lib/executionCapacity";
 import { FiltersInterface } from "@/types/genericFilterSchema";
 import { FiltersExecutionCapacity } from "./filtersExecutionCapacity";
 import { FinancialValuesModal } from "./financialValuesModal";
