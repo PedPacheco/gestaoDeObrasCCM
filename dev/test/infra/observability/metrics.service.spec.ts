@@ -65,6 +65,7 @@ describe('MetricsService', () => {
   it('tracks a successful job and resets the running gauge', async () => {
     const successInc = vi.spyOn(service.jobRuns, 'inc');
     const runningSet = vi.spyOn(service.jobRunning, 'set');
+    const lastSuccessSet = vi.spyOn(service.jobLastSuccess, 'set');
 
     await expect(
       service.trackJob('capex', async () => 'processed'),
@@ -76,6 +77,10 @@ describe('MetricsService', () => {
       job: 'capex',
       result: 'success',
     });
+    expect(lastSuccessSet).toHaveBeenCalledWith(
+      { job: 'capex' },
+      expect.any(Number),
+    );
   });
 
   it('tracks a failed job and propagates the original error', async () => {
@@ -92,5 +97,26 @@ describe('MetricsService', () => {
       job: 'capex',
       result: 'error',
     });
+  });
+
+  it('marks active users and removes stale users during collection', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000);
+
+    service.markUserActive(42);
+    const set = vi.spyOn(service.activeUsers, 'set');
+    now.mockReturnValue(16 * 60_000);
+
+    await service.registry.metrics();
+
+    expect(set).toHaveBeenCalledWith(0);
+  });
+
+  it('creates database ping, pool acquire and request histograms', async () => {
+    const metrics = await service.registry.metrics();
+
+    expect(metrics).toContain('sigo_db_pool_acquire_seconds');
+    expect(metrics).toContain('sigo_db_ping_seconds');
+    expect(metrics).toContain('sigo_db_queries_per_request');
+    expect(metrics).toContain('sigo_db_time_per_request_seconds');
   });
 });
