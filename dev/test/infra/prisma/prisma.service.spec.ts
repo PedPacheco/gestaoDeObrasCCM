@@ -20,6 +20,8 @@ interface FakePool {
   idleCount: number;
   waitingCount: number;
   on: Mock;
+  connect: Mock;
+  query: Mock;
   end: Mock;
 }
 
@@ -50,6 +52,7 @@ const mocks = vi.hoisted(() => ({
   $connect: undefined as Mock | undefined,
   $disconnect: undefined as Mock | undefined,
   $on: undefined as Mock | undefined,
+  acquireObserver: undefined as ((seconds: number) => void) | undefined,
 }));
 
 vi.mock('pg', () => ({
@@ -59,6 +62,11 @@ vi.mock('pg', () => ({
     idleCount = 3;
     waitingCount = 1;
     on = vi.fn();
+    connect = vi.fn().mockResolvedValue({
+      query: vi.fn().mockResolvedValue([]),
+      release: vi.fn(),
+    });
+    query = vi.fn().mockResolvedValue([]);
     end = vi.fn().mockResolvedValue(undefined);
 
     constructor(config: Record<string, unknown>) {
@@ -76,6 +84,13 @@ vi.mock('@prisma/adapter-pg', () => ({
     ) {
       mocks.adapters.push(this);
     }
+  },
+}));
+
+vi.mock('src/infra/observability/instrumentPool', () => ({
+  instrumentPool: (pool: unknown, onAcquire: (seconds: number) => void) => {
+    mocks.acquireObserver = onAcquire;
+    return pool;
   },
 }));
 
@@ -132,6 +147,7 @@ beforeEach(() => {
   mocks.$connect = vi.fn().mockResolvedValue(undefined);
   mocks.$disconnect = vi.fn().mockResolvedValue(undefined);
   mocks.$on = vi.fn();
+  mocks.acquireObserver = undefined;
 
   for (const key of DB_ENV_KEYS) delete process.env[key];
   process.env.DATABASE_URL = DATABASE_URL;
@@ -351,6 +367,48 @@ describe('PrismaService', () => {
       lastPool().options.max = undefined;
 
       expect(service.getPoolStats().max).toBe(10);
+    });
+  });
+
+  describe('pool observations and database ping', () => {
+    it('forwards pool acquisition durations to the registered observer', () => {
+      const service = new PrismaService();
+      const observer = vi.fn();
+      service.setPoolAcquireObserver(observer);
+
+      mocks.acquireObserver!(0.25);
+
+      expect(observer).toHaveBeenCalledWith(0.25);
+    });
+
+    it('pings the database, executes SELECT 1 and releases the client', async () => {
+      const service = new PrismaService();
+      const pool = lastPool();
+      const query = vi.fn().mockResolvedValue([{ '?column?': 1 }]);
+      const release = vi.fn();
+      pool.connect.mockResolvedValue({ query, release });
+
+      const seconds = await service.pingDatabase();
+
+      expect(pool.connect).toHaveBeenCalled();
+      expect(query).toHaveBeenCalledWith('SELECT 1');
+      expect(release).toHaveBeenCalledTimes(1);
+      expect(seconds).toBeGreaterThanOrEqual(0);
+    });
+
+    it('releases the ping client when SELECT 1 fails', async () => {
+      const service = new PrismaService();
+      const pool = lastPool();
+      const query = vi
+        .fn()
+        .mockRejectedValue(new Error('database unavailable'));
+      const release = vi.fn();
+      pool.connect.mockResolvedValue({ query, release });
+
+      await expect(service.pingDatabase()).rejects.toThrow(
+        'database unavailable',
+      );
+      expect(release).toHaveBeenCalledTimes(1);
     });
   });
 

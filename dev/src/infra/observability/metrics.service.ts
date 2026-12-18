@@ -30,7 +30,9 @@ export class MetricsService {
     name: 'sigo_http_request_duration_seconds',
     help: 'Duração das requisições HTTP',
     labelNames: ['method', 'route', 'status_code'] as const,
-    buckets: [0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60],
+    buckets: [
+      0.025, 0.05, 0.1, 0.25, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 8, 10, 30, 60,
+    ],
     registers: [this.registry],
   });
 
@@ -95,6 +97,58 @@ export class MetricsService {
     },
   });
 
+  readonly dbQueriesPerRequest = new Histogram({
+    name: 'sigo_db_queries_per_request',
+    help: 'Queries executadas por requisição',
+    labelNames: ['route'] as const,
+    buckets: [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000],
+    registers: [this.registry],
+  });
+
+  readonly dbTimePerRequest = new Histogram({
+    name: 'sigo_db_time_per_request_seconds',
+    help: 'Soma do tempo das queries de cada requisição',
+    labelNames: ['route'] as const,
+    buckets: [0.005, 0.025, 0.1, 0.25, 0.5, 1, 1.5, 2, 3, 5, 10],
+    registers: [this.registry],
+  });
+
+  readonly dbPoolAcquire = new Histogram({
+    name: 'sigo_db_pool_acquire_seconds',
+    help: 'Espera por uma conexão do pool',
+    buckets: [0.001, 0.005, 0.01, 0.05, 0.1, 0.5, 1, 5, 10],
+    registers: [this.registry],
+  });
+
+  readonly dbPing = new Histogram({
+    name: 'sigo_db_ping_seconds',
+    help: 'Latência de um SELECT 1 entre API e banco',
+    buckets: [0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 3],
+    registers: [this.registry],
+  });
+
+  readonly dbPingFailures = new Counter({
+    name: 'sigo_db_ping_failures_total',
+    help: 'Sondas ao banco que falharam',
+    registers: [this.registry],
+  });
+
+  // ── Usuários ativos ──────────────────────────────────────────────────
+  private readonly lastSeen = new Map<number, number>();
+
+  readonly activeUsers = new Gauge({
+    name: 'sigo_active_users',
+    help: 'Usuários com requisição nos últimos 15 minutos',
+    registers: [this.registry],
+    collect: () => {
+      const limit = Date.now() - 15 * 60_000;
+      this.lastSeen.forEach((seenAt, id) => {
+        if (seenAt < limit) this.lastSeen.delete(id);
+      });
+      this.activeUsers.set(this.lastSeen.size);
+    },
+  });
+
   // ── Jobs em segundo plano (CAPEX, schedulers...) ─────────────────────
   readonly jobRunning = new Gauge({
     name: 'sigo_job_running',
@@ -115,6 +169,13 @@ export class MetricsService {
     help: 'Duração dos jobs',
     labelNames: ['job'] as const,
     buckets: [1, 5, 15, 30, 60, 120, 300, 600, 1800, 3600],
+    registers: [this.registry],
+  });
+
+  readonly jobLastSuccess = new Gauge({
+    name: 'sigo_job_last_success_timestamp_seconds',
+    help: 'Horário (epoch) do último sucesso do job',
+    labelNames: ['job'] as const,
     registers: [this.registry],
   });
 
@@ -144,6 +205,10 @@ export class MetricsService {
     this.poolStatsProvider = provider;
   }
 
+  markUserActive(userId: number): void {
+    this.lastSeen.set(userId, Date.now());
+  }
+
   observeQuery(durationMs: number): void {
     this.dbQueryDuration.observe(durationMs / 1000);
     const slowMs = Number(process.env.DB_SLOW_QUERY_MS ?? 1000);
@@ -157,6 +222,7 @@ export class MetricsService {
     try {
       const result = await fn();
       this.jobRuns.inc({ job, result: 'success' });
+      this.jobLastSuccess.set({ job }, Date.now() / 1000);
       return result;
     } catch (error) {
       this.jobRuns.inc({ job, result: 'error' });
