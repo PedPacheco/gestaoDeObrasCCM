@@ -1,6 +1,5 @@
 global:
-  scrape_interval: 30s  
-  scrape_interval: 15s
+  scrape_interval: 30s
   evaluation_interval: 15s
 
 rule_files:
@@ -19,6 +18,7 @@ scrape_configs:
       credentials_file: C:/projetos/monitoring/secrets/metrics_token_prod.txt
     static_configs:
       - targets: ["sgoccm.edp.pt:8081"] # PORT da API em produção
+        #- targets: ["127.0.0.1:8080"] # PORT do .env da API
         labels: { env: prod }
     relabel_configs:
       - target_label: instance
