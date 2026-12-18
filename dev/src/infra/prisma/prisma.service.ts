@@ -7,6 +7,7 @@ import {
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Pool } from 'pg';
 import { PrismaClient } from 'src/infra/generated/prisma/client';
+import { instrumentPool } from '../observability/instrumentPool';
 
 const logger = new Logger('PrismaPool');
 
@@ -61,6 +62,7 @@ export class PrismaService
   private readonly logger = new Logger(PrismaService.name);
   private readonly pool: Pool;
   private queryObserver?: (durationMs: number) => void;
+  private acquireObserver?: (seconds: number) => void;
 
   constructor() {
     const connectionString = process.env.DATABASE_URL;
@@ -70,7 +72,10 @@ export class PrismaService
 
     const schema =
       new URL(connectionString).searchParams.get('schema') ?? 'public';
-    const pool = createPool(connectionString);
+    // o observer é ligado depois, pelo ObservabilityModule
+    const pool = instrumentPool(createPool(connectionString), (seconds) =>
+      this.acquireObserver?.(seconds),
+    );
 
     super({
       adapter: new PrismaPg(pool, {
@@ -113,6 +118,22 @@ export class PrismaService
       waiting: this.pool.waitingCount,
       max: this.pool.options.max ?? 10,
     };
+  }
+
+  setPoolAcquireObserver(observer: (seconds: number) => void): void {
+    this.acquireObserver = observer;
+  }
+
+  /** Ida e volta ao banco em segundos, sem contar a espera do pool. */
+  async pingDatabase(): Promise<number> {
+    const client = await this.pool.connect();
+    try {
+      const start = process.hrtime.bigint();
+      await client.query('SELECT 1');
+      return Number(process.hrtime.bigint() - start) / 1e9;
+    } finally {
+      client.release();
+    }
   }
 
   setQueryObserver(observer: (durationMs: number) => void): void {

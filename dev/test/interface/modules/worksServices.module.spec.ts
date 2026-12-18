@@ -2,10 +2,10 @@ import { PrismaModule } from 'src/infra/prisma/prisma.module';
 import { WorksServicesModule } from 'src/interface/modules/worksServices.module';
 
 import { Test, TestingModule } from '@nestjs/testing';
-import { UsersService } from 'src/application/usecases/users.service';
 import { Prisma } from 'src/infra/generated/prisma/client';
 import { DbSchema } from 'src/infra/prisma/dbSchema.provider';
 import { LoggerModule } from 'src/interface/modules/logger.module';
+import { InactiveUsersScheduler } from 'src/interface/schedulers/inactiveUsers.scheduler';
 
 vi.mock('src/shared/multer/multer.config', () => ({
   createMulterConfig: vi.fn().mockReturnValue({
@@ -19,8 +19,8 @@ describe('WorksModule', () => {
     module = await Test.createTestingModule({
       imports: [WorksServicesModule, PrismaModule, LoggerModule],
     })
-      .overrideProvider(UsersService)
-      .useValue({})
+      .overrideProvider(InactiveUsersScheduler)
+      .useValue({ handleDeactivateInactiveUsers: vi.fn() })
       .overrideProvider(DbSchema)
       .useValue({
         table: (name: string) => Prisma.raw(`schema_teste.${name}`),

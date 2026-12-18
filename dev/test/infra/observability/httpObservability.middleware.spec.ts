@@ -30,6 +30,9 @@ function createMetrics() {
     httpDuration: { observe: vi.fn() },
     httpResponseBytes: { observe: vi.fn() },
     httpAborted: { inc: vi.fn() },
+    dbQueriesPerRequest: { observe: vi.fn() },
+    dbTimePerRequest: { observe: vi.fn() },
+    markUserActive: vi.fn(),
   };
 }
 
@@ -253,6 +256,37 @@ describe('httpObservability', () => {
   });
 
   describe('completed requests', () => {
+    it('observes database query and time metrics for the request route', () => {
+      const { finish } = setup();
+
+      finish();
+
+      expect(metrics.dbQueriesPerRequest.observe).toHaveBeenCalledWith(
+        { route: '/obras/:id' },
+        0,
+      );
+      expect(metrics.dbTimePerRequest.observe).toHaveBeenCalledWith(
+        { route: '/obras/:id' },
+        0,
+      );
+    });
+
+    it('marks authenticated users as active', () => {
+      const { finish } = setup({ user: { sub: 42 } });
+
+      finish();
+
+      expect(metrics.markUserActive).toHaveBeenCalledWith(42);
+    });
+
+    it('does not mark anonymous users as active', () => {
+      const { finish } = setup();
+
+      finish();
+
+      expect(metrics.markUserActive).not.toHaveBeenCalled();
+    });
+
     it('observes the duration in seconds with method, route and status labels', () => {
       const { finish } = setup();
 
