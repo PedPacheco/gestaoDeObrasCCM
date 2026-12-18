@@ -630,9 +630,9 @@ describe('MonthlySummaryService', () => {
         const spy = vi.spyOn(calculator, 'aggregateDailySummaryTotals');
         arrange([makeRecord()], {
           portfolio: [
-            { mo_planejada: 1000, executado: 25 },
-            { mo_planejada: null, executado: null },
-            { mo_planejada: 200, executado: null },
+            { mo_planejada: 1000, executado: 25, tipos: { id_grupo: 2 } },
+            { mo_planejada: null, executado: null, tipos: { id_grupo: 2 } },
+            { mo_planejada: 200, executado: null, tipos: { id_grupo: 2 } },
           ],
         });
 
@@ -1118,6 +1118,196 @@ describe('MonthlySummaryService', () => {
         expect(totals.totalExecMarket).toBe(600);
         expect(totals.totalSchedules).toBe(2);
       });
+    });
+  });
+
+  describe('getSummaries', () => {
+    const dataset = () => [
+      makeRecord({ id: 1, prog: 50 }),
+      makeRecord({
+        id: 2,
+        data_prog: '2026-03-11T00:00:00.000Z',
+        prog: 100,
+        obras: makeObra({ ovnota: 'OV2', programacao_ponto_a_ponto: true }),
+      }),
+    ];
+
+    describe('carregamento único', () => {
+      it('consulta cada repositório uma única vez', async () => {
+        arrange(dataset());
+
+        await service.getSummaries(filters);
+
+        expect(monthlySummaryRepository.getSummary).toHaveBeenCalledTimes(1);
+        expect(
+          monthlySummaryRepository.getPortfolioSummary,
+        ).toHaveBeenCalledTimes(1);
+        expect(monthlySummaryRepository.getContractValue).toHaveBeenCalledTimes(
+          1,
+        );
+        expect(
+          executionCapacityRepository.getFinancialValue,
+        ).toHaveBeenCalledTimes(1);
+      });
+
+      it('carrega os serviços ponto a ponto uma única vez', async () => {
+        arrange(dataset());
+
+        await service.getSummaries(filters);
+
+        expect(
+          workServicesQueryService.getServiceScheduleHistoryByIdSchedule,
+        ).toHaveBeenCalledTimes(1);
+      });
+
+      it('repassa os filtros recebidos aos repositórios', async () => {
+        arrange(dataset());
+
+        await service.getSummaries(filters);
+
+        expect(monthlySummaryRepository.getSummary).toHaveBeenCalledWith(
+          filters,
+        );
+        expect(
+          monthlySummaryRepository.getPortfolioSummary,
+        ).toHaveBeenCalledWith(filters);
+        expect(monthlySummaryRepository.getContractValue).toHaveBeenCalledWith(
+          filters,
+        );
+      });
+
+      it('usa o ano da data final ao buscar a capacidade de execução', async () => {
+        arrange(dataset());
+
+        await service.getSummaries(filters);
+
+        expect(
+          executionCapacityRepository.getFinancialValue,
+        ).toHaveBeenCalledWith({
+          ano: '2026',
+          idParceira: [1],
+          idRegional: [2],
+        });
+      });
+    });
+
+    describe('paralelismo', () => {
+      it('inicia todas as consultas independentes antes de qualquer uma terminar', async () => {
+        const pending: Array<(value: unknown) => void> = [];
+        const hold = () => new Promise((resolve) => pending.push(resolve));
+        monthlySummaryRepository.getSummary.mockImplementation(hold);
+        monthlySummaryRepository.getPortfolioSummary.mockImplementation(hold);
+        monthlySummaryRepository.getContractValue.mockImplementation(hold);
+        executionCapacityRepository.getFinancialValue.mockImplementation(hold);
+
+        const promise = service.getSummaries(filters);
+        await Promise.resolve();
+
+        expect(pending).toHaveLength(4);
+
+        pending[0]([]);
+        pending.slice(1).forEach((resolve) => resolve([]));
+        await promise;
+      });
+    });
+
+    describe('equivalência com as chamadas separadas', () => {
+      it('getSummary mantém compatibilidade retornando apenas a primeira visão', async () => {
+        arrange(dataset());
+        const getSummariesSpy = vi.spyOn(service, 'getSummaries');
+
+        const result = await service.getSummary(filters);
+
+        expect(getSummariesSpy).toHaveBeenCalledWith(filters);
+        expect(result).toEqual(
+          expect.objectContaining({
+            summary: expect.any(Array),
+            totals: expect.any(Object),
+            contractValueByMonth: expect.any(Object),
+          }),
+        );
+      });
+
+      it('retorna o mesmo resumo diário de getSummary', async () => {
+        arrange(dataset(), {
+          services: [
+            makeServiceItem({ idProg: 2, qtdeProgramada: 2, preco: 10 }),
+          ],
+        });
+        const expected = await service.getSummary(filters);
+
+        const { firstSummary } = await service.getSummaries(filters);
+
+        expect(firstSummary).toEqual(expected);
+      });
+
+      it('retorna o mesmo resumo por grupo de getSecondSummary', async () => {
+        arrange(dataset(), {
+          portfolio: [makeObra({ ovnota: 'OV9' })],
+          services: [
+            makeServiceItem({ idProg: 2, qtdeProgramada: 2, preco: 10 }),
+          ],
+        });
+        const expected = await service.getSecondSummary(filters);
+
+        const { secondSummary } = await service.getSummaries(filters);
+
+        expect(secondSummary).toEqual(expected);
+      });
+
+      it('devolve resumos vazios quando não há registros', async () => {
+        arrange([]);
+
+        const { firstSummary, secondSummary } =
+          await service.getSummaries(filters);
+
+        expect(firstSummary).toEqual(await service.getSummary(filters));
+        expect(secondSummary).toEqual(await service.getSecondSummary(filters));
+      });
+    });
+
+    describe('erros', () => {
+      it.each([
+        ['getSummary', () => monthlySummaryRepository.getSummary],
+        [
+          'getPortfolioSummary',
+          () => monthlySummaryRepository.getPortfolioSummary,
+        ],
+        ['getContractValue', () => monthlySummaryRepository.getContractValue],
+        [
+          'getFinancialValue',
+          () => executionCapacityRepository.getFinancialValue,
+        ],
+      ])('propaga a falha de %s', async (_name, pick) => {
+        arrange(dataset());
+        const failure = new Error('db down');
+        pick().mockRejectedValue(failure);
+
+        await expect(service.getSummaries(filters)).rejects.toBe(failure);
+      });
+
+      it('propaga a falha ao carregar os serviços ponto a ponto', async () => {
+        arrange(dataset());
+        const failure = new Error('services down');
+        workServicesQueryService.getServiceScheduleHistoryByIdSchedule.mockRejectedValue(
+          failure,
+        );
+
+        await expect(service.getSummaries(filters)).rejects.toBe(failure);
+      });
+    });
+  });
+
+  describe('getSecondSummary (carregamento reduzido)', () => {
+    it('não consulta contrato nem capacidade de execução', async () => {
+      arrange([makeRecord()]);
+
+      await service.getSecondSummary(filters);
+
+      expect(monthlySummaryRepository.getContractValue).not.toHaveBeenCalled();
+      expect(
+        executionCapacityRepository.getFinancialValue,
+      ).not.toHaveBeenCalled();
     });
   });
 });

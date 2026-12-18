@@ -35,6 +35,23 @@ import {
 import { GetMonthlySummaryResponse } from 'src/domain/types';
 import { QueriesServicesService } from '../../services/queriesServices.service';
 
+interface BaseData {
+  data: GetMonthlySummaryResponse[];
+  portfolioData: Awaited<
+    ReturnType<IGetMonthlySummaryRepository['getPortfolioSummary']>
+  >;
+  pointByPointCosts: Map<number, PointByPointCost>;
+}
+
+interface DailyData {
+  contractValue: Awaited<
+    ReturnType<IGetMonthlySummaryRepository['getContractValue']>
+  >;
+  executionCapacity: Awaited<
+    ReturnType<IExecutionCapacityRepository['getFinancialValue']>
+  >;
+}
+
 @Injectable()
 export class MonthlySummaryService {
   constructor(
@@ -50,23 +67,65 @@ export class MonthlySummaryService {
     private readonly pointByPointCostService: PointByPointCostService,
   ) {}
 
-  async getSummary(filters: GetMonthlySummaryDTO): Promise<DailySummaryResult> {
-    const year = moment(filters.dataFinal, 'DD/MM/YYYY').year().toString();
+  /** Carrega cada dado uma única vez e monta as duas visões. */
+  async getSummaries(filters: GetMonthlySummaryDTO): Promise<{
+    firstSummary: DailySummaryResult;
+    secondSummary: GroupSummaryResult;
+  }> {
+    const [base, dailyData] = await Promise.all([
+      this.loadBaseData(filters),
+      this.loadDailyData(filters),
+    ]);
 
-    const [data, portfolioData, contractValue, executionCapacity] =
-      await Promise.all([
-        this.monthlySummaryRepository.getSummary(filters),
-        this.monthlySummaryRepository.getPortfolioSummary(filters),
-        this.monthlySummaryRepository.getContractValue(filters),
-        this.executionCapacityRepository.getFinancialValue({
-          ano: year,
-          idParceira: filters.idParceira,
-          idRegional: filters.idRegional,
-        }),
-      ]);
+    return {
+      firstSummary: this.buildDailySummary(filters, base, dailyData),
+      secondSummary: this.buildGroupSummary(base),
+    };
+  }
+
+  /** Compatibilidade com chamadas existentes que precisam apenas da visão diária. */
+  async getSummary(filters: GetMonthlySummaryDTO): Promise<DailySummaryResult> {
+    const { firstSummary } = await this.getSummaries(filters);
+    return firstSummary;
+  }
+
+  async getSecondSummary(
+    filters: GetMonthlySummaryDTO,
+  ): Promise<GroupSummaryResult> {
+    return this.buildGroupSummary(await this.loadBaseData(filters));
+  }
+
+  private async loadBaseData(filters: GetMonthlySummaryDTO) {
+    const [data, portfolioData] = await Promise.all([
+      this.monthlySummaryRepository.getSummary(filters),
+      this.monthlySummaryRepository.getPortfolioSummary(filters),
+    ]);
 
     const pointByPointCosts = await this.loadPointByPointCosts(data);
 
+    return { data, portfolioData, pointByPointCosts };
+  }
+
+  private async loadDailyData(filters: GetMonthlySummaryDTO) {
+    const year = moment(filters.dataFinal, 'DD/MM/YYYY').year().toString();
+
+    const [contractValue, executionCapacity] = await Promise.all([
+      this.monthlySummaryRepository.getContractValue(filters),
+      this.executionCapacityRepository.getFinancialValue({
+        ano: year,
+        idParceira: filters.idParceira,
+        idRegional: filters.idRegional,
+      }),
+    ]);
+
+    return { contractValue, executionCapacity };
+  }
+
+  private buildDailySummary(
+    filters: GetMonthlySummaryDTO,
+    { data, portfolioData, pointByPointCosts }: BaseData,
+    { contractValue, executionCapacity }: DailyData,
+  ): DailySummaryResult {
     const financialCapacityByMonth: (MonthlyCapacityMetrics | undefined)[] =
       Array.from({ length: 12 }, () => undefined);
 
@@ -189,16 +248,11 @@ export class MonthlySummaryService {
     return { summary, totals, contractValueByMonth };
   }
 
-  async getSecondSummary(
-    filters: GetMonthlySummaryDTO,
-  ): Promise<GroupSummaryResult> {
-    const [data, portfolioData] = await Promise.all([
-      await this.monthlySummaryRepository.getSummary(filters),
-      await this.monthlySummaryRepository.getPortfolioSummary(filters),
-    ]);
-
-    const pointByPointCosts = await this.loadPointByPointCosts(data);
-
+  private buildGroupSummary({
+    data,
+    portfolioData,
+    pointByPointCosts,
+  }: BaseData): GroupSummaryResult {
     const summaryMap = new Map<string, GroupTeamSummaryEntry>();
     const uniqueWorksFinancial = createUniqueWorksFinancial();
     const contabilizedWorks = new Set<string>();

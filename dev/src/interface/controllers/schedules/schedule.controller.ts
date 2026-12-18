@@ -74,10 +74,8 @@ export class ScheduleController {
   ) {
     const filters = applyPartnerScope(scheduleFilters, req);
 
-    const [firstSummary, secondSummary] = await Promise.all([
-      this.getMonthlySummaryService.getSummary(filters),
-      this.getMonthlySummaryService.getSecondSummary(filters),
-    ]);
+    const { firstSummary, secondSummary } =
+      await this.getMonthlySummaryService.getSummaries(filters);
 
     return {
       statusCode: HttpStatus.OK,
