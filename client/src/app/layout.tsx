@@ -4,6 +4,7 @@ import "@/globals.css";
 import { FeedbackProvider } from "@/contexts/feedbackContext";
 import { MapFilterProvider } from "@/contexts/mapFilterContext";
 import { UserProvider } from "@/contexts/userContext";
+import { ClientTelemetry } from "@/components/observability/clientTelemetry";
 
 export const metadata: Metadata = {
   title: "Gestão de obras CCM - São Paulo",
@@ -20,7 +21,10 @@ export default function RootLayout({
       <body className="h-full">
         <FeedbackProvider>
           <UserProvider>
-            <MapFilterProvider>{children}</MapFilterProvider>
+            <MapFilterProvider>
+              <ClientTelemetry />
+              {children}
+            </MapFilterProvider>
           </UserProvider>
         </FeedbackProvider>
       </body>

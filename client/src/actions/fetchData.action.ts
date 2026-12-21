@@ -1,6 +1,7 @@
 "use server";
 
 import { mountUrl } from "@/utils/mountUrl";
+import { observedBackendFetch } from "@/observability/metrics";
 
 export async function fetchData<T>(
   baseUrl: string,
@@ -17,7 +18,7 @@ export async function fetchData<T>(
   const url = mountUrl(baseUrl, params);
 
   try {
-    const res = await fetch(url, {
+    const res = await observedBackendFetch(url, {
       method: "GET",
       headers: {
         "Content-Type": "application/json",
