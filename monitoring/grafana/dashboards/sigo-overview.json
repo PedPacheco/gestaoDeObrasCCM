@@ -7,7 +7,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 2,
+  "version": 5,
   "refresh": "30s",
   "time": {
     "from": "now-3h",
@@ -2914,7 +2914,7 @@
       "id": 53,
       "type": "row",
       "title": "Frontend Next e navegadores (requer job sigo-web)",
-      "collapsed": true,
+      "collapsed": false,
       "gridPos": {
         "x": 0,
         "y": 130,
@@ -2935,8 +2935,8 @@
             "h": 8
           },
           "type": "timeseries",
-          "title": "Next → API: p95 por resultado",
-          "description": "",
+          "title": "Next → API: p95 por rota",
+          "description": "Percentil acumulado desde a inicialização do processo Next. Reiniciar o Next reinicia a amostra.",
           "targets": [
             {
               "refId": "A",
@@ -2944,8 +2944,8 @@
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "histogram_quantile(0.95, sum by (le, outcome) (rate(sigo_front_backend_request_duration_seconds_bucket[5m])))",
-              "legendFormat": "{{outcome}}"
+              "expr": "topk(10, histogram_quantile(0.95, sum by (le, route) (sigo_front_backend_request_duration_seconds_bucket)))",
+              "legendFormat": "{{route}}"
             }
           ],
           "fieldConfig": {
@@ -2984,7 +2984,7 @@
             "h": 8
           },
           "type": "timeseries",
-          "title": "Next → API: falhas e retries/s",
+          "title": "Next → API: falhas por resultado",
           "description": "",
           "targets": [
             {
@@ -2993,17 +2993,8 @@
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "sum by (outcome) (rate(sigo_front_backend_request_duration_seconds_count{outcome=~\"timeout|network_error|http_5xx\"}[5m]))",
+              "expr": "sum by (outcome) (rate(sigo_front_backend_request_duration_seconds_count{outcome=~\"timeout|network_error|http_5xx\"}[5m])) or label_replace(vector(0), \"outcome\", \"sem falhas\", \"\", \"\")",
               "legendFormat": "{{outcome}}"
-            },
-            {
-              "refId": "B",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
-              "expr": "sum(rate(sigo_front_backend_retries_total[5m]))",
-              "legendFormat": "retries"
             }
           ],
           "fieldConfig": {
@@ -3051,7 +3042,7 @@
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "sum by (kind) (increase(sigo_front_client_errors_total[1h]))",
+              "expr": "sum by (kind) (increase(sigo_front_client_errors_total[1h])) or label_replace(vector(0), \"kind\", \"sem erros\", \"\", \"\")",
               "legendFormat": "erro {{kind}}"
             },
             {
@@ -3060,7 +3051,7 @@
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "sum(increase(sigo_front_client_connectivity_total{event=\"offline\"}[1h]))",
+              "expr": "sum(increase(sigo_front_client_connectivity_total{event=\"offline\"}[1h])) or vector(0)",
               "legendFormat": "ficou offline"
             }
           ],
@@ -3100,8 +3091,8 @@
             "h": 8
           },
           "type": "timeseries",
-          "title": "Experiência: LCP p75 e INP p75",
-          "description": "Bom: LCP < 2500 ms, INP < 200 ms.",
+          "title": "Web Vitals p75 desde o início do Next",
+          "description": "LCP, INP, FCP e TTFB em ms, calculados sobre as observações desde a inicialização do processo Next. Reiniciar o Next reinicia a amostra.",
           "targets": [
             {
               "refId": "A",
@@ -3109,7 +3100,7 @@
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "histogram_quantile(0.75, sum by (le) (rate(sigo_front_web_vitals_ms_bucket{name=\"LCP\"}[30m])))",
+              "expr": "histogram_quantile(0.75, sum by (le) (sigo_front_web_vitals_ms_bucket{name=\"LCP\"})) and on () (sum(sigo_front_web_vitals_ms_count{name=\"LCP\"}) > 0)",
               "legendFormat": "LCP p75"
             },
             {
@@ -3118,8 +3109,26 @@
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "histogram_quantile(0.75, sum by (le) (rate(sigo_front_web_vitals_ms_bucket{name=\"INP\"}[30m])))",
+              "expr": "histogram_quantile(0.75, sum by (le) (sigo_front_web_vitals_ms_bucket{name=\"INP\"})) and on () (sum(sigo_front_web_vitals_ms_count{name=\"INP\"}) > 0)",
               "legendFormat": "INP p75"
+            },
+            {
+              "refId": "C",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "histogram_quantile(0.75, sum by (le) (sigo_front_web_vitals_ms_bucket{name=\"FCP\"})) and on () (sum(sigo_front_web_vitals_ms_count{name=\"FCP\"}) > 0)",
+              "legendFormat": "FCP p75"
+            },
+            {
+              "refId": "D",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "histogram_quantile(0.75, sum by (le) (sigo_front_web_vitals_ms_bucket{name=\"TTFB\"})) and on () (sum(sigo_front_web_vitals_ms_count{name=\"TTFB\"}) > 0)",
+              "legendFormat": "TTFB p75"
             }
           ],
           "fieldConfig": {
@@ -3158,8 +3167,8 @@
             "h": 8
           },
           "type": "table",
-          "title": "Páginas mais lentas (LCP p75, 6 h)",
-          "description": "",
+          "title": "Páginas mais lentas (LCP p75 desde o início do Next)",
+          "description": "Sem amostras válidas, as rotas são omitidas em vez de exibir NaN.",
           "targets": [
             {
               "refId": "A",
@@ -3167,7 +3176,7 @@
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "topk(10, histogram_quantile(0.75, sum by (le, route) (rate(sigo_front_web_vitals_ms_bucket{name=\"LCP\"}[6h]))))",
+              "expr": "topk(10, histogram_quantile(0.75, sum by (le, route) (sigo_front_web_vitals_ms_bucket{name=\"LCP\"})) and on (route) (sum by (route) (sigo_front_web_vitals_ms_count{name=\"LCP\"}) > 0))",
               "instant": true,
               "format": "table"
             }
@@ -3233,7 +3242,7 @@
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "topk(10, sum by (route) (increase(sigo_front_client_errors_total[24h])))",
+              "expr": "topk(10, sum by (route) (increase(sigo_front_client_errors_total[24h]))) or label_replace(vector(0), \"route\", \"sem erros\", \"\", \"\")",
               "instant": true,
               "format": "table"
             }
@@ -3306,6 +3315,55 @@
           "fieldConfig": {
             "defaults": {
               "unit": "percentunit",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 1,
+                "showPoints": "never",
+                "fillOpacity": 10
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 65,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 155,
+            "w": 12,
+            "h": 8
+          },
+          "type": "timeseries",
+          "title": "Web Vital: CLS p75 desde o início do Next",
+          "description": "CLS acumulado; bom < 0,1. Reiniciar o Next reinicia a amostra.",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "histogram_quantile(0.75, sum by (le) (sigo_front_web_vital_cls_bucket)) and on () (sum(sigo_front_web_vital_cls_count) > 0)",
+              "legendFormat": "CLS p75"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
               "custom": {
                 "drawStyle": "line",
                 "lineWidth": 1,
