@@ -160,8 +160,6 @@ export default function AdherenceToScheduleDashboard({
     initialIndicators,
   });
 
-  console.log(initialIndicators);
-
   return (
     // Removido: useState desnecessário que não estava em uso
     // Layout principal: flex-col com gap consistente e padding lateral responsivo

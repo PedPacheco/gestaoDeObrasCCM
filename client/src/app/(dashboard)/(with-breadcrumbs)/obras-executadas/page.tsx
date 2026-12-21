@@ -85,7 +85,7 @@ export default async function CompletedWorks() {
         token={token}
         columns={columns}
         cookie="completedWorksFilters"
-        totalValues={23}
+        totalValues={25}
         url="obras-executadas"
       />
     </EmotionCacheProvider>

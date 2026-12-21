@@ -104,7 +104,7 @@ export default async function WorksInPortfolio() {
         filtersData={{ ...filters, status: filteredStatus }}
         cookie="portfolioWorksFilters"
         columns={columnMapping}
-        totalValues={33}
+        totalValues={35}
         url="obras-carteira"
       />
     </EmotionCacheProvider>

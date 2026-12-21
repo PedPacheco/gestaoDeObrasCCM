@@ -130,6 +130,8 @@ export default function D5NotesDashboard({
     return <TabLoading message="Carregando dados" />;
   }
 
+  console.log("Carregou o dashboard das Notas D5");
+
   return (
     <div className="flex flex-col gap-4 sm:gap-6 pb-6">
       <D5NotesDashboardFilters

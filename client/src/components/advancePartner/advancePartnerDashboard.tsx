@@ -100,10 +100,12 @@ export default function AdvancePartnerDashboard({
   const [activeTab, setActiveTab] = useState<Tab>("aderencia-programacao");
 
   const [complaintsVisited, setComplaintsVisited] = useState<boolean>(false);
+  const [d5NotesVisited, setD5NotesVisited] = useState<boolean>(false);
 
   const selectTab = (tab: Tab) => {
     setActiveTab(tab);
     if (tab === "reclamacoes-ouvidoria") setComplaintsVisited(true);
+    if (tab === "notas-d5") setD5NotesVisited(true);
   };
 
   useEffect(() => {
@@ -141,7 +143,7 @@ export default function AdvancePartnerDashboard({
     );
   }
 
-  console.log(initialIndicators);
+  console.log();
 
   return (
     <>
@@ -212,7 +214,7 @@ export default function AdvancePartnerDashboard({
         </div>
       )}
 
-      {complaintsVisited && (
+      {d5NotesVisited && (
         <div hidden={activeTab !== "notas-d5"}>
           <D5NotesDashboard
             filtersData={filtersData}
