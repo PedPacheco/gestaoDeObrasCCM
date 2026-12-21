@@ -1,6 +1,5 @@
 global:
-  scrape_interval: 30s  
-  scrape_interval: 15s
+  scrape_interval: 30s
   evaluation_interval: 15s
 
 rule_files:
@@ -18,18 +17,23 @@ scrape_configs:
       type: Bearer
       credentials_file: C:/projetos/monitoring/secrets/metrics_token_prod.txt
     static_configs:
-      - targets: ["sgoccm.edp.pt:8081"] # PORT da API em produção
+      - targets: ["sgoccm.edp.pt:8080"]
         labels: { env: prod }
     relabel_configs:
       - target_label: instance
         replacement: sgoccm-prod
 
-  # - job_name: sigo-web
-  #   metrics_path: /api/metrics
-  #   authorization:
-  #     credentials_file: C:/monitoring/secrets/metrics_token.txt
-  #   static_configs:
-  #     - targets: ["127.0.0.1:3000"]
+  - job_name: sigo-web
+    metrics_path: /api/metrics
+    authorization:
+      type: Bearer
+      credentials_file: C:/projetos/monitoring/secrets/metrics_token_client.txt
+    static_configs:
+      - targets: ["127.0.0.1:3000"]
+        labels: { env: local }
+    relabel_configs:
+      - target_label: instance
+        replacement: sigo-web-local
 
   # - job_name: windows
   #   static_configs:
