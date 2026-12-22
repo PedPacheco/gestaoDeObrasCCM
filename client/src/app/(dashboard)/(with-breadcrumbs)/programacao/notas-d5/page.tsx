@@ -5,21 +5,16 @@ import { fetchFilters } from "@/actions/fetchFilters.action";
 import { ErrorThrower } from "@/components/common/ErrorThrower";
 import D5NotesSchedulesMain from "@/components/scheduleComponents/d5NotesSchedules/d5NotesSchedules";
 import { EmotionCacheProvider } from "@/theme/emotionCache";
-import { Transform } from "@/utils/transform";
+import { buildD5NotesScheduleApiParams } from "@/utils/d5NotesScheduleFilters";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function D5NotesSchedules() {
   const cookieStore = await cookies();
-  const cookieParams = cookieStore.get("schedulesD5NotesFilters")?.value;
-
-  let params = cookieParams ? JSON.parse(cookieParams) : undefined;
-
-  const filtersValues = {
-    ...Transform(params?.selectedItems || {}),
-    page: "0",
-  };
+  const cookieParams = cookieStore.get("d5NotesSchedulesFilters")?.value;
+  const savedFilters = cookieParams ? JSON.parse(cookieParams) : undefined;
+  const filtersValues = buildD5NotesScheduleApiParams(savedFilters, 0);
 
   const [filters, scheduleData] = await Promise.all([
     fetchFilters({

@@ -143,8 +143,6 @@ export default function AdvancePartnerDashboard({
     );
   }
 
-  console.log();
-
   return (
     <>
       {/* ── Tab Switcher ─────────────────────────────────────── */}

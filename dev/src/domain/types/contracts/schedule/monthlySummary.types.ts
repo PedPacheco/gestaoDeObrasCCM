@@ -42,4 +42,5 @@ export type GetMonthlySummaryResponse = {
   equipe_linha_morta: number;
   equipe_linha_viva: number;
   equipe_regularizacao: number;
+  programacoes_servicos: { id_equipe: number }[];
 };

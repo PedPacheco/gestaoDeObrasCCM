@@ -1,7 +1,7 @@
 "use server";
 
-import { mountUrl } from "@/utils/mountUrl";
 import { observedBackendFetch } from "@/observability/metrics";
+import { mountUrl } from "@/utils/mountUrl";
 
 export async function fetchData<T>(
   baseUrl: string,
@@ -15,6 +15,7 @@ export async function fetchData<T>(
     throw new Error("Token não foi encontrada");
   }
 
+  const { cache, revalidate } = cacheStrategy;
   const url = mountUrl(baseUrl, params);
 
   try {
@@ -24,7 +25,8 @@ export async function fetchData<T>(
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
-      next: cacheStrategy,
+      ...(cache ? { cache } : {}),
+      ...(!cache && revalidate !== undefined ? { next: { revalidate } } : {}),
     });
 
     const json = await res.json();

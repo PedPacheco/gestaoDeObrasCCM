@@ -156,7 +156,7 @@ export class ErrorsReportService {
 
     for (const work of data) {
       const key = [
-        // work.ovnota,
+        //work.ovnota,
         work.diagrama,
         work.ordem_dci,
         work.ordem_dca,

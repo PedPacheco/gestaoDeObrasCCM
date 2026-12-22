@@ -22,13 +22,14 @@ const num = (value: string | undefined, fallback: number): number => {
  * uma conexão livre). Sob carga, as requisições ficavam penduradas sem erro.
  *
  * Variáveis (.env) — todas opcionais:
- *   DB_POOL_MAX                  (20)     conexões simultâneas por processo
- *   DB_POOL_IDLE_MS              (30000)  fecha conexão ociosa
- *   DB_POOL_ACQUIRE_TIMEOUT_MS   (10000)  máximo esperando conexão livre
- *   DB_STATEMENT_TIMEOUT_MS      (120000) o PostgreSQL cancela query mais longa
- *   DB_TX_MAX_WAIT_MS            (10000)  espera para iniciar $transaction
- *   DB_TX_TIMEOUT_MS             (30000)  duração máxima de $transaction
- *   DB_SLOW_QUERY_MS             (1000)   limite para logar query lenta
+ *  DB_POOL_MAX                 (20)     conexões simultâneas por processo
+ *  DB_POOL_IDLE_MS             (30000)  fecha conexão ociosa
+ *  DB_POOL_ACQUIRE_TIMEOUT_MS  (10000)  máximo esperando conexão livre
+ *  DB_STATEMENT_TIMEOUT_MS     (120000) o PostgreSQL cancela query mais longa
+ *  DB_KEEPALIVE_DELAY_MS       (10000)  primeiro keepalive TCP numa conexão parada
+ *  DB_TX_MAX_WAIT_MS           (10000)  espera para iniciar $transaction
+ *  DB_TX_TIMEOUT_MS            (30000)  duração máxima de $transaction
+ *  DB_SLOW_QUERY_MS            (1000)   limite para logar query lenta
  */
 function createPool(connectionString: string): Pool {
   const pool = new Pool({
@@ -42,14 +43,27 @@ function createPool(connectionString: string): Pool {
     statement_timeout: num(process.env.DB_STATEMENT_TIMEOUT_MS, 120_000),
     idle_in_transaction_session_timeout: 60_000,
     keepAlive: true,
+    // Sem isto, o SO só envia o primeiro keepalive após ~2h; firewalls/VPNs
+    // cortam a conexão bem antes.
+    keepAliveInitialDelayMillis: num(process.env.DB_KEEPALIVE_DELAY_MS, 10_000),
     application_name: 'sigo-api',
   });
 
-  // Sem este listener, uma conexão ociosa derrubada (rede, reinício do banco)
-  // emite 'error' sem tratamento e derruba o processo Node.
+  // Conexões OCIOSAS: sem este listener, uma conexão derrubada (rede,
+  // reinício do banco) emite 'error' sem tratamento e derruba o processo Node.
   pool.on('error', (error) =>
     logger.error(`Erro em conexão ociosa do pool: ${error.message}`),
   );
+
+  // Conexões EM USO: o pool remove o seu listener enquanto a conexão está
+  // emprestada (ex.: dentro de uma $transaction). Este listener fica
+  // registado durante toda a vida da conexão e evita o uncaughtException.
+  // A conexão com erro é descartada pelo pool quando for devolvida.
+  pool.on('connect', (client) => {
+    client.on('error', (error) =>
+      logger.error(`Erro em conexão em uso: ${error.message}`),
+    );
+  });
 
   return pool;
 }
@@ -72,6 +86,7 @@ export class PrismaService
 
     const schema =
       new URL(connectionString).searchParams.get('schema') ?? 'public';
+
     // o observer é ligado depois, pelo ObservabilityModule
     const pool = instrumentPool(createPool(connectionString), (seconds) =>
       this.acquireObserver?.(seconds),

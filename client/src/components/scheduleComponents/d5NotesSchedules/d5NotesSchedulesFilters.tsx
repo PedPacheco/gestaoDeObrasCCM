@@ -56,7 +56,7 @@ const SCHEDULE_FILTER_SCHEMA: FilterFieldConfig[] = [
   },
   {
     type: "options",
-    key: "statusD5Sap",
+    key: "statusSap",
     label: "Status D5 (SAP)",
     options: STATUS_D5_SAP_OPTIONS,
   },
@@ -118,6 +118,7 @@ const EMPTY_EXTRA_VALUES: Record<string, ExtraFilterValue> = {
   executado: "",
   pendente: "",
   reprovada: "",
+  statusSap: "",
 };
 
 interface D5NotesSchedulesFiltersProps {
@@ -172,6 +173,7 @@ export default function D5NotesSchedulesFilters({
         executado: saved.executado ?? "",
         pendente: saved.pendente ?? "",
         reprovada: saved.reprovada || "",
+        statusSap: saved.statusSap ?? "",
       });
     }
   }, [filters]);
@@ -186,22 +188,37 @@ export default function D5NotesSchedulesFilters({
       executado: (extraValues.executado as string) ?? "",
       pendente: (extraValues.pendente as string) ?? "",
       reprovada: (extraValues.reprovada as string) ?? "",
+      statusSap: (extraValues.statusSap as string) ?? "",
     };
   }
 
-  function buildApiParams<T extends string | null>(emptyDate: T) {
-    const toBr = (value: ExtraFilterValue): string | T =>
-      dayjs.isDayjs(value) && value.isValid()
-        ? value.format("DD/MM/YYYY")
-        : emptyDate;
-
-    return {
+  function buildApiParams() {
+    const params: Record<string, string> = {
       executado: (extraValues.executado === "true").toString(),
       pendente: (extraValues.pendente === "true").toString(),
       reprovada: (extraValues.reprovada === "true").toString(),
-      dataInicial: toBr(extraValues.dataInicial),
-      dataFinal: toBr(extraValues.dataFinal),
     };
+
+    if (
+      dayjs.isDayjs(extraValues.dataInicial) &&
+      extraValues.dataInicial.isValid()
+    ) {
+      params.dataInicial = extraValues.dataInicial.format("DD/MM/YYYY");
+    }
+    if (
+      dayjs.isDayjs(extraValues.dataFinal) &&
+      extraValues.dataFinal.isValid()
+    ) {
+      params.dataFinal = extraValues.dataFinal.format("DD/MM/YYYY");
+    }
+    if (
+      typeof extraValues.statusSap === "string" &&
+      extraValues.statusSap !== ""
+    ) {
+      params.statusSap = extraValues.statusSap;
+    }
+
+    return params;
   }
 
   function handleApplyFilters() {
@@ -209,7 +226,7 @@ export default function D5NotesSchedulesFilters({
 
     searchFilteredData({
       ...Transform(selectedItems),
-      ...buildApiParams(""),
+      ...buildApiParams(),
       page: "0",
     });
   }
@@ -228,7 +245,7 @@ export default function D5NotesSchedulesFilters({
   }
 
   function handleGenerateExcel() {
-    const extraParams = buildApiParams("");
+    const extraParams = buildApiParams();
 
     generateExcel({
       ...Transform(selectedItems),

@@ -191,6 +191,10 @@ describe('GetMonthlySummaryForecastRepository', () => {
           equipe_linha_morta: true,
           equipe_linha_viva: true,
           equipe_regularizacao: true,
+          programacoes_servicos: {
+            select: { id_equipe: true },
+            distinct: ['id_equipe'],
+          },
           obras: {
             select: {
               ovnota: true,
@@ -203,6 +207,7 @@ describe('GetMonthlySummaryForecastRepository', () => {
               capex_mo_pend: true,
               capex_mo_plan: true,
               executado: true,
+              programacao_ponto_a_ponto: true,
               turmas: { select: { turma: true } },
               tipos: {
                 select: { id_grupo: true, grupos: { select: { grupo: true } } },
@@ -242,6 +247,10 @@ describe('GetMonthlySummaryForecastRepository', () => {
           equipe_linha_morta: true,
           equipe_linha_viva: true,
           equipe_regularizacao: true,
+          programacoes_servicos: {
+            select: { id_equipe: true },
+            distinct: ['id_equipe'],
+          },
           obras: {
             select: {
               ovnota: true,
@@ -254,6 +263,7 @@ describe('GetMonthlySummaryForecastRepository', () => {
               capex_mo_pend: true,
               capex_mo_plan: true,
               executado: true,
+              programacao_ponto_a_ponto: true,
               turmas: { select: { turma: true } },
               tipos: {
                 select: { id_grupo: true, grupos: { select: { grupo: true } } },

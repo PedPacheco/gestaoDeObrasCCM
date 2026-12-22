@@ -110,6 +110,7 @@ export function ComplaintsFilterBar({
               displayKey="municipio"
               backgroundColor="#0f1e2e"
               textColor="#a1a1aa"
+              marginTop="0rem"
             />
           </div>
 
@@ -123,6 +124,7 @@ export function ComplaintsFilterBar({
               displayKey="regional"
               backgroundColor="#0f1e2e"
               textColor="#a1a1aa"
+              marginTop="0rem"
             />
           </div>
 
@@ -136,6 +138,7 @@ export function ComplaintsFilterBar({
               displayKey="turma"
               backgroundColor="#0f1e2e"
               textColor="#a1a1aa"
+              marginTop="0rem"
             />
           </div>
 

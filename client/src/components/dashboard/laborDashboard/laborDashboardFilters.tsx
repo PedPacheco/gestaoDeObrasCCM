@@ -80,7 +80,7 @@ export function LaborDashboardFilters({
             backgroundColor="#0f1e2e"
             textColor="#a1a1aa"
             svgColor="#94a3b8"
-            spacing="mr-4 !mb-0 mt-2"
+            spacing="mr-4"
           />
         </div>
 
@@ -94,7 +94,6 @@ export function LaborDashboardFilters({
             displayKey="regional"
             backgroundColor="#0f1e2e"
             textColor="#a1a1aa"
-            marginBottom="0rem"
           />
         </div>
 
@@ -108,7 +107,6 @@ export function LaborDashboardFilters({
             displayKey="turma"
             backgroundColor="#0f1e2e"
             textColor="#a1a1aa"
-            marginBottom="0rem"
           />
         </div>
 
@@ -124,7 +122,6 @@ export function LaborDashboardFilters({
             displayKey="tipo_obra"
             backgroundColor="#0f1e2e"
             textColor="#a1a1aa"
-            marginBottom="0rem"
           />
         </div>
 
@@ -138,7 +135,6 @@ export function LaborDashboardFilters({
             displayKey="grupo"
             backgroundColor="#0f1e2e"
             textColor="#a1a1aa"
-            marginBottom="0rem"
           />
         </div>
 
@@ -147,7 +143,7 @@ export function LaborDashboardFilters({
             onClick={onApply}
             disabled={isPending}
             text={isPending ? "Carregando..." : "Aplicar"}
-            styled="flex-1 lg:flex-none w-44 rounded-xl px-6 py-2 shadow-lg transition-all disabled:cursor-not-allowed whitespace-nowrap"
+            styled="flex-1 lg:flex-none w-44 rounded-xl px-6 py-2 !mb-1 shadow-lg transition-all disabled:cursor-not-allowed whitespace-nowrap"
             sx={{
               color: "#0f1a26",
               backgroundColor: "#53FF75",
@@ -168,7 +164,7 @@ export function LaborDashboardFilters({
             onClick={clearFilters}
             disabled={isPending}
             text="Limpar"
-            styled="flex-1 lg:flex-none w-44 rounded-xl px-6 py-2 transition-all disabled:cursor-not-allowed whitespace-nowrap"
+            styled="flex-1 lg:flex-none w-44 rounded-xl px-6 py-2 !mb-1 transition-all disabled:cursor-not-allowed whitespace-nowrap"
             sx={{
               color: "#D4D4D8", // zinc-300
               backgroundColor: "transparent",
@@ -190,7 +186,7 @@ export function LaborDashboardFilters({
       </div>
 
       {hasActiveFilters && (
-        <div className="w-full flex gap-1.5 pt-2 flex-wrap border-t border-white/5">
+        <div className="w-full flex gap-1.5 flex-wrap border-t border-white/5">
           {selectedRegionais.map((id) => {
             const r = filtersData.regional?.find((x) => x.id === id);
             return r ? (

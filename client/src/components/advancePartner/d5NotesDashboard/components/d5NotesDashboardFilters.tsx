@@ -133,7 +133,6 @@ export function D5NotesDashboardFilters({
               displayKey="regional"
               backgroundColor="#0f1e2e"
               textColor="#a1a1aa"
-              marginBottom="0"
             />
             <MultipleSelectComponent
               label="Parceira"
@@ -144,7 +143,6 @@ export function D5NotesDashboardFilters({
               displayKey="turma"
               backgroundColor="#0f1e2e"
               textColor="#a1a1aa"
-              marginBottom="0"
             />
             <MultipleSelectComponent
               label="Município"
@@ -155,7 +153,6 @@ export function D5NotesDashboardFilters({
               displayKey="municipio"
               backgroundColor="#0f1e2e"
               textColor="#a1a1aa"
-              marginBottom="0"
             />
           </div>
         </div>

@@ -26,7 +26,7 @@ interface SelectProps<T> {
   displayKey?: string;
   backgroundColor?: string;
   textColor?: string;
-  marginBottom?: string;
+  marginTop?: string;
 }
 
 type SelectItem = string | number;
@@ -40,7 +40,7 @@ export function MultipleSelectComponent<T>({
   displayKey,
   backgroundColor,
   textColor,
-  marginBottom = "0.5rem",
+  marginTop = "0.5rem",
 }: SelectProps<T>) {
   const { fieldSx, paperSx } = useFilterStyles(backgroundColor, textColor);
 
@@ -74,7 +74,7 @@ export function MultipleSelectComponent<T>({
   return (
     <FormControl
       {...filterRootProps}
-      sx={{ ...filterRootProps.sx, ...fieldSx }}
+      sx={{ ...filterRootProps.sx, ...fieldSx, mt: marginTop }}
       size="small"
     >
       <InputLabel id={labelId}>{formattedLabel}</InputLabel>

@@ -192,6 +192,7 @@ describe('PrismaService', () => {
         statement_timeout: 120_000,
         idle_in_transaction_session_timeout: 60_000,
         keepAlive: true,
+        keepAliveInitialDelayMillis: 10000,
         application_name: 'sigo-api',
       });
     });

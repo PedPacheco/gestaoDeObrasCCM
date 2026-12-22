@@ -121,7 +121,7 @@ function SelectField({
           searchKeys={field.searchKeys}
         />
       ) : (
-        <MultipleSelectComponent {...commonProps} />
+        <MultipleSelectComponent {...commonProps} marginTop="" />
       )}
     </div>
   );

@@ -55,6 +55,10 @@ export class GetMonthlySummaryRepository implements IGetMonthlySummaryRepository
         equipe_linha_viva: true,
         equipe_linha_morta: true,
         equipe_regularizacao: true,
+        programacoes_servicos: {
+          select: { id_equipe: true },
+          distinct: ['id_equipe'],
+        },
         obras: {
           select: {
             ovnota: true,

@@ -29,15 +29,28 @@ export class TeamAggregationService {
     return data.reduce((map, item) => {
       const dateKey = moment.utc(item.data_prog).format('DD/MM/YYYY');
 
-      const teams =
-        (item.equipe_linha_morta ?? 0) +
-        (item.equipe_linha_viva ?? 0) +
-        (item.equipe_regularizacao ?? 0);
-
-      map.set(dateKey, (map.get(dateKey) ?? 0) + teams);
+      map.set(dateKey, (map.get(dateKey) ?? 0) + this.countTeams(item));
 
       return map;
     }, new Map<string, number>());
+  }
+
+  private countTeams(
+    data: GetMonthlySummaryResponse | GetMonthlySummaryForecastResponse,
+  ): number {
+    if ('obras' in data && data.obras.programacao_ponto_a_ponto) {
+      const teams = new Set(
+        (data.programacoes_servicos ?? []).map((ps) => ps.id_equipe),
+      );
+
+      return teams.size;
+    }
+
+    return (
+      (data.equipe_linha_morta ?? 0) +
+      (data.equipe_linha_viva ?? 0) +
+      (data.equipe_regularizacao ?? 0)
+    );
   }
 
   buildExecutionCapacityTeams(

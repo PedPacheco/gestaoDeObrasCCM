@@ -1,10 +1,10 @@
+import { performance } from "node:perf_hooks";
 import {
   collectDefaultMetrics,
   Counter,
   Histogram,
   Registry,
 } from "prom-client";
-import { performance } from "node:perf_hooks";
 
 const globalMetrics = globalThis as typeof globalThis & {
   sigoWebMetrics?: ReturnType<typeof createMetrics>;
@@ -42,8 +42,8 @@ function createMetrics() {
     help: "Métricas de desempenho Web Vitals em milissegundos",
     labelNames: ["name", "rating", "route"] as const,
     buckets: [
-      25, 50, 100, 200, 300, 500, 750, 1000, 2000, 3000, 4000, 6000,
-      10000, 15000, 20000, 30000, 60000, 120000,
+      25, 50, 100, 200, 300, 500, 750, 1000, 2000, 3000, 4000, 6000, 10000,
+      15000, 20000, 30000, 60000, 120000,
     ],
     registers: [registry],
   });
@@ -67,7 +67,8 @@ function createMetrics() {
 }
 
 const metrics =
-  globalMetrics.sigoWebMetrics ?? (globalMetrics.sigoWebMetrics = createMetrics());
+  globalMetrics.sigoWebMetrics ??
+  (globalMetrics.sigoWebMetrics = createMetrics());
 
 const HTTP_METHODS = new Set([
   "GET",
@@ -86,7 +87,10 @@ export function normalizeRoute(pathname: string): string {
   const normalized = path
     .split("/")
     .map((segment) => {
-      if (/^\d+$/.test(segment) || /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(segment)) {
+      if (
+        /^\d+$/.test(segment) ||
+        /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(segment)
+      ) {
         return ":id";
       }
       return segment;
@@ -128,6 +132,7 @@ export async function observedBackendFetch(
   const startedAt = performance.now();
 
   try {
+    console.log(input);
     const response = await fetch(input, init);
     const outcome =
       response.status >= 500
@@ -155,7 +160,11 @@ export async function observedBackendFetch(
 
 export function recordClientEvent(
   event:
-    | { type: "error"; kind: "javascript" | "unhandled_rejection"; route: string }
+    | {
+        type: "error";
+        kind: "javascript" | "unhandled_rejection";
+        route: string;
+      }
     | { type: "connectivity"; event: "online" | "offline"; route: string }
     | {
         type: "web-vital";
