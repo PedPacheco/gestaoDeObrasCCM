@@ -26,23 +26,24 @@ export async function resolvePointByPointMode(
 
   if (!work) return undefined;
 
-  if (Number(work.id_turma) === newPartnerId) {
+  if (Number(work.id_turma) === newPartnerId || !newPartnerId) {
     return undefined;
   }
 
   const currentMode = Boolean(work.programacao_ponto_a_ponto);
-  const nextMode = isPointByPointPartner(newPartnerId);
+  const pointByPointMode = isPointByPointPartner(newPartnerId);
 
-  if (currentMode === nextMode) return nextMode;
+  if (currentMode === pointByPointMode) return pointByPointMode;
 
   const schedules = await client.programacoes.count({
     where: { id_obra: workId },
   });
 
-  if (schedules === 0) return nextMode;
+  if (schedules === 0) return pointByPointMode;
 
   // Troca dentro do mesmo grupo numa obra antiga: mantém o modelo atual.
-  if (isPointByPointPartner(work.id_turma) === nextMode) return undefined;
+  if (isPointByPointPartner(work.id_turma) === pointByPointMode)
+    return undefined;
 
   throw new ConflictException(
     'Não é possível trocar para uma parceira de outro modelo de programação (ponto a ponto / tradicional) em uma obra que já possui programações.',

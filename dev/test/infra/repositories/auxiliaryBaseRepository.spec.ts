@@ -417,8 +417,14 @@ describe('AuxiliaryBaseRepository', () => {
       const { values } = getQueryCall(prisma.$queryRaw);
       const [materials, pepRefs] = values;
 
-      expect(materials).toEqual(['10001234', '10001234']);
-      expect(pepRefs).toEqual(['PEP-A', 'PEP-B']);
+      expect((materials as { joined: unknown[] }).joined).toEqual([
+        '10001234',
+        '10001234',
+      ]);
+      expect((pepRefs as { joined: unknown[] }).joined).toEqual([
+        'PEP-A',
+        'PEP-B',
+      ]);
     });
 
     it('accepts null or blank pep_ref and sends it as null', async () => {
@@ -432,9 +438,12 @@ describe('AuxiliaryBaseRepository', () => {
       const { values } = getQueryCall(prisma.$queryRaw);
       const [materials, pepRefs] = values;
 
-      expect(materials).toEqual(['10050572', '10050875']);
+      expect((materials as { joined: unknown[] }).joined).toEqual([
+        '10050572',
+        '10050875',
+      ]);
       // If you adopted the variant that sends '' instead of null, change to ['', '']
-      expect(pepRefs).toEqual([null, null]);
+      expect((pepRefs as { joined: unknown[] }).joined).toEqual([null, null]);
     });
 
     it('queries with priority to the exact PEP and falls back to the row without PEP', async () => {
@@ -450,6 +459,34 @@ describe('AuxiliaryBaseRepository', () => {
       expect(sql).toContain("NULLIF(c.pep_ref, '') IS NULL");
       expect(sql).toContain("ORDER BY (NULLIF(c.pep_ref, '') IS NULL)");
       expect(sql).toContain('LIMIT 1');
+    });
+
+    it('looks up RDA factors by work type and stores the result under the typed key', async () => {
+      prisma.$queryRaw.mockResolvedValue([
+        { material: '10050572', pep_ref: null, id_tipo: 54, fator: 2 },
+        { material: '10050572', pep_ref: null, id_tipo: 55, fator: 5 },
+      ]);
+
+      const result = await repository.getFator([
+        { material: '10050572', pep_ref: 'PEP-A', id_tipo: 54 },
+        { material: '10050572', pep_ref: 'PEP-A', id_tipo: 55 },
+      ]);
+      const { sql, values } = getQueryCall(prisma.$queryRaw);
+
+      expect((values[0] as { joined: unknown[] }).joined).toEqual([
+        '10050572',
+        '10050572',
+      ]);
+      expect((values[1] as { joined: unknown[] }).joined).toEqual([
+        null,
+        null,
+      ]);
+      expect((values[2] as { joined: unknown[] }).joined).toEqual([54, 55]);
+      expect(sql).toContain('c.id_tipo = p.id_tipo');
+      expect(sql).toContain('c.pep IS NULL');
+      expect(sql).toContain("NULLIF(c.pep_ref, '') IS NULL");
+      expect(result.get(fatorKey('10050572', null, 54))).toBe(2);
+      expect(result.get(fatorKey('10050572', null, 55))).toBe(5);
     });
 
     // ─── Map building ──────────────────────────────────────────────────────

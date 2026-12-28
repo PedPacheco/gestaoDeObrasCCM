@@ -13,6 +13,7 @@ const makeMaterial = (
 ): GetAuxiliaryBaseMaterialsInterface =>
   ({
     id_obra: 10,
+    id_tipo: 1,
     diagrama_rede: '170000000001',
     def_proj: 'B/000215',
     material: '71000460',
@@ -90,8 +91,8 @@ describe('UpdateCapexService', () => {
       await service.update();
 
       expect(auxiliaryBaseRepository.getFator).toHaveBeenCalledWith([
-        { material: '71000460', pep_ref: 'B/000215' },
-        { material: '71000487', pep_ref: 'B/000300' },
+        { material: '71000460', pep_ref: 'B/000215', id_tipo: 1 },
+        { material: '71000487', pep_ref: 'B/000300', id_tipo: 1 },
       ]);
     });
 

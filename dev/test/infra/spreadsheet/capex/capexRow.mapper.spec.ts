@@ -81,8 +81,8 @@ const label = (key: Key) => `${columnLetter(column(key).index)} (${key})`;
 describe('capexRow.mapper', () => {
   // ───────────────────────────────────────────────────────────────────
   describe('constants', () => {
-    it('skips 2 header rows', () => {
-      expect(CAPEX_HEADER_ROWS).toBe(2);
+    it('skips the first header row and treats row 2 as data', () => {
+      expect(CAPEX_HEADER_ROWS).toBe(1);
     });
 
     it('defines one column per CapexRowValues field', () => {

@@ -124,8 +124,8 @@ export default function RecompositionGoalsDashboard({
 
   const [goals, setGoals] = useState<Goal[]>(initialGoals ?? []);
 
-  const [year, setYear] = useState<Dayjs>(dayjs());
-  const [anoPlan, setAnoPlan] = useState<Dayjs>(dayjs());
+  const [year, setYear] = useState<Dayjs>(now);
+  const [anoPlan, setAnoPlan] = useState<Dayjs>(now);
 
   const [selectedStartMonth, setSelectedStartMonth] = useState<number>(0);
   const [selectedEndMonth, setSelectedEndMonth] =
@@ -166,12 +166,12 @@ export default function RecompositionGoalsDashboard({
   const buildFormattedParams = useCallback(
     () => ({
       ...Transform(buildParams()),
-      ano: now.year(),
-      anoPlan: now.year(),
+      ano: year.year(),
+      anoPlan: anoPlan.year(),
       btzero: false,
       rda: false,
     }),
-    [buildParams, now],
+    [buildParams, year, anoPlan],
   );
 
   function applyFilter() {

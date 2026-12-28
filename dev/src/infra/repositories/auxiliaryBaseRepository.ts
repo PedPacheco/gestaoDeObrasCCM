@@ -179,6 +179,7 @@ export class AuxiliaryBaseRepository implements IAuxiliaryBaseRepository {
       SELECT
         cn52n.id_obra,
         obras.ovnota,
+        obras.id_tipo,
         cn52n.diagrama_rede,
         cn52n.elemento_pep,
         cn52n.def_proj,
@@ -196,7 +197,7 @@ export class AuxiliaryBaseRepository implements IAuxiliaryBaseRepository {
   }
 
   /**
-   * Fator de conversão por par (material, pep_ref).
+   * Fator por material/PEP; para RDA, a conversão também é específica ao tipo.
    *
    * O join é feito por par no banco. O filtro anterior (IN de materiais ×
    * IN de pep_refs) trazia o produto cartesiano e refiltrava em JS.
@@ -204,16 +205,24 @@ export class AuxiliaryBaseRepository implements IAuxiliaryBaseRepository {
   async getFator(
     materialDefs: MaterialPepPair[],
   ): Promise<Map<string, number>> {
-    const pairs = new Map<string, { material: string; pep_ref: string }>();
+    const pairs = new Map<
+      string,
+      { material: string; pep_ref: string | null; id_tipo: number }
+    >();
 
     for (const def of materialDefs) {
-      const key = fatorKeyFrom(def.material, def.pep_ref);
+      const id_tipo = def.id_tipo ?? 0;
+      const key = fatorKeyFrom(def.material, def.pep_ref, id_tipo);
 
       if (!key) continue;
 
       pairs.set(key, {
         material: normalizeMaterial(def.material)!,
-        pep_ref: normalizePepRef(def.pep_ref),
+        pep_ref:
+          id_tipo === 54 || id_tipo === 55
+            ? null
+            : normalizePepRef(def.pep_ref),
+        id_tipo,
       });
     }
 
@@ -223,22 +232,44 @@ export class AuxiliaryBaseRepository implements IAuxiliaryBaseRepository {
 
     const materials = [...pairs.values()].map((p) => p.material);
     const pepRefs = [...pairs.values()].map((p) => p.pep_ref);
+    const tipos = [...pairs.values()].map((p) => p.id_tipo);
 
     const fatores = await this.prisma.$queryRaw<
-      { material: string; pep_ref: string | null; fator: number | null }[]
+      {
+        material: string;
+        pep_ref: string | null;
+        id_tipo: number;
+        fator: number | null;
+      }[]
     >`
-      SELECT p.material, p.pep_ref, f.fator
-      FROM unnest(${materials}::text[], ${pepRefs}::text[]) AS p(material, pep_ref)
+      SELECT p.material, p.pep_ref, p.id_tipo, f.fator
+      FROM unnest(
+        ARRAY[${Prisma.join(materials)}]::text[],
+        ARRAY[${Prisma.join(pepRefs)}]::text[],
+        ARRAY[${Prisma.join(tipos)}]::int[]
+      ) AS p(material, pep_ref, id_tipo)
       JOIN LATERAL (
         SELECT c.fator
         FROM conversao c
         WHERE c.material = p.material
           AND c.fator IS NOT NULL
           AND (
-                c.pep_ref = p.pep_ref              -- 1) correspondência exata
-            OR NULLIF(c.pep_ref, '') IS NULL      -- 2) material sem PEP (RDA)
+                (
+                  p.id_tipo IN (54, 55)
+                  AND c.id_tipo = p.id_tipo
+                  AND c.pep IS NULL
+                  AND NULLIF(c.pep_ref, '') IS NULL
+                )
+            OR (
+                  p.id_tipo NOT IN (54, 55)
+                  AND (c.id_tipo IS NULL OR c.id_tipo = p.id_tipo)
+                  AND (
+                    c.pep_ref = p.pep_ref
+                    OR NULLIF(c.pep_ref, '') IS NULL
+                  )
+                )
           )
-        ORDER BY (NULLIF(c.pep_ref, '') IS NULL)   -- a correspondência exata vem primeiro
+        ORDER BY (NULLIF(c.pep_ref, '') IS NULL)
         LIMIT 1
       ) f ON true
     `;
@@ -250,7 +281,7 @@ export class AuxiliaryBaseRepository implements IAuxiliaryBaseRepository {
 
       if (f.fator == null || !Number.isFinite(fator)) continue;
 
-      fatorMap.set(fatorKey(f.material, f.pep_ref), fator);
+      fatorMap.set(fatorKey(f.material, f.pep_ref, f.id_tipo), fator);
     }
 
     return fatorMap;

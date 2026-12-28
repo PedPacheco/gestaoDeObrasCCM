@@ -154,6 +154,8 @@ model conversao {
   pep_ref  String? @db.VarChar(10)
   descr    String? @db.VarChar(20)
   id       Int     @id @default(autoincrement())
+  id_tipo  Int?
+  tipos    tipos?  @relation(fields: [id_tipo], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_tipos")
 }
 
 model empreendimento {
@@ -913,6 +915,7 @@ model tipos {
   obras            obras[]
   grupos           grupos             @relation(fields: [id_grupo], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_grupos")
   subgrupo         subgrupo           @relation(fields: [id_subgrupo], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_subgrupos")
+  conversaos       conversao[]
 }
 
 model turmas {

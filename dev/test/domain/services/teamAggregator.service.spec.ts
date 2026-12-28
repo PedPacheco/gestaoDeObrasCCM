@@ -19,6 +19,7 @@ describe('TeamAggregationService', () => {
       const data: any[] = [
         {
           data_prog: '2024-03-15T00:00:00.000Z',
+          obras: { programacao_ponto_a_ponto: false },
           equipe_linha_morta: 1,
           equipe_linha_viva: 2,
           equipe_regularizacao: 3,
@@ -34,12 +35,14 @@ describe('TeamAggregationService', () => {
       const data: any[] = [
         {
           data_prog: '2024-03-15T00:00:00.000Z',
+          obras: { programacao_ponto_a_ponto: false },
           equipe_linha_morta: 1,
           equipe_linha_viva: 1,
           equipe_regularizacao: 1,
         },
         {
           data_prog: '2024-03-15T10:00:00.000Z',
+          obras: { programacao_ponto_a_ponto: false },
           equipe_linha_morta: 2,
           equipe_linha_viva: 2,
           equipe_regularizacao: 2,
@@ -55,12 +58,14 @@ describe('TeamAggregationService', () => {
       const data: any[] = [
         {
           data_prog: '2024-03-15T00:00:00.000Z',
+          obras: { programacao_ponto_a_ponto: false },
           equipe_linha_morta: 1,
           equipe_linha_viva: 1,
           equipe_regularizacao: 1,
         },
         {
           data_prog: '2024-03-16T00:00:00.000Z',
+          obras: { programacao_ponto_a_ponto: false },
           equipe_linha_morta: 2,
           equipe_linha_viva: 2,
           equipe_regularizacao: 2,
@@ -77,6 +82,7 @@ describe('TeamAggregationService', () => {
       const data: any[] = [
         {
           data_prog: '2024-03-15T00:00:00.000Z',
+          obras: { programacao_ponto_a_ponto: false },
           equipe_linha_morta: undefined,
           equipe_linha_viva: null,
           equipe_regularizacao: 5,
@@ -95,12 +101,14 @@ describe('TeamAggregationService', () => {
           equipe_linha_morta: undefined,
           equipe_linha_viva: undefined,
           equipe_regularizacao: undefined,
+          programacoes_servicos: [{ id_equipe: 3 }, { id_equipe: 5 }],
+          obras: { programacao_ponto_a_ponto: true },
         },
       ];
 
       const result = service.buildTotalTeamsMap(data);
 
-      expect(result.get('15/03/2024')).toBe(0);
+      expect(result.get('15/03/2024')).toBe(2);
     });
   });
 

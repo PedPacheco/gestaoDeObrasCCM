@@ -131,6 +131,7 @@ export class UpdateCapexService {
     return validatedData.map((item) => ({
       material: item.material,
       pep_ref: item.def_proj,
+      id_tipo: item.id_tipo,
     }));
   }
 }
