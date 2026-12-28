@@ -26,8 +26,6 @@ export async function GET(request: Request): Promise<Response> {
     return new Response("METRICS_TOKEN is not configured", { status: 503 });
   }
 
-  console.log(!isAuthorized(request));
-
   if (!isAuthorized(request)) {
     return new Response("Unauthorized", { status: 401 });
   }

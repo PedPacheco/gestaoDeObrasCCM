@@ -15,9 +15,10 @@ import {
 
 import { ButtonComponent } from "@/components/common/Button";
 import { MultipleSelectComponent } from "@/components/common/filter/MultipleSelect";
-import { filterPartners } from "@/constants/excludePartners";
+import { filterPartners } from "@/lib/excludePartners";
 import { FiltersInterface } from "@/types/genericFilterSchema";
 import { FilterTag } from "../common/FilterTag";
+
 // ── Estilos reutilizáveis ─────────────────────────────────────────────────────
 
 const DATE_PICKER_SX = {
@@ -170,7 +171,7 @@ export function GoalsFilters({
               displayKey="regional"
               backgroundColor="#0f1e2e"
               textColor="#a1a1aa"
-              marginBottom="0rem"
+              marginTop="0rem"
             />
           </div>
 
@@ -184,7 +185,7 @@ export function GoalsFilters({
               displayKey="turma"
               backgroundColor="#0f1e2e"
               textColor="#a1a1aa"
-              marginBottom="0rem"
+              marginTop="0rem"
             />
           </div>
 
@@ -200,7 +201,7 @@ export function GoalsFilters({
               displayKey="tipo_obra"
               backgroundColor="#0f1e2e"
               textColor="#a1a1aa"
-              marginBottom="0rem"
+              marginTop="0rem"
             />
           </div>
         </div>
@@ -210,7 +211,7 @@ export function GoalsFilters({
             onClick={onApply}
             disabled={isPending}
             text={isPending ? "Carregando..." : "Aplicar"}
-            styled="flex-1 lg:flex-none w-44 rounded-xl px-6 py-2 shadow-lg transition-all disabled:cursor-not-allowed whitespace-nowrap"
+            styled="flex-1 lg:flex-none w-44 rounded-xl px-6 py-2 !mb-1 shadow-lg transition-all disabled:cursor-not-allowed whitespace-nowrap"
             sx={{
               color: "#0f1a26",
               backgroundColor: "#53FF75",
@@ -231,7 +232,7 @@ export function GoalsFilters({
             onClick={onClear}
             disabled={isPending}
             text="Limpar"
-            styled="flex-1 lg:flex-none w-44 rounded-xl px-6 py-2 transition-all disabled:cursor-not-allowed whitespace-nowrap"
+            styled="flex-1 lg:flex-none w-44 rounded-xl px-6 py-2 !mb-1 transition-all disabled:cursor-not-allowed whitespace-nowrap"
             sx={{
               color: "#D4D4D8", // zinc-300
               backgroundColor: "transparent",

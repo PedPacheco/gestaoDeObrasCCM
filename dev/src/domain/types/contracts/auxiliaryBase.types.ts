@@ -1,5 +1,6 @@
 export type GetAuxiliaryBaseMaterialsResponse = {
   ovnota: string;
+  id_tipo: number;
   ordem_diagrama: string;
   diagrama_rede: string;
   elemento_pep: string;
@@ -41,4 +42,8 @@ export type GetAuxiliaryBaseNotesResponse = {
   eh_rda: boolean;
 };
 
-export type MaterialPepPair = { material: string; pep_ref: string | null };
+export type MaterialPepPair = {
+  material: string;
+  pep_ref: string | null;
+  id_tipo?: number;
+};

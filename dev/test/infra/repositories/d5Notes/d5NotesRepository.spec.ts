@@ -46,8 +46,16 @@ describe('D5NotesRepository', () => {
       findUnique: ReturnType<typeof vi.fn>;
       count: ReturnType<typeof vi.fn>;
       aggregate: ReturnType<typeof vi.fn>;
+      groupBy: ReturnType<typeof vi.fn>;
       update: ReturnType<typeof vi.fn>;
     };
+    status: {
+      findMany: ReturnType<typeof vi.fn>;
+      findFirst: ReturnType<typeof vi.fn>;
+    };
+    turmas: { findMany: ReturnType<typeof vi.fn> };
+    municipios: { findMany: ReturnType<typeof vi.fn> };
+    obras: { count: ReturnType<typeof vi.fn> };
   };
   let repository: D5NotesRepository;
 
@@ -59,10 +67,265 @@ describe('D5NotesRepository', () => {
         findUnique: vi.fn(),
         count: vi.fn().mockResolvedValue(0),
         aggregate: vi.fn().mockResolvedValue({ _sum: { mo_planejada: null } }),
+        groupBy: vi.fn().mockResolvedValue([]),
         update: vi.fn().mockResolvedValue(undefined),
       },
+      status: {
+        findMany: vi.fn().mockResolvedValue([]),
+        findFirst: vi.fn().mockResolvedValue(null),
+      },
+      turmas: { findMany: vi.fn().mockResolvedValue([]) },
+      municipios: { findMany: vi.fn().mockResolvedValue([]) },
+      obras: { count: vi.fn().mockResolvedValue(0) },
     };
     repository = new D5NotesRepository(prisma as unknown as PrismaService);
+  });
+
+  // ═══ getDashboard ═══════════════════════════════════════════════════
+
+  describe('getDashboard', () => {
+    it('aggregates dashboard dimensions and uses the creation range for rework', async () => {
+      const createdAt = {
+        from: new Date(2026, 0, 1),
+        toExclusive: new Date(2026, 1, 1),
+      };
+      const filter: D5NoteFilter = {
+        regionIds: [10],
+        statusIds: [1],
+        municipalityIds: [100],
+        groupIds: [20],
+        typeIds: [30],
+        partnerIds: [8],
+        createdAt,
+      };
+      const municipalityGroups = [
+        {
+          id_municipio: 100,
+          id_status: 1,
+          _count: 2,
+          _sum: { mo_planejada: 20 },
+        },
+        {
+          id_municipio: 100,
+          id_status: 2,
+          _count: 3,
+          _sum: { mo_planejada: 30 },
+        },
+        {
+          id_municipio: 101,
+          id_status: 3,
+          _count: 1,
+          _sum: { mo_planejada: 10 },
+        },
+        {
+          id_municipio: 999,
+          id_status: 99,
+          _count: 4,
+          _sum: { mo_planejada: null },
+        },
+      ];
+      const partnerGroups = [
+        {
+          id_parceira: 8,
+          id_status: 1,
+          _count: 2,
+          _sum: { mo_planejada: 20 },
+        },
+        {
+          id_parceira: 8,
+          id_status: 2,
+          _count: 3,
+          _sum: { mo_planejada: 30 },
+        },
+        {
+          id_parceira: 8,
+          id_status: 3,
+          _count: 1,
+          _sum: { mo_planejada: 10 },
+        },
+        {
+          id_parceira: 9,
+          id_status: 99,
+          _count: 4,
+          _sum: { mo_planejada: null },
+        },
+      ];
+      prisma.notas_d5.count
+        .mockResolvedValueOnce(10)
+        .mockResolvedValueOnce(5)
+        .mockResolvedValueOnce(4);
+      prisma.notas_d5.aggregate.mockResolvedValue({
+        _sum: { mo_planejada: 100 },
+      });
+      prisma.notas_d5.groupBy.mockImplementation(({ by }: { by: string[] }) => {
+        if (by.includes('status_sap')) {
+          return Promise.resolve([
+            { status_sap: 'Pendente', _count: 6 },
+            { status_sap: 'Resolvido', _count: 4 },
+          ]);
+        }
+        if (by.includes('id_municipio'))
+          return Promise.resolve(municipalityGroups);
+        if (by.includes('id_parceira')) return Promise.resolve(partnerGroups);
+        return Promise.resolve([
+          { id_status: 1, _count: 2, _sum: { mo_planejada: 20 } },
+          { id_status: 2, _count: 3, _sum: { mo_planejada: 30 } },
+          { id_status: 3, _count: 1, _sum: { mo_planejada: 10 } },
+          { id_status: 4, _count: 2, _sum: { mo_planejada: null } },
+          { id_status: 99, _count: 2, _sum: { mo_planejada: 40 } },
+        ]);
+      });
+      prisma.notas_d5.findMany.mockImplementation((args: { select: object }) =>
+        Promise.resolve(
+          'motivo_d5' in args.select
+            ? [
+                {
+                  criado_em: new Date(2026, 0, 3),
+                  conclusao_nota: null,
+                  motivo_d5: [11],
+                },
+                {
+                  criado_em: new Date(2026, 0, 5),
+                  conclusao_nota: new Date(2026, 0, 8),
+                  motivo_d5: [1],
+                },
+              ]
+            : [],
+        ),
+      );
+      prisma.status.findMany.mockResolvedValue([
+        { id: 1, status: 'EXECUTADA' },
+        { id: 2, status: 'AGUARDANDO PROGRAMAÇÃO' },
+        { id: 3, status: 'PROGRAMADO' },
+      ]);
+      prisma.status.findFirst.mockResolvedValue({ id: 1 });
+      prisma.turmas.findMany.mockResolvedValue([
+        { id: 8, turma: 'Parceira A' },
+      ]);
+      prisma.municipios.findMany.mockResolvedValue([
+        { id: 100, regionais: { regional: 'Norte' } },
+        { id: 101, regionais: null },
+      ]);
+      prisma.obras.count.mockResolvedValue(7);
+
+      const result = await repository.getDashboard(filter);
+
+      expect(toD5NoteWhere).toHaveBeenNthCalledWith(1, filter);
+      expect(vi.mocked(toD5NoteWhere).mock.calls[2][0]).toMatchObject({
+        statusIds: undefined,
+        sapStatus: undefined,
+        completedAt: undefined,
+        createdAt,
+      });
+      expect(prisma.status.findFirst).toHaveBeenCalledWith({
+        where: { status: 'EXECUTADA' },
+        select: { id: true },
+      });
+      expect(prisma.obras.count).toHaveBeenCalledWith({
+        where: {
+          id_status: 1,
+          data_conclusao: {
+            gte: createdAt.from,
+            lt: createdAt.toExclusive,
+          },
+          municipios: { id_regional: { in: [10] } },
+          id_gpm: { in: [100] },
+          tipos: { id_grupo: { in: [20] } },
+          id_tipo: { in: [30] },
+          id_turma: { in: [8] },
+        },
+      });
+      expect(result).toMatchObject({
+        total: 10,
+        totalMoRetida: 100,
+        moRetidaPorStatus: {
+          pendente: 40,
+          aguardandoProgramacao: 30,
+          programado: 10,
+          executada: 20,
+        },
+        visaoSigoPendentes: 5,
+        bySapStatus: [
+          { label: 'Pendente', count: 6 },
+          { label: 'Resolvido', count: 4 },
+        ],
+        byStatus: [
+          { label: 'EXECUTADA', count: 2 },
+          { label: 'AGUARDANDO PROGRAMAÇÃO', count: 3 },
+          { label: 'PROGRAMADO', count: 1 },
+          { label: 'Status 4', count: 2 },
+          { label: 'Status 99', count: 2 },
+        ],
+        byRegional: [
+          { label: 'Norte', total: 5, concluidas: 2, pendentes: 3 },
+          { label: 'Sem regional', total: 5, concluidas: 0, pendentes: 1 },
+        ],
+        byPartner: [
+          { label: 'Parceira A', total: 6, concluidas: 2, pendentes: 4 },
+          { label: 'Parceira 9', total: 4, concluidas: 0, pendentes: 0 },
+        ],
+        financeiroPorRegional: [
+          { label: 'Norte', total: 50, concluidas: 20, pendentes: 30 },
+          { label: 'Sem regional', total: 10, concluidas: 0, pendentes: 10 },
+        ],
+        financeiroPorParceira: [
+          { label: 'Parceira A', total: 60, concluidas: 20, pendentes: 40 },
+          { label: 'Parceira 9', total: 0, concluidas: 0, pendentes: 0 },
+        ],
+        notesDates: [
+          { createdAt: new Date(2026, 0, 3), completedAt: null },
+          {
+            createdAt: new Date(2026, 0, 5),
+            completedAt: new Date(2026, 0, 8),
+          },
+        ],
+        notesMotivos: [[11], [1]],
+        retrabalho: { notasAbertas: 4, obrasExecutadas: 7 },
+      });
+    });
+
+    it('uses the current month by default and skips work counts when EXECUTADA is missing', async () => {
+      prisma.notas_d5.findMany.mockResolvedValue([]);
+      prisma.status.findFirst.mockResolvedValue(null);
+
+      const result = await repository.getDashboard({});
+
+      const period = vi.mocked(toD5NoteWhere).mock.calls[2][0].createdAt!;
+      expect(period.from!.getDate()).toBe(1);
+      expect(period.from!.getMonth()).toBe(new Date().getMonth());
+      expect(period.from!.getFullYear()).toBe(new Date().getFullYear());
+      expect(period.toExclusive).toEqual(
+        new Date(period.from!.getFullYear(), period.from!.getMonth() + 1, 1),
+      );
+      expect(prisma.obras.count).not.toHaveBeenCalled();
+      expect(result).toMatchObject({
+        total: 0,
+        totalMoRetida: 0,
+        byStatus: [],
+        byRegional: [],
+        byPartner: [],
+        financeiroPorRegional: [],
+        financeiroPorParceira: [],
+        retrabalho: { notasAbertas: 0, obrasExecutadas: 0 },
+      });
+    });
+
+    it('counts completed works without optional dimension filters when none are selected', async () => {
+      prisma.status.findFirst.mockResolvedValue({ id: 1 });
+
+      await repository.getDashboard({});
+
+      const period = vi.mocked(toD5NoteWhere).mock.calls[2][0].createdAt!;
+      expect(prisma.obras.count).toHaveBeenCalledWith({
+        where: {
+          id_status: 1,
+          data_conclusao: {
+            gte: period.from!,
+            lt: period.toExclusive!,
+          },
+        },
+      });
+    });
   });
 
   // ═══ get ════════════════════════════════════════════════════════════

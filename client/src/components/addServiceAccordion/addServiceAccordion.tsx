@@ -7,8 +7,8 @@ import { useState, useTransition } from "react";
 
 import { AddMaterialForm } from "@/components/addServiceAccordion/addMaterialForm";
 import { AddServiceForm } from "@/components/addServiceAccordion/addServiceForm";
-import { SERVICE_AND_MATERIAL_FAMILIES } from "@/constants/services/services";
 import { useFeedback } from "@/hooks/useFeedback";
+import { SERVICE_AND_MATERIAL_FAMILIES } from "@/lib/services/constants";
 import { AddFamilyForm } from "./addFamilyForm";
 
 type MaterialOrService = "material" | "serviço" | "familia";

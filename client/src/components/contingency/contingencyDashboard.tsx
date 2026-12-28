@@ -12,8 +12,8 @@ import {
   CSDS,
   LABOR_TYPES,
   TEAMS_TYPES,
-} from "@/constants/contingency";
-import { filterPartners } from "@/constants/excludePartners";
+} from "@/lib/contingency";
+import { filterPartners } from "@/lib/excludePartners";
 import { FiltersInterface } from "@/types/genericFilterSchema";
 import { FormatCurrency } from "@/utils/formatValue";
 import { useMemo } from "react";

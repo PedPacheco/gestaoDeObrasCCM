@@ -8,6 +8,7 @@ import { FindD5NotesService } from 'src/application/usecases/d5Notes/notes/findD
 import type { ID5NotesRepository } from 'src/domain/contracts/d5Notes/ID5notesRepository';
 import type { TimeMetricsService } from 'src/domain/services/d5Notes/timeMetrics.service';
 import type {
+  D5NoteDashboardData,
   D5NoteDetail,
   D5NoteFilter,
   D5NoteListItem,
@@ -20,6 +21,14 @@ import { beforeEach, describe, expect, it, vi, type Mocked } from 'vitest';
 vi.mock('src/application/mappers/d5Notes/d5NotesMapper', () => ({
   toD5NoteListItemOutput: vi.fn(),
   toD5NoteDetailOutput: vi.fn(),
+}));
+
+vi.mock('src/domain/constants/d5Notes/reasonsD5', () => ({
+  mapMotivosD5: vi.fn((ids: number[]) =>
+    ids.flatMap((id) =>
+      id === 1 ? ['Alpha/Beta, Alpha'] : id === 2 ? [' / , '] : [],
+    ),
+  ),
 }));
 
 // ─── Fixtures ─────────────────────────────────────────────────────────
@@ -45,7 +54,10 @@ const makeDetail = (schedules: D5NoteDetail['schedules']): D5NoteDetail =>
 describe('FindD5NotesService', () => {
   let repository: Mocked<ID5NotesRepository>;
   let timeMetrics: Mocked<
-    Pick<TimeMetricsService, 'getDeadlineInfo' | 'calculateStatus'>
+    Pick<
+      TimeMetricsService,
+      'getDeadlineInfo' | 'calculateStatus' | 'calculateTM'
+    >
   >;
   let service: FindD5NotesService;
 
@@ -55,6 +67,7 @@ describe('FindD5NotesService', () => {
     repository = {
       get: vi.fn().mockResolvedValue([]),
       getTotals: vi.fn().mockResolvedValue(TOTALS),
+      getDashboard: vi.fn(),
       getById: vi.fn(),
       update: vi.fn(),
     } as unknown as Mocked<ID5NotesRepository>;
@@ -62,6 +75,7 @@ describe('FindD5NotesService', () => {
     timeMetrics = {
       getDeadlineInfo: vi.fn().mockReturnValue({ tmAberto: 5, tmExecucao: 2 }),
       calculateStatus: vi.fn().mockReturnValue('NO PRAZO'),
+      calculateTM: vi.fn(),
     } as unknown as typeof timeMetrics;
 
     vi.mocked(toD5NoteListItemOutput).mockImplementation(
@@ -78,6 +92,120 @@ describe('FindD5NotesService', () => {
   });
 
   const lastFilter = (): D5NoteFilter => repository.get.mock.calls[0][0];
+
+  // ═══ getDashboard ═══════════════════════════════════════════════════
+
+  describe('getDashboard', () => {
+    it('maps dashboard dates, deadlines, averages and individual reasons', async () => {
+      const dates = [
+        { createdAt: new Date(2026, 0, 3), completedAt: null },
+        { createdAt: new Date(2026, 1, 3), completedAt: null },
+        { createdAt: new Date(2026, 2, 3), completedAt: null },
+        { createdAt: new Date(2026, 3, 3), completedAt: null },
+        { createdAt: new Date(2026, 4, 3), completedAt: null },
+        {
+          createdAt: new Date(2026, 5, 3),
+          completedAt: new Date(2026, 6, 4),
+        },
+        {
+          createdAt: new Date(2026, 0, 10),
+          completedAt: new Date(2026, 0, 12),
+        },
+      ];
+      const data = {
+        total: 6,
+        totalMoRetida: 900,
+        moRetidaPorStatus: {
+          pendente: 300,
+          aguardandoProgramacao: 100,
+          programado: 200,
+          executada: 600,
+        },
+        visaoSigoPendentes: 2,
+        bySapStatus: [{ label: 'Pendente', count: 2 }],
+        byStatus: [{ label: 'EXECUTADA', count: 4 }],
+        byPartner: [],
+        byRegional: [],
+        financeiroPorRegional: [],
+        financeiroPorParceira: [],
+        notesDates: dates,
+        notesMotivos: [[1], [1, 2], [999], []],
+        retrabalho: { notasAbertas: 3, obrasExecutadas: 1 },
+      } satisfies D5NoteDashboardData;
+      repository.getDashboard.mockResolvedValue(data);
+      vi.mocked(timeMetrics.calculateTM).mockImplementation((createdAt) => {
+        const days = [2, 4, 6, 8, null, null];
+        const index = dates.findIndex((date) => date.createdAt === createdAt);
+        return {
+          tmAberto: days[index] ?? null,
+          tmExecucao: index === 5 ? 5 : index === 6 ? 2 : null,
+        };
+      });
+
+      const result = await service.getDashboard({
+        idRegional: [10],
+        dataCriacaoInicial: '2026-01-01',
+        dataCriacaoFinal: '2026-01-31',
+      });
+
+      expect(repository.getDashboard).toHaveBeenCalledWith({
+        regionIds: [10],
+        statusIds: undefined,
+        municipalityIds: undefined,
+        groupIds: undefined,
+        typeIds: undefined,
+        partnerIds: undefined,
+        workIds: undefined,
+        noteIds: undefined,
+        sapStatus: undefined,
+        createdAt: {
+          from: localDay(2026, 1, 1),
+          toExclusive: localDay(2026, 2, 1),
+        },
+        completedAt: undefined,
+      });
+      expect(result).toMatchObject({
+        total: 6,
+        trend: [
+          { mes: '01/2026', criadas: 2, concluidas: 1 },
+          { mes: '02/2026', criadas: 1, concluidas: 0 },
+          { mes: '03/2026', criadas: 1, concluidas: 0 },
+          { mes: '04/2026', criadas: 1, concluidas: 0 },
+          { mes: '05/2026', criadas: 1, concluidas: 0 },
+          { mes: '06/2026', criadas: 1, concluidas: 0 },
+          { mes: '07/2026', criadas: 0, concluidas: 1 },
+        ],
+        prazo: {
+          noPrazo: 1,
+          atencao: 1,
+          critico: 1,
+          atrasado: 1,
+          concluidas: 2,
+        },
+        tempoMedio: { tmAberto: 5, tmExecucao: 3.5 },
+        motivosD5: [
+          { label: 'Alpha', count: 4 },
+          { label: 'Beta', count: 2 },
+        ],
+        retrabalho: { notasAbertas: 3, obrasExecutadas: 1 },
+      });
+      expect(timeMetrics.calculateTM).toHaveBeenCalledTimes(12);
+    });
+
+    it('returns null averages when the dashboard has no notes', async () => {
+      repository.getDashboard.mockResolvedValue({
+        notesDates: [],
+        notesMotivos: [],
+      } as unknown as D5NoteDashboardData);
+
+      const result = await service.getDashboard({});
+
+      expect(result.tempoMedio).toEqual({ tmAberto: null, tmExecucao: null });
+      expect(result.trend).toEqual([]);
+      expect(result.motivosD5).toEqual([]);
+      expect(timeMetrics.calculateTM).not.toHaveBeenCalled();
+    });
+  });
 
   // ═══ get ════════════════════════════════════════════════════════════
 

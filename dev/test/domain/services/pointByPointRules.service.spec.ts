@@ -945,6 +945,21 @@ describe('pointByPointRules', () => {
       ).toBeNull();
     });
 
+    it('uses zero additional quantity when both request and service values are missing', () => {
+      expect(
+        run(
+          [{ id: 100, prog: 3 }],
+          [service({ viabilizado: 2, qtde_adicional: undefined })],
+          [],
+        ),
+      ).toEqual({
+        type: 'insufficient_balance',
+        label: 'OP-1 P1',
+        available: 2,
+        requested: 3,
+      });
+    });
+
     it('should accept a request equal to the available balance', () => {
       expect(run([{ id: 100, prog: 9 }])).toBeNull();
     });

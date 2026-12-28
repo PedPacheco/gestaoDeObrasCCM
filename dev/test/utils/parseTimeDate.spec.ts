@@ -78,6 +78,12 @@ describe('date utils', () => {
         'Hora inválida: "invalid". Formato esperado: HH:mm',
       );
     });
+
+    it('should treat a null input as an empty time', () => {
+      expect(() => parseTimeToDate(null as unknown as string)).toThrow(
+        'Hora inválida: "null". Formato esperado: HH:mm',
+      );
+    });
   });
 
   // -------------------------------------------------------------------------

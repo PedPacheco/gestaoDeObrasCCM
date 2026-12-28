@@ -7,7 +7,7 @@ import { TableFilter } from "../../services/servicesSection/servicesFilters";
 import {
   MATERIAL_OR_SERVICE_OPTIONS,
   SERVICE_OPERATIONS,
-} from "@/constants/services/services";
+} from "@/lib/services/constants";
 
 import { useReviewActions } from "@/hooks/feasibility/useReviewAction";
 import { useReviewStatistics } from "@/hooks/feasibility/useReviewStatistics";

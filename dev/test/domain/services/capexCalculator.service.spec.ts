@@ -16,6 +16,7 @@ type Row = GetAuxiliaryBaseMaterialsInterface;
 const row = (overrides: Record<string, unknown> = {}): Row =>
   ({
     id_obra: 1,
+    id_tipo: 1,
     material: 'MAT1',
     def_proj: 'P1',
     diagrama_rede: '170001',
@@ -122,6 +123,20 @@ describe('CapexCalculatorService', () => {
   describe('calculate – quantities (fator)', () => {
     it('divides qtd_necessaria by the fator of "material|def_proj"', () => {
       expect(calcOne({}, FATOR).qtde_calc).toBe(5);
+    });
+
+    it('uses the conversion factor matching the RDA work type', () => {
+      const fatorMap = new Map([
+        ['MAT1||54', 2],
+        ['MAT1||55', 5],
+      ]);
+
+      expect(
+        calcOne({ id_tipo: 54, def_proj: 'QUALQUER-PEP' }, fatorMap).qtde_calc,
+      ).toBe(5);
+      expect(
+        calcOne({ id_tipo: 55, def_proj: 'OUTRA-PEP' }, fatorMap).qtde_calc,
+      ).toBe(2);
     });
 
     it('supports fractional results', () => {

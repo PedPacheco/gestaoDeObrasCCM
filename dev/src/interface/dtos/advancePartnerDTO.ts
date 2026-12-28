@@ -16,12 +16,12 @@ export class IndicatorsDTO {
 
   @IsOptional()
   @IsDateString({ strict: true })
-  dataFinal: string;
+  dataFinal?: string;
 
   @IsOptional()
   @IsArray()
   @Transform(({ value }) => convertParameterValue(value))
-  idParceira: number[];
+  idParceira?: number[];
 }
 
 export class CreateAdvancePartnerMonitoringDTO {

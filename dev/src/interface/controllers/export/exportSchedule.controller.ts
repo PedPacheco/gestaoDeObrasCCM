@@ -50,10 +50,9 @@ export class ExportScheduleController {
     @Req() req: AuthenticatedRequest,
   ) {
     const filters = applyPartnerScope(summaryFilters, req);
-    const [firstSummary, secondSummary] = await Promise.all([
-      this.monthlyMOSummary.getSummary(filters),
-      this.monthlyMOSummary.getSecondSummary(filters),
-    ]);
+
+    const { firstSummary, secondSummary } =
+      await this.monthlyMOSummary.getSummaries(filters);
 
     setXlsxHeaders(res, 'Exportação Resumo Mensal - Mão de Obra');
     return this.exportMonthlyMOSummaryService.export(

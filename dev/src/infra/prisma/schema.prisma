@@ -154,6 +154,8 @@ model conversao {
   pep_ref  String? @db.VarChar(10)
   descr    String? @db.VarChar(20)
   id       Int     @id @default(autoincrement())
+  id_tipo  Int?
+  tipos    tipos?  @relation(fields: [id_tipo], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_tipos")
 }
 
 model empreendimento {
@@ -283,19 +285,20 @@ model metas {
 }
 
 model municipios {
-  id                                                          Int                @id @default(autoincrement())
-  municipio                                                   String             @db.VarChar(22)
-  mun                                                         String             @unique @db.VarChar(3)
-  codigo_sap                                                  String?            @db.VarChar(3)
+  id                                                          Int                     @id(map: "MUNICIPIOS_pkey") @default(autoincrement())
+  municipio                                                   String                  @db.VarChar(22)
+  mun                                                         String                  @unique(map: "unique_mun") @db.VarChar(3)
+  codigo_sap                                                  String?                 @db.VarChar(3)
   id_regional                                                 Int
-  mun_minusculo                                               String?            @db.VarChar(22)
+  mun_minusculo                                               String?                 @db.VarChar(22)
   base_auxiliar                                               base_auxiliar[]
-  base_auxiliar_ov_base_auxiliar_ov_aux_municipioTomunicipios base_auxiliar_ov[] @relation("base_auxiliar_ov_aux_municipioTomunicipios")
+  base_auxiliar_ov_base_auxiliar_ov_aux_municipioTomunicipios base_auxiliar_ov[]      @relation("base_auxiliar_ov_aux_municipioTomunicipios")
   base_auxiliar_ov                                            base_auxiliar_ov[]
   equipamentos                                                equipamentos[]
-  regionais                                                   regionais          @relation(fields: [id_regional], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_regionais")
+  regionais                                                   regionais               @relation(fields: [id_regional], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_regionais")
   notas_d5                                                    notas_d5[]
   obras                                                       obras[]
+  reclamacoesOuvidorias                                       reclamacoes_ouvidoria[]
 }
 
 model notas_d5 {
@@ -327,6 +330,7 @@ model notas_d5 {
 
   @@index([id_obra], map: "idx_notas_d5_id_obra")
   @@index([motivo_d5], map: "ix_notas_d5_motivo_d5", type: Gin)
+  @@index([criado_em], map: "idx_notas_d5_criado_em")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -430,6 +434,7 @@ model obras {
   servicos                  servicos[]
   suspensoes                suspensoes[]
   suspensoes_retiradas      suspensoes_retiradas[]
+  reclamacoesOuvidorias     reclamacoes_ouvidoria[]
 
   @@index([diagrama], map: "idx_obras_diagrama")
   @@index([ordem_dci], map: "idx_obras_ordem_dci")
@@ -438,6 +443,8 @@ model obras {
   @@index([ordem_dcim], map: "idx_obras_ordem_dcim")
   @@index([ordem_dcdm], map: "idx_obras_ordem_dcdm")
   @@index([id_tipo, id_status], map: "idx_obras_tipo_status")
+  @@index([id_gpm], map: "idx_obras_id_gpm")
+  @@index([id_turma], map: "idx_obras_id_turma")
 }
 
 model plano_capex {
@@ -515,8 +522,9 @@ model programacoes {
   programacoes_servicos           programacoes_servicos[]
   relatorio_execucao              relatorio_execucao[]
 
-  @@unique([id, id_obra, data_prog], map: "programacoes_ID_IDOBRA_DATAPROG_key")
+  @@unique([id, id_obra, data_prog], map: "unique_programacoes")
   @@index([id_obra, data_prog], map: "idx_programacoes_obra_data")
+  @@index([data_prog, id_obra], map: "idx_programacoes_data_obra")
 }
 
 model programacoes_reprovacoes {
@@ -570,6 +578,8 @@ model programacoes_d5 {
   tecnicos               tecnicos             @relation(fields: [id_tecnico], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_tecnico")
   usuario_criador        novo_tabela_usuarios @relation("usuario_criador", fields: [id_usuario_criador], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_usuario_criador")
   usuario_modificador    novo_tabela_usuarios @relation("usuario_modificador", fields: [id_usuario_modificador], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_usuario_modificador")
+
+  @@index([id_nota_d5], map: "idx_programacoes_nota_d5")
 }
 
 model programacoes_d5_reprovacoes {
@@ -610,6 +620,40 @@ model programacoes_servicos {
   equipes        equipes      @relation(fields: [id_equipe], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_equipes")
   programacoes   programacoes @relation(fields: [id_programacao], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_programacoes")
   servicos       servicos     @relation(fields: [id_servico], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_servicos")
+
+  @@index([id_programacao, id_equipe], map: "idx_prog_serv_programacao_equipe")
+  @@index([id_servico], map: "idx_prog_serv_id_servico")
+  @@index([id_equipe], map: "idx_prog_serv_id_equipe")
+}
+
+model reclamacoes_ouvidoria {
+  id                      Int        @id @default(autoincrement())
+  id_parceira             Int
+  id_obra                 Int?
+  id_municipio            Int
+  nota                    String     @db.VarChar(15)
+  concluido_por           String     @db.VarChar(20)
+  status                  String     @db.VarChar(20)
+  canal_entrada           String     @db.VarChar(50)
+  observacao              String?
+  aguardando_acao         String?    @db.VarChar(75)
+  data_analise            DateTime?  @db.Timestamp(6)
+  data_abertura           DateTime?  @db.Timestamp(6)
+  data_vencimento         DateTime?  @db.Timestamp(6)
+  data_conclusao          DateTime?  @db.Timestamp(6)
+  data_medida             DateTime?  @db.Timestamp(6)
+  data_veri               DateTime?  @db.Timestamp(6)
+  data_cobranca           DateTime?  @db.Timestamp(6)
+  data_retorno            DateTime?  @db.Timestamp(6)
+  status_prazo            String?    @db.VarChar(20)
+  tipo_reclamacao         String?    @db.VarChar(75)
+  causa_raiz              String?    @db.VarChar(150)
+  procedente_improcedente String?    @db.VarChar(30)
+  medida                  Int?
+  reclamacao_ou_ouvidoria String?    @db.VarChar(20)
+  municipios              municipios @relation(fields: [id_municipio], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_municipio")
+  turmas                  turmas     @relation(fields: [id_parceira], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_parceiras")
+  obras                   obras?     @relation(fields: [id_obra], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_tipos")
 }
 
 model recursos_contingencia {
@@ -692,6 +736,9 @@ model relatorio_execucao {
   programacoes                         programacoes          @relation(fields: [id_programacao], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_programacao")
   usuario                              novo_tabela_usuarios  @relation(fields: [id_usuario], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_usuario")
   usuario_modificador                  novo_tabela_usuarios? @relation("usuario_modificador", fields: [modificado_por], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_usuario_modificacao")
+
+  @@index([id_programacao], map: "idx_relatorio_execucao_id_programacao")
+  @@index([id_obra], map: "idx_relatorio_execucao_id_obra")
 }
 
 model relatorio_viabilidade {
@@ -770,6 +817,10 @@ model servicos {
   materiais             materiais?              @relation(fields: [id_material], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_materiais")
   obras                 obras                   @relation(fields: [id_obra], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_obras")
   servicos_contratos    servicos_contratos?     @relation(fields: [id_contrato_servico], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_servicos_contratos")
+
+  @@index([id_obra], map: "idx_servicos_id_obra")
+  @@index([id_contrato_servico], map: "idx_servicos_id_contrato_servico")
+  @@index([id_material], map: "idx_servicos_id_material")
 }
 
 model servicos_contratos {
@@ -785,6 +836,9 @@ model servicos_contratos {
   servicos        servicos[]
   turmas          turmas     @relation(fields: [id_turma], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_parceira")
   regionais       regionais  @relation(fields: [id_regional], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_regionais")
+
+  @@index([id_regional, id_turma], map: "idx_servicos_contratos_regional_turma")
+  @@index([id_turma], map: "idx_servicos_contratos_id_turma")
 }
 
 model status {
@@ -861,6 +915,7 @@ model tipos {
   obras            obras[]
   grupos           grupos             @relation(fields: [id_grupo], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_grupos")
   subgrupo         subgrupo           @relation(fields: [id_subgrupo], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_subgrupos")
+  conversaos       conversao[]
 }
 
 model turmas {
@@ -883,6 +938,7 @@ model turmas {
   recursos_contingencia         recursos_contingencia[]
   servicos_contratos            servicos_contratos[]
   valores_contratos             valores_contratos[]
+  reclamacoesOuvidorias         reclamacoes_ouvidoria[]
   avanca_parceiro_monitoramento avanca_parceiro_monitoramento[]
 }
 

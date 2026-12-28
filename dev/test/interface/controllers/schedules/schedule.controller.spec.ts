@@ -56,8 +56,7 @@ describe('ScheduleController', () => {
       getValues: vi.fn(),
     } as unknown as Mocked<GetScheduleValuesService>;
     monthlySummaryService = {
-      getSummary: vi.fn(),
-      getSecondSummary: vi.fn(),
+      getSummaries: vi.fn(),
     } as unknown as Mocked<MonthlySummaryService>;
     monthlySummaryForecastService = {
       getSummary: vi.fn(),
@@ -130,15 +129,14 @@ describe('ScheduleController', () => {
         ({ date: '11/2024', idRegional: [1] }) as GetMonthlySummaryDTO,
       call: (f: unknown, req: AuthenticatedRequest) =>
         controller.getMonthlySummary(f as GetMonthlySummaryDTO, req),
-      fetchers: () => [
-        monthlySummaryService.getSummary,
-        monthlySummaryService.getSecondSummary,
-      ],
+      fetchers: () => [monthlySummaryService.getSummaries],
       arrange: () => {
         const firstSummary = makeMonthlySummary();
         const secondSummary = makeSecondMonthlySummary();
-        monthlySummaryService.getSummary.mockResolvedValue(firstSummary);
-        monthlySummaryService.getSecondSummary.mockResolvedValue(secondSummary);
+        monthlySummaryService.getSummaries.mockResolvedValue({
+          firstSummary,
+          secondSummary,
+        });
         return { firstSummary, secondSummary };
       },
     },

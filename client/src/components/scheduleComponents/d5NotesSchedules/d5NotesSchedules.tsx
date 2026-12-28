@@ -7,7 +7,7 @@ import { fetchData } from "@/actions/fetchData.action";
 import { D5NotesTable } from "@/components/d5Notes/d5NotesTable";
 import { useFeedback } from "@/hooks/useFeedback";
 import { FiltersInterface } from "@/types/genericFilterSchema";
-import { Transform } from "@/utils/transform";
+import { buildD5NotesScheduleApiParams } from "@/utils/d5NotesScheduleFilters";
 
 import { exportExcel } from "@/actions/generateExcel.action";
 import { mountUrl } from "@/utils/mountUrl";
@@ -96,11 +96,7 @@ export default function D5NotesSchedulesMain({
     setPage(newPage);
 
     const currentFilters = cookies.get(cookie) ?? {};
-
-    fetchWorks({
-      ...Transform(currentFilters?.selectedItems || {}),
-      page: newPage.toString(),
-    });
+    fetchWorks(buildD5NotesScheduleApiParams(currentFilters, newPage));
   };
 
   return (

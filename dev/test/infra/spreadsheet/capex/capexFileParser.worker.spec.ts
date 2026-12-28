@@ -19,7 +19,7 @@ type Mapped = { empty: boolean; errors: CapexRowError[]; item?: unknown };
 
 // ─── Shared mock state (hoisted so the vi.mock factories can use it) ──
 const h = vi.hoisted(() => ({
-  headerRows: 2,
+  headerRows: 1,
   sheets: [] as Row[][],
   sheetsOpened: 0,
   readerCtor: vi.fn(),
@@ -110,7 +110,7 @@ const row = (number: number): Row => ({
   values: [undefined, `A${number}`],
 });
 
-/** Sheet with the header rows followed by `count` data rows. */
+/** Sheet with one header row followed by `count` data rows. */
 const sheetWith = (count: number): Row[] =>
   Array.from({ length: h.headerRows + count }, (_, i) => row(i + 1));
 
@@ -215,20 +215,18 @@ describe('runCapexParser', () => {
 
   // ───────────────────────────────────────────────────────────────────
   describe('row processing', () => {
-    it('skips the header rows', async () => {
-      h.sheets = [sheetWith(2)];
+    it('skips the header row and parses the item in spreadsheet row 2', async () => {
+      h.sheets = [sheetWith(1)];
 
       await run();
 
-      expect(h.mapCapexRow).toHaveBeenCalledTimes(2);
-      expect(h.mapCapexRow.mock.calls.map(([, n]) => n)).toEqual([
-        dataRow(1),
-        dataRow(2),
-      ]);
+      expect(h.mapCapexRow).toHaveBeenCalledTimes(1);
+      expect(h.mapCapexRow).toHaveBeenCalledWith(expect.any(Array), 2);
+      expect(writtenLines()).toEqual([{ row: 2 }]);
     });
 
     it('resolves the shared strings before mapping each row', async () => {
-      const [, , first] = (h.sheets = [sheetWith(1)])[0];
+      const [, first] = (h.sheets = [sheetWith(1)])[0];
 
       await run();
 

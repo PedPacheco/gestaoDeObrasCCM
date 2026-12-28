@@ -19,6 +19,12 @@ describe('workServicesQuery.mapper', () => {
         materiais: { id: 2, preco: 9.9 },
       });
     });
+
+    it('retorna materiais null quando não existem', () => {
+      const row: any = { id: 1, materiais: null };
+
+      expect(toServiceByWorkId(row).materiais).toBeNull();
+    });
   });
 
   describe('toSelectedService', () => {

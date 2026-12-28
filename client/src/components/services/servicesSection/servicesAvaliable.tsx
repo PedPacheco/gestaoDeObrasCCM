@@ -32,9 +32,9 @@ import {
 } from "@mui/material";
 
 import ConfirmationModalComponent from "@/components/common/confirmationModal";
-import { MATERIAL_OR_SERVICE_OPTIONS } from "@/constants/services/services";
 import { useUser } from "@/contexts/userContext";
 import { useServicesFilters } from "@/hooks/services/useServicesFilters";
+import { MATERIAL_OR_SERVICE_OPTIONS } from "@/lib/services/constants";
 import { ServiceQuantityToBt0Modal } from "./serviceQuantityToBt0Modal";
 import { TableFilter } from "./servicesFilters";
 import { TeamModal } from "./teamsModal";

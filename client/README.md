@@ -1,51 +1,30 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Frontend SIGO
 
-## Getting Started
+Aplicação web do SIGO, construída com Next.js 15, React 19 e TypeScript. As páginas ficam no App Router em `src/app`; componentes reutilizáveis, ações, hooks e integrações estão organizados em `src/components`, `src/actions`, `src/hooks` e `src/lib`.
 
-First, run the development server:
+## Desenvolvimento
 
 ```bash
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Defina `NEXT_PUBLIC_API_URL` para a URL acessível da API. Para execução local, o padrão usado pelo projeto é `http://localhost:8080`. As rotas de API Next.js e o middleware de sessão estão em `src/app/api` e `src/middleware.ts`.
 
-## Observabilidade com Prometheus
+## Comandos
 
-O client expõe métricas Prometheus em `GET /api/metrics`. Configure `METRICS_TOKEN`
-no ambiente do Next.js e crie um arquivo de credenciais contendo somente esse
-token (sem o prefixo `Bearer`). O Prometheus deve usar esse arquivo em
-`authorization.credentials_file` e coletar `http://127.0.0.1:3000/api/metrics`.
-O job `sigo-web` em `monitoring/prometheus/prometheus.yml` já aponta para esse
-endereço local.
+```bash
+npm run build
+npm run start
+npm run lint
+npm run test -- --run
+npm run test:coverage
+```
 
-O endpoint coleta métricas do processo Node.js, duração e resultado das chamadas
-server-side à API feitas por `fetchData` e `serverApi`, Web Vitals (LCP, INP, FCP,
-TTFB e CLS), erros JavaScript e eventos de conectividade enviados pelo navegador. As medições de
-Web Vitals e eventos de navegador são agregadas em memória no processo Next.js;
-elas reiniciam junto com o processo e não identificam usuários.
+Os testes usam Vitest, Testing Library e jsdom, com arquivos em `test/`. O script de lint existente usa `next lint`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Integração e documentação
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+As chamadas autenticadas à API são feitas por ações e utilitários server-side; o navegador também acessa endpoints específicos do Next e, em fluxos selecionados, o backend diretamente. O Next configura um rewrite `/backend/:path*` via `BACKEND_URL`.
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+Para configuração de ambiente, autenticação, mapa de rotas e fluxos entre os serviços, consulte o [`guia do desenvolvedor`](../docs/guia-desenvolvedor.md).

@@ -67,7 +67,7 @@ describe('ExportScheduleController', () => {
       ExportScheduleController,
       [
         mockProvider(GetScheduleValuesService, ['getValues']),
-        mockProvider(MonthlySummaryService, ['getSummary', 'getSecondSummary']),
+        mockProvider(MonthlySummaryService, ['getSummaries']),
         mockProvider(GetMonthlySummaryForecastService, [
           'getSummary',
           'getSecondSummary',
@@ -93,15 +93,17 @@ describe('ExportScheduleController', () => {
     getScheduleValuesService.getValues.mockResolvedValue(
       makeScheduleValuesResponse(),
     );
-    monthlyMOSummaryService.getSummary.mockResolvedValue({
-      summary: firstSummary,
-      totals: {},
-      contractValueByMonth: { monthlyValue: 0 },
-    } as any);
-    monthlyMOSummaryService.getSecondSummary.mockResolvedValue({
-      summary: secondSummary,
-      totals: {},
-    } as any);
+    monthlyMOSummaryService.getSummaries.mockResolvedValue({
+      firstSummary: {
+        summary: firstSummary,
+        totals: {},
+        contractValueByMonth: { monthlyValue: 0 },
+      } as any,
+      secondSummary: {
+        summary: secondSummary,
+        totals: {},
+      } as any,
+    });
     monthlyForecastSummaryService.getSummary.mockResolvedValue({
       summary: firstSummary,
       totals: {},
@@ -223,6 +225,7 @@ describe('ExportScheduleController', () => {
     },
   ] as const)('$method', ({ method, fileName, source, exporter }) => {
     const filters = { date: '03/2025', idRegional: [1] } as any;
+    const isMonthly = method === 'exportMonthlyMOSummary';
 
     const run = (req = makeReq(), res = makeMockResponse()) =>
       controller[method](filters, res, req);
@@ -232,8 +235,14 @@ describe('ExportScheduleController', () => {
 
       await run(makeReq(), res);
 
-      expect(source().getSummary).toHaveBeenCalledWith(filters);
-      expect(source().getSecondSummary).toHaveBeenCalledWith(filters);
+      if (isMonthly) {
+        expect(monthlyMOSummaryService.getSummaries).toHaveBeenCalledWith(
+          filters,
+        );
+      } else {
+        expect(source().getSummary).toHaveBeenCalledWith(filters);
+        expect(source().getSecondSummary).toHaveBeenCalledWith(filters);
+      }
       assertXlsxHeaders(res, fileName);
       expect(exporter().export).toHaveBeenCalledWith(
         firstSummary,
@@ -248,11 +257,45 @@ describe('ExportScheduleController', () => {
       await run(makePartnerReq(2));
 
       const expected = { ...filters, idParceira: [2] };
-      expect(source().getSummary).toHaveBeenCalledWith(expected);
-      expect(source().getSecondSummary).toHaveBeenCalledWith(expected);
+      if (isMonthly) {
+        expect(monthlyMOSummaryService.getSummaries).toHaveBeenCalledWith(
+          expected,
+        );
+      } else {
+        expect(source().getSummary).toHaveBeenCalledWith(expected);
+        expect(source().getSecondSummary).toHaveBeenCalledWith(expected);
+      }
     });
 
-    it('should start both requests before awaiting either (Promise.all)', async () => {
+    it('should combine or start the summary requests before exporting', async () => {
+      if (isMonthly) {
+        monthlyMOSummaryService.getSummaries.mockImplementation(
+          () =>
+            new Promise((resolve) => {
+              setTimeout(
+                () =>
+                  resolve({
+                    firstSummary: {
+                      summary: firstSummary,
+                      totals: {},
+                    } as any,
+                    secondSummary: {
+                      summary: secondSummary,
+                      totals: {},
+                    } as any,
+                  }),
+                0,
+              );
+            }),
+        );
+
+        const pending = run();
+        expect(exporter().export).not.toHaveBeenCalled();
+        await pending;
+        expect(exporter().export).toHaveBeenCalledTimes(1);
+        return;
+      }
+
       let releaseFirst!: () => void;
       source().getSummary.mockImplementation(
         () =>
@@ -275,7 +318,13 @@ describe('ExportScheduleController', () => {
 
     it('should not set headers or export when one of the summaries fails', async () => {
       const res = makeMockResponse();
-      source().getSecondSummary.mockRejectedValue(new Error('DB error'));
+      if (isMonthly) {
+        monthlyMOSummaryService.getSummaries.mockRejectedValue(
+          new Error('DB error'),
+        );
+      } else {
+        source().getSecondSummary.mockRejectedValue(new Error('DB error'));
+      }
 
       await expect(run(makeReq(), res)).rejects.toThrow('DB error');
 
@@ -288,8 +337,12 @@ describe('ExportScheduleController', () => {
         InternalServerErrorException,
       );
 
-      expect(source().getSummary).not.toHaveBeenCalled();
-      expect(source().getSecondSummary).not.toHaveBeenCalled();
+      if (isMonthly) {
+        expect(monthlyMOSummaryService.getSummaries).not.toHaveBeenCalled();
+      } else {
+        expect(source().getSummary).not.toHaveBeenCalled();
+        expect(source().getSecondSummary).not.toHaveBeenCalled();
+      }
     });
 
     it('should propagate errors thrown by the export service', async () => {
