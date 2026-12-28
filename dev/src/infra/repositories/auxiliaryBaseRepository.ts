@@ -18,6 +18,7 @@ import { PrismaService } from 'src/infra/prisma/prisma.service';
 import {
   fatorKey,
   fatorKeyFrom,
+  isRdaType,
   normalizeMaterial,
   normalizePepRef,
 } from 'src/utils/factorKey.util';
@@ -218,10 +219,7 @@ export class AuxiliaryBaseRepository implements IAuxiliaryBaseRepository {
 
       pairs.set(key, {
         material: normalizeMaterial(def.material)!,
-        pep_ref:
-          id_tipo === 54 || id_tipo === 55
-            ? null
-            : normalizePepRef(def.pep_ref),
+        pep_ref: isRdaType(id_tipo) ? null : normalizePepRef(def.pep_ref),
         id_tipo,
       });
     }

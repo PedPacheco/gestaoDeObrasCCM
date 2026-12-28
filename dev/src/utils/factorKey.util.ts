@@ -2,7 +2,9 @@ import { MaterialPepPair } from 'src/domain/types';
 
 const normalize = (value: unknown): string | null => {
   if (value == null) return null;
+
   const v = String(value).trim();
+
   return v.length ? v : null;
 };
 
@@ -27,6 +29,7 @@ export const fatorKeyFrom = (
   idTipo?: number,
 ): string | null => {
   const m = normalizeMaterial(material);
+
   if (!m) return null;
 
   return isRdaType(idTipo)
@@ -42,17 +45,21 @@ export const toMaterialPepPairs = (
   rows: { material?: unknown; def_proj?: unknown; id_tipo?: number }[],
 ): MaterialPepPair[] => {
   const pairs = new Map<string, MaterialPepPair>();
+
   for (const row of rows) {
     const material = normalizeMaterial(row.material);
+
     if (!material) continue;
+
     const id_tipo = row.id_tipo ?? 0;
-    const pep_ref =
-      id_tipo === 54 || id_tipo === 55 ? null : normalizePepRef(row.def_proj);
+    const pep_ref = isRdaType(id_tipo) ? null : normalizePepRef(row.def_proj);
+
     pairs.set(fatorKey(material, pep_ref, id_tipo), {
       material,
       pep_ref,
       id_tipo,
     });
   }
+
   return [...pairs.values()];
 };
