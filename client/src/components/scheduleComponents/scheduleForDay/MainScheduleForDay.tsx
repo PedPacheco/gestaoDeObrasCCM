@@ -1,6 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import dayjs from "dayjs";
+import customParseFormat from "dayjs/plugin/customParseFormat";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { Cookies } from "react-cookie";
 
@@ -24,6 +26,58 @@ const ModalComponent = dynamic(() => import("@/components/common/Modal"), {
 });
 
 const cookies = new Cookies();
+
+dayjs.extend(customParseFormat);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isSchedulePageData(
+  value: unknown,
+): value is { works: any[]; totals?: Record<string, any> | null } {
+  return (
+    isRecord(value) &&
+    Array.isArray(value.works) &&
+    (value.totals === undefined ||
+      value.totals === null ||
+      isRecord(value.totals))
+  );
+}
+
+function normalizeSelectedItems(value: unknown): Record<string, string[]> {
+  if (!isRecord(value)) return {};
+
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      (entry): entry is [string, string[]] =>
+        Array.isArray(entry[1]) &&
+        entry[1].every((item) => typeof item === "string"),
+    ),
+  );
+}
+
+function getSavedFilterValue(
+  filters: Record<string, any>,
+  extraFilters: Record<string, any>,
+  currentKey: string,
+  legacyKey: string,
+) {
+  return Object.prototype.hasOwnProperty.call(extraFilters, currentKey)
+    ? extraFilters[currentKey]
+    : filters[legacyKey];
+}
+
+function formatSavedDate(value: unknown): string | null {
+  if (typeof value !== "string" || !value) return null;
+
+  const parsed = dayjs(value);
+  const date = parsed.isValid()
+    ? parsed
+    : dayjs(value, ["DD/MM/YYYY", "YYYY-MM-DD"], true);
+
+  return date.isValid() ? date.format("DD/MM/YYYY") : null;
+}
 
 export default function MainSchduleForDay({
   columns,
@@ -102,6 +156,16 @@ export default function MainSchduleForDay({
             { cache: "no-store" },
           );
 
+          if (!response.success) {
+            showError(response.message);
+            return;
+          }
+
+          if (!isSchedulePageData(response.data)) {
+            showError("A resposta da programação está incompleta ou inválida.");
+            return;
+          }
+
           setFilteredData(response.data);
           setOvnotas(response.data?.works);
         } catch (error: any) {
@@ -115,21 +179,56 @@ export default function MainSchduleForDay({
   const handleChangePage = (event: unknown, newPage: number) => {
     setPage(newPage);
 
-    const currentFilters = cookies.get("scheduleForDayFilters") || {};
+    const savedFilters = cookies.get("scheduleForDayFilters");
+    const currentFilters = isRecord(savedFilters) ? savedFilters : {};
+    const extraFilters = isRecord(currentFilters.extraFilters)
+      ? currentFilters.extraFilters
+      : {};
+    const selectedItems = normalizeSelectedItems(currentFilters.selectedItems);
+
+    const dataInicial = getSavedFilterValue(
+      currentFilters,
+      extraFilters,
+      "dataInicial",
+      "startDate",
+    );
+    const dataFinal = getSavedFilterValue(
+      currentFilters,
+      extraFilters,
+      "dataFinal",
+      "endDate",
+    );
+    const executado = getSavedFilterValue(
+      currentFilters,
+      extraFilters,
+      "executado",
+      "executed",
+    );
+    const pendente = getSavedFilterValue(
+      currentFilters,
+      extraFilters,
+      "pendente",
+      "pending",
+    );
+    const ovnota = getSavedFilterValue(
+      currentFilters,
+      extraFilters,
+      "ovnota",
+      "ovnota",
+    );
 
     const newSelectedItems = {
-      ...Transform(currentFilters?.selectedItems || {}),
-      executado: currentFilters.executed || "false",
-      pendente: currentFilters.pending || "false",
-      dataInicial: currentFilters.startDate
-        ? currentFilters.startDate.format("DD/MM/YYYY")
-        : undefined,
-      dataFinal: currentFilters.endDate
-        ? currentFilters.endDate.format("DD/MM/YYYY")
-        : undefined,
+      ...Transform(selectedItems),
+      executado: executado === true || executado === "true" ? "true" : "false",
+      pendente: pendente === true || pendente === "true" ? "true" : "false",
+      dataInicial: formatSavedDate(dataInicial),
+      dataFinal: formatSavedDate(dataFinal),
       page: newPage.toString(),
-      ovnota: currentFilters.ovnota || undefined,
-      statusPrazo: currentFilters.deadlindStatus || undefined,
+      ovnota: typeof ovnota === "string" && ovnota ? ovnota : null,
+      statusPrazo:
+        typeof currentFilters.deadlindStatus === "string"
+          ? currentFilters.deadlindStatus
+          : null,
     };
 
     fetchSchedule(newSelectedItems);
@@ -150,8 +249,8 @@ export default function MainSchduleForDay({
 
       <TableWithPagination
         columns={columns}
-        totals={filteredData.totals || null}
-        data={filteredData.works || []}
+        totals={filteredData?.totals || null}
+        data={filteredData?.works || []}
         sliceEndIndex={9}
         page={page}
         handleChangePage={handleChangePage}
@@ -167,7 +266,7 @@ export default function MainSchduleForDay({
           {Object.entries(columns)
             .slice(36)
             .map(([column, value]) => {
-              const item = filteredData.totals;
+              const item: Record<string, any> = filteredData?.totals || {};
               let valueFormatted = item[column];
 
               if (

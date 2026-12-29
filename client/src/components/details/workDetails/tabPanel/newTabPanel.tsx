@@ -1,12 +1,14 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 
 import { storeScheduleDataAction } from "@/actions/services";
 import NewModalsManager, {
   NewModalsManagerRef,
 } from "@/components/services/modalsManager";
 import { useUser } from "@/contexts/userContext";
+import { useFeedback } from "@/hooks/useFeedback";
 import { useScheduleHandlers } from "@/hooks/details/useScheduleHandlers";
 import { useExecutionServiceForm } from "@/hooks/useExecutionServicesForm";
 
@@ -63,11 +65,14 @@ export default function NewTabPanel({
   id,
   feasibilityData,
 }: NewTabPanelProps) {
+  const router = useRouter();
   const { permissions } = useUser();
+  const { showError } = useFeedback();
   const modalsRef = useRef<NewModalsManagerRef>(null);
 
   const [value, setValue] = useState<number>(1);
   const [data, setData] = useState<Record<string, any>>(workData);
+  const [isOpeningSchedule, setIsOpeningSchedule] = useState(false);
 
   const [editingExecutionReport, setEditingExecutionReport] = useState<any>();
 
@@ -127,14 +132,45 @@ export default function NewTabPanel({
     localStorage.setItem("tab", newValue.toString());
   };
 
-  const handleEditSchedule = async (scheduleData: any) => {
-    await storeScheduleDataAction(
-      scheduleData,
-      data?.id,
-      data.id_status,
-      scheduleData.status_programacao,
-      workData.ordem_dcim,
-    );
+  const openSchedule = async (
+    scheduleData: any,
+    statusSchedule: string,
+  ): Promise<void> => {
+    if (isOpeningSchedule) return;
+
+    setIsOpeningSchedule(true);
+
+    try {
+      const result = await storeScheduleDataAction(
+        scheduleData,
+        data.id_status,
+        statusSchedule,
+        data.ordem_dcim,
+      );
+
+      if (!result.success) {
+        showError(result.error);
+        return;
+      }
+
+      router.push(`/servicos/${id}`);
+    } catch (error: unknown) {
+      showError(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível abrir a programação.",
+      );
+    } finally {
+      setIsOpeningSchedule(false);
+    }
+  };
+
+  const handleNewSchedule = () => {
+    void openSchedule(null, "");
+  };
+
+  const handleEditSchedule = (scheduleData: any) => {
+    void openSchedule(scheduleData, scheduleData.status_programacao);
   };
 
   const handleEditExecutionReport = (executionData: any) => {
@@ -155,7 +191,8 @@ export default function NewTabPanel({
             onConfirm={handleConfirm}
             onValidate={handleValidated}
             onRejected={() => modalsRef.current?.handleRejectedModalOpen(true)}
-            onNewSchedule={handleEditSchedule}
+            onNewSchedule={handleNewSchedule}
+            isOpeningSchedule={isOpeningSchedule}
             permissions={permissions}
             statusWork={data?.id_status}
             valueTab={value}

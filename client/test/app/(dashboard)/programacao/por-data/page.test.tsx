@@ -1,4 +1,3 @@
-import dayjs from "dayjs";
 import * as cookiesModule from "next/headers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -57,14 +56,17 @@ vi.mock(
 
 describe("Schedule For Day Page", () => {
   const mockToken = "mock-token";
-  const mockData = [
-    {
-      id: 1232,
-      ovnota: "2324",
-      ordemDiagrama: "43423",
-      mun: "SJC",
-    },
-  ];
+  const mockData = {
+    works: [
+      {
+        id: 1232,
+        ovnota: "2324",
+        ordemDiagrama: "43423",
+        mun: "SJC",
+      },
+    ],
+    totals: { total_obras: 1 },
+  };
 
   const mockFilters = {
     regional: ["Regional A", "Regional B"],
@@ -129,8 +131,8 @@ describe("Schedule For Day Page", () => {
       {
         parceira: "Parceira 1",
         regional: "Regional A",
-        dataInicial: dayjs("17/05/2025").format("DD/MM/YYYY"),
-        dataFinal: dayjs("18/05/2025").format("DD/MM/YYYY"),
+        dataInicial: "17/05/2025",
+        dataFinal: "18/05/2025",
         executado: "true",
         pendente: "false",
         page: "0",
@@ -173,6 +175,70 @@ describe("Schedule For Day Page", () => {
       mockToken,
       { cache: "no-store" },
     );
+  });
+
+  it("deve ler os filtros extras no formato atual do cookie", async () => {
+    const currentFilters = JSON.stringify({
+      selectedItems: { regional: ["Regional A"] },
+      extraFilters: {
+        dataInicial: "2025-05-17",
+        dataFinal: "2025-05-18",
+        executado: "true",
+        pendente: "false",
+        ovnota: "1253",
+      },
+    });
+
+    vi.mocked(mockCookieStore.get).mockImplementation((name) => {
+      if (name === "token") return { value: mockToken };
+      if (name === "scheduleForDayFilters") return { value: currentFilters };
+      return undefined;
+    });
+
+    render(await ScheduleForDay());
+
+    expect(fetchData).toHaveBeenCalledWith(
+      "https://api.example.com/programacao/mensal",
+      {
+        regional: "Regional A",
+        dataInicial: "17/05/2025",
+        dataFinal: "18/05/2025",
+        executado: "true",
+        pendente: "false",
+        page: "0",
+        ovnota: "1253",
+      },
+      mockToken,
+      { cache: "no-store" },
+    );
+  });
+
+  it("deve ignorar cookie de filtros com JSON inválido sem interromper a página", async () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    vi.mocked(mockCookieStore.get).mockImplementation((name) => {
+      if (name === "token") return { value: mockToken };
+      if (name === "scheduleForDayFilters") return { value: "{invalid-json" };
+      return undefined;
+    });
+
+    render(await ScheduleForDay());
+
+    expect(fetchData).toHaveBeenCalledWith(
+      "https://api.example.com/programacao/mensal",
+      {
+        dataInicial: null,
+        dataFinal: null,
+        executado: "false",
+        pendente: "false",
+        ovnota: "",
+        page: "0",
+      },
+      mockToken,
+      { cache: "no-store" },
+    );
+    expect(warnSpy).toHaveBeenCalledOnce();
+    warnSpy.mockRestore();
   });
 
   it("Deve lidar com ausência de filtro de ano no cookieParams", async () => {
@@ -224,5 +290,31 @@ describe("Schedule For Day Page", () => {
     render(await ScheduleForDay());
 
     expect(ErrorThrower).toHaveBeenCalled();
+  });
+
+  it("deve exibir erro quando a busca dos filtros rejeitar", async () => {
+    vi.mocked(fetchFilters).mockRejectedValue(new Error("Falha nos filtros"));
+
+    render(await ScheduleForDay());
+
+    expect(ErrorThrower).toHaveBeenLastCalledWith(
+      { message: "Falha nos filtros" },
+      undefined,
+    );
+  });
+
+  it("deve exibir erro quando a resposta da programação estiver incompleta", async () => {
+    vi.mocked(fetchData).mockResolvedValue({
+      token: mockToken,
+      data: { works: "invalid", totals: null },
+      success: true,
+    });
+
+    render(await ScheduleForDay());
+
+    expect(ErrorThrower).toHaveBeenLastCalledWith(
+      { message: "A resposta da programação está incompleta ou inválida." },
+      undefined,
+    );
   });
 });

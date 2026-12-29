@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import {
   ActionResult,
   serverApiRequest,
@@ -11,34 +10,43 @@ import {
 
 export async function storeScheduleDataAction(
   data: unknown,
-  workId: string,
   idStatusWork: unknown,
   statusSchedule: string,
   ordemDcim?: string,
-) {
-  const cookieStore = await cookies();
+): Promise<ActionResult> {
+  try {
+    const cookieStore = await cookies();
 
-  cookieStore.set("form-data", JSON.stringify(data), {
-    path: "/",
-    maxAge: 60 * 30, // 30 min
-  });
+    cookieStore.set("form-data", JSON.stringify(data), {
+      path: "/",
+      maxAge: 60 * 30,
+    });
 
-  cookieStore.set("idStatusWork", JSON.stringify(idStatusWork), {
-    path: "/",
-    maxAge: 60 * 30,
-  });
+    cookieStore.set("idStatusWork", JSON.stringify(idStatusWork), {
+      path: "/",
+      maxAge: 60 * 30,
+    });
 
-  cookieStore.set("statusSchedule", statusSchedule, {
-    path: "/",
-    maxAge: 60 * 30,
-  });
+    cookieStore.set("statusSchedule", statusSchedule, {
+      path: "/",
+      maxAge: 60 * 30,
+    });
 
-  cookieStore.set("ordemDcim", JSON.stringify(ordemDcim), {
-    path: "/",
-    maxAge: 60 * 30,
-  });
+    cookieStore.set("ordemDcim", JSON.stringify(ordemDcim), {
+      path: "/",
+      maxAge: 60 * 30,
+    });
 
-  redirect(`/servicos/${workId}`);
+    return { success: true };
+  } catch (error: unknown) {
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Não foi possível preparar a programação.",
+    };
+  }
 }
 
 export async function scheduleServices(

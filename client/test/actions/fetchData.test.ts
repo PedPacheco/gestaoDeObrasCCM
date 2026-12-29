@@ -1,5 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fetchData } from "@/actions/fetchData.action"; // ajuste se o path for diferente
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { fetchData } from "@/actions/fetchData.action";
 
 const mockToken = "mock-token";
 const mockBaseUrl = "https://api.exemplo.com/data";
@@ -15,13 +22,19 @@ describe("fetchData", () => {
     vi.resetAllMocks();
   });
 
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("Deve retornar os dados corretamente quando a resposta for bem-sucedida", async () => {
-    global.fetch = vi.fn(() =>
-      Promise.resolve({
-        ok: true,
-        json: () => Promise.resolve({ data: { nome: "João" } }),
-      })
-    ) as any;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ data: { nome: "João" } }), {
+          status: 200,
+        }),
+      ),
+    );
 
     const result = await fetchData(mockBaseUrl, mockParams, mockToken);
 
@@ -49,14 +62,15 @@ describe("fetchData", () => {
     );
   });
 
-  it("Deve lançar erro se a resposta da API falhar", async () => {
-    global.fetch = vi.fn(() =>
-      Promise.resolve({
-        ok: false,
-        json: () => Promise.resolve({ message: "Erro 403" }),
-        status: 500,
-      })
-    ) as any;
+  it("Deve retornar uma mensagem genérica para respostas HTTP 500", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ message: "Erro interno" }), {
+          status: 500,
+        }),
+      ),
+    );
 
     const result = await fetchData(mockBaseUrl, mockParams, mockToken);
 
@@ -64,6 +78,51 @@ describe("fetchData", () => {
       success: false,
       message: "Erro ao buscar os dados",
       token: "mock-token",
+    });
+  });
+
+  it.each([
+    [400, "Parâmetros inválidos"],
+    [403, "Acesso negado"],
+    [429, "Muitas requisições"],
+    [502, "Serviço indisponível"],
+  ])("Deve tratar HTTP %i como falha e preservar a mensagem", async (
+    status,
+    message,
+  ) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ message }), { status }),
+      ),
+    );
+
+    const result = await fetchData(mockBaseUrl, mockParams, mockToken);
+
+    expect(result).toEqual({
+      success: false,
+      message,
+      token: mockToken,
+    });
+  });
+
+  it("Deve usar o status como mensagem quando o corpo de erro não for JSON", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response("<html>Bad Gateway</html>", {
+          status: 502,
+          headers: { "Content-Type": "text/html" },
+        }),
+      ),
+    );
+
+    const result = await fetchData(mockBaseUrl, mockParams, mockToken);
+
+    expect(result).toEqual({
+      success: false,
+      message: "Erro ao buscar os dados (HTTP 502)",
+      token: mockToken,
     });
   });
 });
