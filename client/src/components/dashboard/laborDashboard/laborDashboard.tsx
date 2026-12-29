@@ -18,7 +18,7 @@ import {
 
 import { fetchData } from "@/actions/fetchData.action";
 import { useLaborMetrics } from "@/hooks/dashboard/laborDashboard/useLaborDashboardMetrics";
-import { useOldSaveFilters } from "@/hooks/useOldSaveFilters";
+import { useOldSaveFilters } from "@/hooks/filters/useOldSaveFilters";
 import { DailySummary, GroupSummary } from "@/types/dashboard/labor/labor";
 import { Transform } from "@/utils/transform";
 

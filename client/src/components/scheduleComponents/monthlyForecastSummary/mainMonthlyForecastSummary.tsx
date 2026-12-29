@@ -6,12 +6,12 @@ import dayjs, { Dayjs } from "dayjs";
 import { useEffect, useState, useTransition } from "react";
 
 import { fetchData } from "@/actions/fetchData.action";
-import { MonthlySummaryTableColumn } from "@/app/(dashboard)/programacao/resumo-mensal/page";
+import { MonthlySummaryTableColumn } from "@/app/(dashboard)/(with-breadcrumbs)/programacao/resumo-mensal/page";
 import { ButtonComponent } from "@/components/common/Button";
 import ErrorModal from "@/components/common/ErrorModal";
 import { DateFilter } from "@/components/common/filter/DateFilter";
 import { MultipleSelectComponent } from "@/components/common/filter/MultipleSelect";
-import { useOldSaveFilters } from "@/hooks/useOldSaveFilters";
+import { useOldSaveFilters } from "@/hooks/filters/useOldSaveFilters";
 import { capitalize } from "@/utils/formatValue";
 import { getButtonContent } from "@/utils/getButtonContent";
 import { Transform } from "@/utils/transform";

@@ -3,7 +3,10 @@ import {
   CalculatedValue,
   GetAuxiliaryBaseMaterialsInterface,
 } from 'src/domain/entities/capex.entity';
-import { fatorKeyFrom, normalizeMaterial } from 'src/utils/factorKey.util';
+import {
+  fatorKeyFrom,
+  normalizeMaterial,
+} from 'src/utils/factorKey.util';
 
 /**
  * Regras de cálculo do CAPEX por obra. Serviço puro: sem I/O, sem progresso,
@@ -15,7 +18,7 @@ export class CapexCalculatorService {
 
   /**
    * @param materialData      Linhas de cn52n já vinculadas a uma obra
-   * @param fatorMap          Fator de conversão por "material|pep_ref"
+   * @param fatorMap          Fator por material/PEP, específico ao tipo em RDA
    * @param contractMaterials Materiais de servicos_contratos (tratados como mão de obra)
    */
   calculate(
@@ -35,7 +38,11 @@ export class CapexCalculatorService {
       if (!material.id_obra) continue;
 
       const materialCode = normalizeMaterial(material.material);
-      const key = fatorKeyFrom(material.material, material.def_proj);
+      const key = fatorKeyFrom(
+        material.material,
+        material.def_proj,
+        material.id_tipo,
+      );
       const fator = key ? (fatorMap.get(key) ?? 0) : 0;
 
       // O material pode vir nulo da importação. Isso não deve parar o cálculo

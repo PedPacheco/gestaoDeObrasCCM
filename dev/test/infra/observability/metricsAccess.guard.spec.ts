@@ -43,6 +43,17 @@ describe('MetricsAccessGuard', () => {
     ).toThrow(ForbiddenException);
   });
 
+  it('rejects access when the remote address is missing', () => {
+    delete process.env.METRICS_TOKEN;
+    const context = {
+      switchToHttp: () => ({
+        getRequest: () => ({ headers: {}, socket: {} }),
+      }),
+    } as ExecutionContext;
+
+    expect(() => guard.canActivate(context)).toThrow(ForbiddenException);
+  });
+
   it('allows the exact bearer token', () => {
     process.env.METRICS_TOKEN = 'monitoring-secret';
 

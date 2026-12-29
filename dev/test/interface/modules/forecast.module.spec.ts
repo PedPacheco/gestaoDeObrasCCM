@@ -1,10 +1,10 @@
-import { UsersService } from 'src/application/usecases/users.service';
 import { PrismaModule } from 'src/infra/prisma/prisma.module';
 import { ForecastModule } from 'src/interface/modules/forecast.module';
 
 import { Test, TestingModule } from '@nestjs/testing';
 import { Prisma } from 'src/infra/generated/prisma/client';
 import { DbSchema } from 'src/infra/prisma/dbSchema.provider';
+import { InactiveUsersScheduler } from 'src/interface/schedulers/inactiveUsers.scheduler';
 
 describe('ForecastModule', () => {
   let module: TestingModule;
@@ -12,8 +12,8 @@ describe('ForecastModule', () => {
     module = await Test.createTestingModule({
       imports: [ForecastModule, PrismaModule],
     })
-      .overrideProvider(UsersService)
-      .useValue({})
+      .overrideProvider(InactiveUsersScheduler)
+      .useValue({ handleDeactivateInactiveUsers: vi.fn() })
       .overrideProvider(DbSchema)
       .useValue({
         table: (name: string) => Prisma.raw(`schema_teste.${name}`),

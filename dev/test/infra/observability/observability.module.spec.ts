@@ -7,10 +7,12 @@ describe('ObservabilityModule', () => {
     const metrics = {
       bindDbPool: vi.fn(),
       observeQuery: vi.fn(),
+      dbPoolAcquire: { observe: vi.fn() },
     };
     const prisma = {
       getPoolStats: vi.fn(),
       setQueryObserver: vi.fn(),
+      setPoolAcquireObserver: vi.fn(),
     };
 
     const module = new ObservabilityModule(
@@ -38,6 +40,11 @@ describe('ObservabilityModule', () => {
     const queryObserver = prisma.setQueryObserver.mock.calls[0][0];
     queryObserver(125);
     expect(metrics.observeQuery).toHaveBeenCalledWith(125);
+
+    expect(prisma.setPoolAcquireObserver).toHaveBeenCalledTimes(1);
+    const acquireObserver = prisma.setPoolAcquireObserver.mock.calls[0][0];
+    acquireObserver(0.25);
+    expect(metrics.dbPoolAcquire.observe).toHaveBeenCalledWith(0.25);
   });
 
   it('is a global module with observability providers', () => {

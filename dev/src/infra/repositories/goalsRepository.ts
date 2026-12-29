@@ -80,7 +80,7 @@ export class GoalsRepository implements IGoalsRepository {
       SUM(novfisreal) AS novfisreal,
       SUM(dezfisreal) AS dezfisreal,
       SUM(carteira) AS carteira
-      FROM ${t('get_view_data')}(${anoPlanIsNull}) AS metas_anuais
+      FROM ${t('get_view_data_v2')}(${anoPlanIsNull}) AS metas_anuais
       INNER JOIN ${t('tipos')} ON tipos.id = metas_anuais.id_tipo
       INNER JOIN ${t('turmas')} ON turmas.id = metas_anuais.id_turma
       INNER JOIN ${t('regionais')} ON regionais.id = metas_anuais.id_regional

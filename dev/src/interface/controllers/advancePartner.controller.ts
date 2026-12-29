@@ -15,12 +15,12 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { GetRestrictionsAdvancePartnerDTO } from '../dtos/restrictionsDTO';
 
 import {
   CreateAdvancePartnerMonitoringDTO,
   IndicatorsDTO,
 } from '../dtos/advancePartnerDTO';
-import { GetRestrictionsAdvancePartnerDTO } from '../dtos/restrictionsDTO';
 import { applyPartnerScope } from '../helpers/applyPartnerScope.helper';
 import { AuthenticatedRequest } from '../types';
 

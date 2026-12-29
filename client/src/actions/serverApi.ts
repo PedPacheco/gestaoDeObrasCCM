@@ -1,6 +1,7 @@
 // lib/server-api.ts
 
 import { cookies } from "next/headers";
+import { observedBackendFetch } from "@/observability/metrics";
 
 export type ActionResult<T = unknown> =
   | {
@@ -18,7 +19,7 @@ async function apiRequest<T>(
   options: RequestInit,
 ): Promise<ActionResult<T>> {
   try {
-    const res = await fetch(url, options);
+    const res = await observedBackendFetch(url, options);
 
     // 204 → sem conteúdo
     if (res.status === 204) {

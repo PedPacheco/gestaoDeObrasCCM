@@ -12,19 +12,25 @@ import {
 
 import type { UsersService } from 'src/application/usecases/users.service';
 import { User } from 'src/domain/entities/user.entity';
+import type { MetricsService } from 'src/infra/observability/metrics.service';
 import { InactiveUsersScheduler } from 'src/interface/schedulers/inactiveUsers.scheduler';
 // Adjust the path to where the scheduler actually lives
 
 describe('InactiveUsersScheduler', () => {
   let scheduler: InactiveUsersScheduler;
   let usersService: { deactivateInactiveUsers: ReturnType<typeof vi.fn> };
+  let metrics: { trackJob: ReturnType<typeof vi.fn> };
   let logSpy: MockInstance<Logger['log']>;
   let errorSpy: MockInstance<Logger['error']>;
 
   beforeEach(() => {
     usersService = { deactivateInactiveUsers: vi.fn() };
+    metrics = {
+      trackJob: vi.fn((_job, fn) => fn()),
+    };
     scheduler = new InactiveUsersScheduler(
       usersService as unknown as UsersService,
+      metrics as unknown as MetricsService,
     );
 
     logSpy = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
@@ -68,6 +74,10 @@ describe('InactiveUsersScheduler', () => {
       await scheduler.handleDeactivateInactiveUsers();
 
       expect(usersService.deactivateInactiveUsers).toHaveBeenCalledTimes(1);
+      expect(metrics.trackJob).toHaveBeenCalledWith(
+        'deactivate-inactive-users',
+        expect.any(Function),
+      );
       expect(logSpy).toHaveBeenCalledWith(
         `5 usuário(s) desativado(s) por ${User.INACTIVITY_LIMIT_DAYS} dias sem login`,
       );

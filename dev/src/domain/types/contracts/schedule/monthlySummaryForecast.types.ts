@@ -14,6 +14,7 @@ export type GetMonthlySummaryForecastResponse = {
     executado: number;
     turmas: Partners;
     tipos: Types;
+    programacao_ponto_a_ponto: boolean;
   };
   prog: number;
   exec: number;
@@ -21,6 +22,7 @@ export type GetMonthlySummaryForecastResponse = {
   equipe_linha_morta: number;
   equipe_linha_viva: number;
   equipe_regularizacao: number;
+  programacoes_servicos: { id_equipe: number }[];
 };
 
 export type GetCapexPlanResponse = {

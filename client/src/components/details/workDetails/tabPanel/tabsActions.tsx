@@ -5,7 +5,8 @@ import { memo, SyntheticEvent } from "react";
 interface TabActionsProps {
   statusWork: number;
   permissions: any;
-  onNewSchedule: (scheduleData: any) => Promise<void> | void;
+  onNewSchedule: () => void;
+  isOpeningSchedule?: boolean;
   onValidate: () => void;
   onConfirm: () => void;
   onRejected: () => void;
@@ -27,12 +28,13 @@ const TabActions = memo(
     onConfirm,
     onRejected,
     onNewSchedule,
+    isOpeningSchedule = false,
     valueTab,
     feasibilityData,
     canSeeTabs,
   }: TabActionsProps) => {
     const canValidateOrConfirm =
-      permissions?.permissao_edicao && permissions?.userType !== "PARCEIRA";
+      permissions?.editPermission && permissions?.userType !== "PARCEIRA";
 
     return (
       <div className="flex items-center justify-between">
@@ -62,10 +64,11 @@ const TabActions = memo(
               <ButtonComponent
                 onClick={onNewSchedule}
                 disabled={
+                  isOpeningSchedule ||
                   statusWork === 2 ||
                   statusWork === 3 ||
                   !feasibilityData.aprovada ||
-                  !permissions.permissao_edicao
+                  !permissions.editPermission
                 }
                 text="Nova programação"
               />

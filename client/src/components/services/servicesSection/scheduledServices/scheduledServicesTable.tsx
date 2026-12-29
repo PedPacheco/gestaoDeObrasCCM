@@ -16,11 +16,11 @@ import {
   TableRow,
 } from "@mui/material";
 
+import { useServicesFilters } from "@/hooks/services/useServicesFilters";
 import {
   MATERIAL_OR_SERVICE_OPTIONS,
   SERVICE_OPERATIONS,
-} from "@/constants/services/services";
-import { useServicesFilters } from "@/hooks/services/useServicesFilters";
+} from "@/lib/services/constants";
 import { FormatCurrency } from "@/utils/formatValue";
 import { TableFilter } from "../servicesFilters";
 import { ScheduledServiceState } from "./scheduledServices";

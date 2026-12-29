@@ -125,6 +125,11 @@ export default function PortfolioWorks({
             { cache: "no-store" },
           );
 
+          if (!response.success) {
+            showError(response.message);
+            return;
+          }
+
           setFilteredData(response.data);
           setOvnotas(response.data?.works ?? []);
         } catch (error: any) {

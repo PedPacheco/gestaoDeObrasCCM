@@ -1,12 +1,15 @@
 import { cookies } from "next/headers";
 import Image from "next/image";
 
-import { fetchData } from "@/actions/fetchData.action";
-import { fetchFilters } from "@/actions/fetchFilters.action";
 import DashboardClient from "@/components/dashboard/DashboardClient";
-import { EMPTY_D5_DASHBOARD } from "@/components/dashboard/d5NotesDashboard/d5NotesDashboard";
 import { Header } from "@/components/layout/Header";
-import { getCurrentMonthRange, getCurrentWeekData } from "@/utils/weeks";
+import { getInitialTab, InitialDashboardData } from "@/lib/dashboard/constants";
+import {
+  loadGoalsFilters,
+  loadLaborFilters,
+  loadMaodeObra,
+  loadMetasRecomposicao,
+} from "@/lib/dashboard/loaders";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -59,161 +62,33 @@ function checkDashboardAccess(user: UserInfo | null): boolean {
   return ALLOWED_AREAS.includes(user.areaId ?? -1);
 }
 
-// ── Todos os fetches (mantidos como estão) ──────────────────
-
-async function fetchSparklinesParceira(token: string) {
-  const { inicio, fim } = getCurrentWeekData();
-  const res = await fetchData(
-    `${API}/avanca-parceira/sparklines-parceira`,
-    { dataInicial: inicio, dataFinal: fim },
-    token,
-    NO_CACHE,
-  );
-  return res.success ? (res.data ?? []) : [];
+/** Uma falha não derruba a página: devolve undefined e o cliente tenta de novo. */
+async function settle<T>(promise: Promise<T>): Promise<T | undefined> {
+  try {
+    return await promise;
+  } catch (error) {
+    console.error("[Dashboard] Falha no carregamento inicial:", error);
+    return undefined;
+  }
 }
 
-async function fetchMotivosReprogramacao(token: string) {
-  const { inicio, fim } = getCurrentWeekData();
-  const res = await fetchData(
-    `${API}/avanca-parceira/motivos-reprogramacao`,
-    { dataInicial: inicio, dataFinal: fim },
-    token,
-    NO_CACHE,
-  );
-  return res.success ? (res.data ?? []) : [];
-}
+async function loadInitialData(
+  tab: ReturnType<typeof getInitialTab>,
+  token: string,
+): Promise<InitialDashboardData> {
+  if (tab === "metas-recomposicao") {
+    const [metas, goalsFilters] = await Promise.all([
+      settle(loadMetasRecomposicao(token)),
+      settle(loadGoalsFilters(token)),
+    ]);
+    return { metas, goalsFilters };
+  }
 
-async function fetchSemanasParceira(token: string) {
-  const res = await fetchData(
-    `${API}/avanca-parceira/semanas-parceira`,
-    {},
-    token,
-    NO_CACHE,
-  );
-  return res.success ? (res.data ?? []) : [];
-}
-
-async function fetchEliminacaoRestricao(token: string) {
-  const { inicio, fim } = getCurrentWeekData();
-  const res = await fetchData(
-    `${API}/avanca-parceira`,
-    { dataInicial: inicio, dataFinal: fim },
-    token,
-    NO_CACHE,
-  );
-  return res.success ? (res.data ?? []) : [];
-}
-
-async function fetchIndicadoresAvança(token: string) {
-  const res = await fetchData(
-    `${API}/avanca-parceira/indicadores`,
-    undefined,
-    token,
-    NO_CACHE,
-  );
-  return res.success ? (res.data ?? []) : [];
-}
-
-async function fetchAderenciaParceira(token: string) {
-  const { inicio, fim } = getCurrentWeekData();
-  const res = await fetchData(
-    `${API}/avanca-parceira/aderencia-parceira`,
-    { dataInicial: inicio, dataFinal: fim },
-    token,
-    NO_CACHE,
-  );
-  return res.success ? (res.data ?? []) : [];
-}
-
-async function fetchMetasRecomposicao(token: string) {
-  const year = new Date().getFullYear();
-  const res = await fetchData(
-    `${API}/metas`,
-    { btzero: false, rda: false, ano: year, anoPlan: year },
-    token,
-    NO_CACHE,
-  );
-  return res.success ? (res.data ?? []) : [];
-}
-
-async function fetchGoalsFilters(token: string) {
-  const empty = { regional: [], parceira: [], tipo: [], tecnico: [] };
-  const res = await fetchData(
-    `${API}/filters`,
-    { regional: true, parceira: true, tipo: true, tecnico: true },
-    token,
-    NO_CACHE,
-  );
-  return res.success ? (res.data ?? empty) : empty;
-}
-
-async function fetchExecMonitoring(token: string) {
-  const year = new Date().getFullYear();
-  const res = await fetchData(
-    `${API}/programacao/acompanhamento-mensal`,
-    { dataInicial: `01/01/${year}`, dataFinal: `31/12/${year}` },
-    token,
-    NO_CACHE,
-  );
-  return res.success ? (res.data ?? []) : [];
-}
-
-async function fetchForecast(token: string) {
-  const { dataInicial, dataFinal } = getCurrentMonthRange();
-  const empty = { summary: [], totals: {} };
-  const res = await fetchData(
-    `${API}/programacao/resumo-mensal-forecast`,
-    { dataInicial, dataFinal },
-    token,
-    NO_CACHE,
-  );
-  if (!res.success) return { first: empty, second: empty };
-  return {
-    first: res.data?.firstSummary ?? empty,
-    second: res.data?.secondSummary ?? empty,
-  };
-}
-
-async function fetchD5NotesDashboard(token: string) {
-  const res = await fetchData(
-    `${API}/notas-d5/dashboard`,
-    {},
-    token,
-    NO_CACHE,
-  );
-  return res.success ? (res.data ?? EMPTY_D5_DASHBOARD) : EMPTY_D5_DASHBOARD;
-}
-
-async function fetchMaodeObra(token: string, dashboard: "labor" | "partner") {
-  const { dataInicial, dataFinal } = getCurrentMonthRange();
-  const { inicio, fim } = getCurrentWeekData();
-
-  const params =
-    dashboard === "labor"
-      ? { dataInicial, dataFinal }
-      : { dataInicial: inicio, dataFinal: fim };
-
-  const fallback = {
-    data: { summary: [], totals: {} },
-    data2: [],
-    metaDiaria: 0,
-  };
-
-  const res = await fetchData(
-    `${API}/programacao/resumo-mensal`,
-    params,
-    token,
-    NO_CACHE,
-  );
-
-  if (!res.success) return fallback;
-
-  const firstSummary = res.data?.firstSummary ?? {};
-  const secondSummary = res.data?.secondSummary ?? [];
-
-  const metaDiaria: number = firstSummary?.summary[0]?.financialGoal ?? 0;
-
-  return { data: firstSummary, data2: secondSummary, metaDiaria };
+  const [labor, laborFilters] = await Promise.all([
+    settle(loadMaodeObra(token)),
+    settle(loadLaborFilters()),
+  ]);
+  return { labor, laborFilters };
 }
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -253,79 +128,19 @@ export default async function Home() {
   }
 
   // ✅ Se TEM permissão → buscar dados normalmente
-  const [
-    maodeObra,
-    forecast,
-    metasRecomposicao,
-    goalsFilters,
-    execMonitoring,
-    eliminacaoRestricao,
-    aderenciaParceira,
-    sparklinesParceira,
-    semanasParceira,
-    motivosReprogramacao,
-    maodeObraAvanca,
-    indicadoresAvanca,
-    filtersData,
-    d5NotesDashboard,
-    d5FiltersData,
-  ] = await Promise.all([
-    fetchMaodeObra(token, "labor"),
-    fetchForecast(token),
-    fetchMetasRecomposicao(token),
-    fetchGoalsFilters(token),
-    fetchExecMonitoring(token),
-    fetchEliminacaoRestricao(token),
-    fetchAderenciaParceira(token),
-    fetchSparklinesParceira(token),
-    fetchSemanasParceira(token),
-    fetchMotivosReprogramacao(token),
-    fetchMaodeObra(token, "partner"),
-    fetchIndicadoresAvança(token),
-    fetchFilters({
-      regional: true,
-      parceira: true,
-      tipo: true,
-      municipio: true,
-      grupo: true,
-    }),
-    fetchD5NotesDashboard(token),
-    fetchFilters({
-      regional: true,
-      parceira: true,
-      tipo: true,
-      municipio: true,
-      grupo: true,
-      status: true,
-    }),
-  ]);
+  const initialTab = getInitialTab(user?.areaId);
+  const initialData = await loadInitialData(initialTab, token);
 
   return (
     <div className="relative z-0 flex min-h-screen">
       <div className="flex flex-1 flex-col h-screen overflow-y-auto transition-all duration-300 ease-in-out">
         <Header />
+
         <main className="flex-1">
           <DashboardClient
             token={token}
-            initialMaodeObra={maodeObra.data}
-            initialMaodeObra2={maodeObra.data2}
-            initialMetaDiaria={maodeObra.metaDiaria}
-            initialForecastFirst={forecast.first}
-            initialForecastSecond={forecast.second}
-            initialMetasRecomposicao={metasRecomposicao}
-            goalsFilters={goalsFilters}
-            initialExecMonitoring={execMonitoring}
-            initialEliminacaoRestricao={eliminacaoRestricao}
-            initialAderenciaParceira={aderenciaParceira}
-            initialPartnerWeeks={semanasParceira}
-            initialReasonsReascheduling={motivosReprogramacao}
-            initialSparklinesPartners={sparklinesParceira}
-            initialLaborMoveForwardPartner={maodeObraAvanca.data}
-            initialDailyGoalMoveForwardPartner={maodeObraAvanca.metaDiaria}
-            initialIndicators={indicadoresAvanca}
-            filtersData={filtersData}
-            initialD5NotesDashboard={d5NotesDashboard}
-            d5FiltersData={d5FiltersData}
+            initialTab={initialTab}
+            initialData={initialData}
           />
         </main>
       </div>

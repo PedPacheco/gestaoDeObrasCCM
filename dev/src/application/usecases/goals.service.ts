@@ -18,7 +18,9 @@ export class GoalsService {
 
   async getGoals(filters: GoalsDTO): Promise<GoalGroupedResponse[]> {
     const result = await this.goalsRepository.getGoals(filters);
+
     const response = this.transformData(result, filters.btzero);
+
     return response;
   }
 

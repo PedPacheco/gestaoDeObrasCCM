@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import type { NextFunction, Request, Response } from 'express';
 import { MetricsService } from './metrics.service';
+import { requestDbStats } from './requestDbStats';
 
 const IGNORED_PATHS = ['/metrics', '/health'];
 
@@ -36,6 +37,7 @@ export function httpObservability(metrics: MetricsService) {
     (req as Request & { id?: string }).id = requestId;
     res.setHeader('x-request-id', requestId);
     metrics.httpInFlight.inc();
+    const dbStats = { queries: 0, seconds: 0 };
 
     let recorded = false;
     const record = (aborted: boolean) => {
@@ -56,6 +58,11 @@ export function httpObservability(metrics: MetricsService) {
         { method: req.method, route, status_code: String(status) },
         seconds,
       );
+      metrics.dbQueriesPerRequest.observe({ route }, dbStats.queries);
+      metrics.dbTimePerRequest.observe({ route }, dbStats.seconds);
+      const userId = (req as Request & { user?: { sub?: number } }).user?.sub;
+      if (userId) metrics.markUserActive(userId);
+
       if (!aborted) metrics.httpResponseBytes.observe({ route }, bytes);
       if (aborted) metrics.httpAborted.inc({ method: req.method, route });
 
@@ -68,7 +75,7 @@ export function httpObservability(metrics: MetricsService) {
         status,
         durationMs,
         bytes,
-        userId: (req as Request & { user?: { sub?: number } }).user?.sub,
+        userId,
         ip: req.ip,
         aborted,
       });
@@ -81,6 +88,6 @@ export function httpObservability(metrics: MetricsService) {
 
     res.on('finish', () => record(false));
     res.on('close', () => record(!res.writableFinished));
-    next();
+    requestDbStats.run(dbStats, next);
   };
 }

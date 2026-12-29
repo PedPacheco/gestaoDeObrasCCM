@@ -17,6 +17,7 @@ import { ContingencyModule } from './interface/modules/contingency.module';
 
 import { SigoThrottlerGuard } from './core/guards/sigoThrottler.guard';
 import { ObservabilityModule } from './infra/observability/observability.module';
+import { complaintsAndOmbudsmansOfficeModule } from './interface/modules/complaintsAndOmbudsmansOffice.module';
 import { D5NotesModule } from './interface/modules/d5Notes.module';
 import { EntryModule } from './interface/modules/entry.module';
 import { EquipmentsModule } from './interface/modules/equipments.module';
@@ -75,6 +76,7 @@ import { WorksServicesModule } from './interface/modules/worksServices.module';
     ContingencyModule,
     LoggerModule,
     D5NotesModule,
+    complaintsAndOmbudsmansOfficeModule,
     JwtModule.registerAsync({
       global: true,
       inject: [ConfigService],

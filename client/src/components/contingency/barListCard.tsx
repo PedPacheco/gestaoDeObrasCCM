@@ -1,4 +1,4 @@
-import { CountItem } from "@/app/(dashboard)/programacao/recursos-contingencia/page";
+import { CountItem } from "@/app/(dashboard)/(with-breadcrumbs)/programacao/recursos-contingencia/page";
 import { NUM } from "@/utils/formatValue";
 import { memo } from "react";
 

@@ -38,8 +38,8 @@ interface ColumnDef {
   maxLength?: number;
 }
 
-/** Linhas de cabeçalho ignoradas em cada planilha. */
-export const CAPEX_HEADER_ROWS = 2;
+/** Primeira linha de cabeçalho ignorada em cada planilha. */
+export const CAPEX_HEADER_ROWS = 1;
 
 export const CAPEX_COLUMNS: readonly ColumnDef[] = [
   { key: 'diagrama_rede', index: 2, kind: 'string', maxLength: 20 },

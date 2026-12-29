@@ -153,9 +153,19 @@ describe('main bootstrap', () => {
       ([event]) => event === 'uncaughtException',
     )?.[1] as (error: Error) => void;
     uncaught(new Error('fatal'));
+    const errorWithoutStack = new Error('fallback message');
+    errorWithoutStack.stack = undefined;
+    unhandled(errorWithoutStack);
+    uncaught(errorWithoutStack);
 
     expect(mocks.loggerError).toHaveBeenCalledWith(
       expect.stringContaining('fatal'),
+    );
+    expect(mocks.loggerError).toHaveBeenCalledWith(
+      'unhandledRejection: fallback message',
+    );
+    expect(mocks.loggerError).toHaveBeenCalledWith(
+      'uncaughtException: fallback message',
     );
     vi.runAllTimers();
     expect(exitSpy).toHaveBeenCalledWith(1);

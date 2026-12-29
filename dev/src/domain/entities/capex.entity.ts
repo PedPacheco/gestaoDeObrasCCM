@@ -33,6 +33,7 @@ export interface CapexInsertItem extends CapexRow {
 /** Linha lida de cn52n (join com obras) usada no cálculo do CAPEX. */
 export interface GetAuxiliaryBaseMaterialsInterface {
   ovnota: string;
+  id_tipo: number;
   ordem_diagrama: string;
   diagrama_rede: string;
   elemento_pep: string;

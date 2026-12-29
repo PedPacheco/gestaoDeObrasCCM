@@ -1,7 +1,7 @@
 // app/.../advance-partner/actions.ts
 "use server";
 
-import type { CreateAdvancePartnerPayload } from "@/components/dashboard/advancePartner/indicators/types";
+import type { CreateAdvancePartnerPayload } from "@/components/advancePartner/adherenceToSchedule/indicators/types";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 

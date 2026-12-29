@@ -1,12 +1,13 @@
 {
   "uid": "sigo-overview",
   "title": "SIGO — visão geral",
+  "description": "API, banco, jobs, processo Node, frontend e servidor. Gerado por build-dashboard.mjs — não edite o JSON à mão.",
   "tags": [
     "sigo"
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 5,
   "refresh": "30s",
   "time": {
     "from": "now-3h",
@@ -25,28 +26,28 @@
       "title": "Visão geral (API)",
       "collapsed": false,
       "gridPos": {
-        "h": 1,
-        "w": 24,
         "x": 0,
-        "y": 0
+        "y": 0,
+        "w": 24,
+        "h": 1
       },
       "panels": []
     },
     {
       "id": 2,
-      "type": "stat",
-      "title": "Requisições/s",
-      "description": "",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 4,
-        "w": 4,
         "x": 0,
-        "y": 1
+        "y": 1,
+        "w": 4,
+        "h": 4
       },
+      "type": "stat",
+      "title": "Requisições/s",
+      "description": "",
       "targets": [
         {
           "refId": "A",
@@ -89,19 +90,19 @@
     },
     {
       "id": 3,
-      "type": "stat",
-      "title": "Erros 5xx",
-      "description": "",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 4,
-        "w": 4,
         "x": 4,
-        "y": 1
+        "y": 1,
+        "w": 4,
+        "h": 4
       },
+      "type": "stat",
+      "title": "Erros 5xx",
+      "description": "",
       "targets": [
         {
           "refId": "A",
@@ -109,7 +110,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * sum(rate(sigo_http_request_duration_seconds_count{status_code=~\"5..\"}[5m])) / sum(rate(sigo_http_request_duration_seconds_count[5m]))",
+          "expr": "100 * sum(rate(sigo_http_request_duration_seconds_count{status_code=~\"5..\"}[5m])) / clamp_min(sum(rate(sigo_http_request_duration_seconds_count[5m])), 0.001)",
           "instant": true
         }
       ],
@@ -152,19 +153,19 @@
     },
     {
       "id": 4,
-      "type": "stat",
-      "title": "Latência p95",
-      "description": "",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 4,
-        "w": 4,
         "x": 8,
-        "y": 1
+        "y": 1,
+        "w": 4,
+        "h": 4
       },
+      "type": "stat",
+      "title": "Latência p95",
+      "description": "",
       "targets": [
         {
           "refId": "A",
@@ -215,19 +216,19 @@
     },
     {
       "id": 5,
-      "type": "stat",
-      "title": "Em andamento",
-      "description": "",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 4,
-        "w": 4,
         "x": 12,
-        "y": 1
+        "y": 1,
+        "w": 4,
+        "h": 4
       },
+      "type": "stat",
+      "title": "Em andamento",
+      "description": "",
       "targets": [
         {
           "refId": "A",
@@ -270,19 +271,19 @@
     },
     {
       "id": 6,
-      "type": "stat",
-      "title": "Barrados (429)/min",
-      "description": "Usuários bloqueados pelo limite de requisições. Se subir, aumente THROTTLE_LIMIT.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 4,
-        "w": 4,
         "x": 16,
-        "y": 1
+        "y": 1,
+        "w": 4,
+        "h": 4
       },
+      "type": "stat",
+      "title": "Barrados (429)/min",
+      "description": "Utilizadores bloqueados pelo limite de requisições. Se subir, aumente THROTTLE_LIMIT.",
       "targets": [
         {
           "refId": "A",
@@ -333,19 +334,19 @@
     },
     {
       "id": 7,
-      "type": "stat",
-      "title": "Abortadas pelo cliente/min",
-      "description": "Cliente fechou a conexão antes da resposta: rede instável ou resposta lenta demais.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 4,
-        "w": 4,
         "x": 20,
-        "y": 1
+        "y": 1,
+        "w": 4,
+        "h": 4
       },
+      "type": "stat",
+      "title": "Abortadas/min",
+      "description": "O cliente fechou a ligação antes da resposta: rede instável ou resposta lenta.",
       "targets": [
         {
           "refId": "A",
@@ -396,32 +397,19 @@
     },
     {
       "id": 8,
-      "type": "row",
-      "title": "API — latência e volume",
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 5
-      },
-      "panels": []
-    },
-    {
-      "id": 9,
-      "type": "timeseries",
-      "title": "Latência p50 / p95 / p99",
-      "description": "",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 8,
-        "w": 12,
         "x": 0,
-        "y": 6
+        "y": 5,
+        "w": 4,
+        "h": 4
       },
+      "type": "stat",
+      "title": "Utilizadores ativos",
+      "description": "",
       "targets": [
         {
           "refId": "A",
@@ -429,7 +417,390 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.50, sum by (le) (rate(sigo_http_request_duration_seconds_bucket[5m])))",
+          "expr": "max(sigo_active_users)",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 9,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 5,
+        "w": 4,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "Ping ao banco (p95)",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(sigo_db_ping_duration_seconds_bucket[5m])))",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.1
+              },
+              {
+                "color": "red",
+                "value": 0.5
+              }
+            ]
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 10,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 5,
+        "w": 4,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "Falhas de ping (1 h)",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(sigo_db_ping_failures_total[1h]))",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 3
+              }
+            ]
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 11,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 4,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "Espera por ligação (p95)",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(sigo_db_pool_acquire_duration_seconds_bucket[5m])))",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.1
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 12,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 5,
+        "w": 4,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "À espera do pool",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(sigo_db_pool_connections{state=\"waiting\"})",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 5
+              }
+            ]
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 13,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 5,
+        "w": 4,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "Jobs com erro (24 h)",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(sigo_job_runs_total{result=\"error\"}[24h]))",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 3
+              }
+            ]
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 14,
+      "type": "row",
+      "title": "API — latência e volume",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 15,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 12,
+        "h": 8
+      },
+      "type": "timeseries",
+      "title": "Latência p50 / p95 / p99",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(sigo_http_request_duration_seconds_bucket[5m])))",
           "legendFormat": "p50"
         },
         {
@@ -457,8 +828,8 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "never"
+            "showPoints": "never",
+            "fillOpacity": 10
           }
         },
         "overrides": []
@@ -475,20 +846,20 @@
       }
     },
     {
-      "id": 10,
-      "type": "timeseries",
-      "title": "Requisições/s por status",
-      "description": "499 = abortada pelo cliente; 429 = limite de requisições.",
+      "id": 16,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 8,
-        "w": 12,
         "x": 12,
-        "y": 6
+        "y": 10,
+        "w": 12,
+        "h": 8
       },
+      "type": "timeseries",
+      "title": "Requisições/s por status",
+      "description": "499 = abortada pelo cliente; 429 = limite de requisições.",
       "targets": [
         {
           "refId": "A",
@@ -506,8 +877,8 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 40,
             "showPoints": "never",
+            "fillOpacity": 40,
             "stacking": {
               "mode": "normal",
               "group": "A"
@@ -528,20 +899,20 @@
       }
     },
     {
-      "id": 11,
-      "type": "table",
-      "title": "Rotas mais lentas (p95, últimos 15 min)",
-      "description": "",
+      "id": 17,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 8,
-        "w": 12,
         "x": 0,
-        "y": 14
+        "y": 18,
+        "w": 12,
+        "h": 8
       },
+      "type": "table",
+      "title": "Rotas mais lentas (p95, 15 min)",
+      "description": "",
       "targets": [
         {
           "refId": "A",
@@ -568,10 +939,12 @@
               "Time": true,
               "app": true,
               "job": true,
-              "instance": true
+              "instance": true,
+              "env": true
             },
             "renameByName": {
-              "Value": "valor"
+              "Value": "valor",
+              "exported_job": "job"
             }
           }
         },
@@ -592,20 +965,20 @@
       }
     },
     {
-      "id": 12,
-      "type": "table",
-      "title": "Rotas com mais tempo total (s por minuto)",
-      "description": "Onde o servidor gasta mais tempo: volume x duração.",
+      "id": 18,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 8,
-        "w": 12,
         "x": 12,
-        "y": 14
+        "y": 18,
+        "w": 12,
+        "h": 8
       },
+      "type": "table",
+      "title": "Rotas com mais tempo total (s por minuto)",
+      "description": "Onde o servidor gasta mais tempo: volume × duração.",
       "targets": [
         {
           "refId": "A",
@@ -632,10 +1005,12 @@
               "Time": true,
               "app": true,
               "job": true,
-              "instance": true
+              "instance": true,
+              "env": true
             },
             "renameByName": {
-              "Value": "valor"
+              "Value": "valor",
+              "exported_job": "job"
             }
           }
         },
@@ -656,20 +1031,20 @@
       }
     },
     {
-      "id": 13,
-      "type": "table",
-      "title": "Rotas com respostas mais pesadas (p95 de bytes)",
-      "description": "Respostas grandes sofrem mais com rede instável. Candidatas a paginação/compactação.",
+      "id": 19,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 8,
-        "w": 12,
         "x": 0,
-        "y": 22
+        "y": 26,
+        "w": 12,
+        "h": 8
       },
+      "type": "table",
+      "title": "Rotas com respostas mais pesadas (p95 de bytes)",
+      "description": "Candidatas a paginação ou compressão.",
       "targets": [
         {
           "refId": "A",
@@ -696,10 +1071,12 @@
               "Time": true,
               "app": true,
               "job": true,
-              "instance": true
+              "instance": true,
+              "env": true
             },
             "renameByName": {
-              "Value": "valor"
+              "Value": "valor",
+              "exported_job": "job"
             }
           }
         },
@@ -720,20 +1097,20 @@
       }
     },
     {
-      "id": 14,
-      "type": "table",
-      "title": "Rotas com mais requisições abortadas (por hora)",
-      "description": "",
+      "id": 20,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 8,
-        "w": 12,
         "x": 12,
-        "y": 22
+        "y": 26,
+        "w": 12,
+        "h": 8
       },
+      "type": "table",
+      "title": "Rotas com mais abortos (por hora)",
+      "description": "",
       "targets": [
         {
           "refId": "A",
@@ -760,10 +1137,12 @@
               "Time": true,
               "app": true,
               "job": true,
-              "instance": true
+              "instance": true,
+              "env": true
             },
             "renameByName": {
-              "Value": "valor"
+              "Value": "valor",
+              "exported_job": "job"
             }
           }
         },
@@ -784,33 +1163,33 @@
       }
     },
     {
-      "id": 15,
+      "id": 21,
       "type": "row",
       "title": "Banco de dados",
       "collapsed": false,
       "gridPos": {
-        "h": 1,
-        "w": 24,
         "x": 0,
-        "y": 30
+        "y": 34,
+        "w": 24,
+        "h": 1
       },
       "panels": []
     },
     {
-      "id": 16,
-      "type": "timeseries",
-      "title": "Pool de conexões",
-      "description": "'esperando' > 0 por vários minutos = pool saturado (DB_POOL_MAX ou queries lentas).",
+      "id": 22,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 8,
-        "w": 12,
         "x": 0,
-        "y": 31
+        "y": 35,
+        "w": 12,
+        "h": 8
       },
+      "type": "timeseries",
+      "title": "Pool de ligações",
+      "description": "\"à espera\" > 0 durante vários minutos = pool saturado.",
       "targets": [
         {
           "refId": "A",
@@ -818,8 +1197,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sigo_db_pool_connections{state=\"total\"}",
-          "legendFormat": "em uso/abertas"
+          "expr": "max(sigo_db_pool_connections{state=\"total\"})",
+          "legendFormat": "abertas"
         },
         {
           "refId": "B",
@@ -827,7 +1206,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sigo_db_pool_connections{state=\"idle\"}",
+          "expr": "max(sigo_db_pool_connections{state=\"idle\"})",
           "legendFormat": "ociosas"
         },
         {
@@ -836,8 +1215,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sigo_db_pool_connections{state=\"waiting\"}",
-          "legendFormat": "esperando"
+          "expr": "max(sigo_db_pool_connections{state=\"waiting\"})",
+          "legendFormat": "à espera"
         },
         {
           "refId": "D",
@@ -845,323 +1224,19 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sigo_db_pool_connections{state=\"max\"}",
+          "expr": "max(sigo_db_pool_connections{state=\"max\"})",
           "legendFormat": "máximo"
         }
       ],
       "fieldConfig": {
         "defaults": {
           "unit": "short",
+          "min": 0,
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "never"
-          },
-          "min": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 17,
-      "type": "timeseries",
-      "title": "Queries: p95 e lentas/min",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 31
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(sigo_db_query_duration_seconds_bucket[5m])))",
-          "legendFormat": "p95 (s)"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "60 * rate(sigo_db_slow_queries_total[5m])",
-          "legendFormat": "lentas/min"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "never"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 18,
-      "type": "timeseries",
-      "title": "PostgreSQL: conexões / max_connections",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 39
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(pg_stat_activity_count)",
-          "legendFormat": "ativas"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "max(pg_settings_max_connections)",
-          "legendFormat": "max_connections"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "never"
-          },
-          "min": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 19,
-      "type": "timeseries",
-      "title": "PostgreSQL: cache hit e deadlocks",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 39
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(rate(pg_stat_database_blks_hit[5m])) / (sum(rate(pg_stat_database_blks_hit[5m])) + sum(rate(pg_stat_database_blks_read[5m])))",
-          "legendFormat": "cache hit ratio"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(increase(pg_stat_database_deadlocks[15m]))",
-          "legendFormat": "deadlocks (15 min)"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "never"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 20,
-      "type": "row",
-      "title": "Processo da API (Node)",
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 47
-      },
-      "panels": []
-    },
-    {
-      "id": 21,
-      "type": "timeseries",
-      "title": "Event loop: utilização e lag p99",
-      "description": "Utilização perto de 1 ou lag alto = algo está ocupando o Node e todas as requisições esperam.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 48
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sigo_event_loop_utilization_ratio{app=\"sigo-api\"}",
-          "legendFormat": "utilização (0-1)"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "nodejs_eventloop_lag_p99_seconds{app=\"sigo-api\"}",
-          "legendFormat": "lag p99 (s)"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "never"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 22,
-      "type": "timeseries",
-      "title": "Memória",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 48
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "process_resident_memory_bytes{app=\"sigo-api\"}",
-          "legendFormat": "RSS"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "nodejs_heap_size_used_bytes{app=\"sigo-api\"}",
-          "legendFormat": "heap usado"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bytes",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "never"
+            "showPoints": "never",
+            "fillOpacity": 10
           }
         },
         "overrides": []
@@ -1179,19 +1254,19 @@
     },
     {
       "id": 23,
-      "type": "timeseries",
-      "title": "CPU do processo",
-      "description": "1 = um núcleo inteiro. Node é single-thread: perto de 1 já é saturação.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 8,
+        "x": 12,
+        "y": 35,
         "w": 12,
-        "x": 0,
-        "y": 56
+        "h": 8
       },
+      "type": "timeseries",
+      "title": "Espera para obter ligação do pool",
+      "description": "Sobe antes de aparecer o erro P2024 (timeout do pool).",
       "targets": [
         {
           "refId": "A",
@@ -1199,8 +1274,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(process_cpu_seconds_total{app=\"sigo-api\"}[1m])",
-          "legendFormat": "api"
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(sigo_db_pool_acquire_duration_seconds_bucket[5m])))",
+          "legendFormat": "p50"
         },
         {
           "refId": "B",
@@ -1208,18 +1283,27 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(process_cpu_seconds_total{app=\"sigo-web\"}[1m])",
-          "legendFormat": "next"
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(sigo_db_pool_acquire_duration_seconds_bucket[5m])))",
+          "legendFormat": "p95"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(sigo_db_pool_acquire_duration_seconds_bucket[5m])))",
+          "legendFormat": "p99"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "percentunit",
+          "unit": "s",
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "never"
+            "showPoints": "never",
+            "fillOpacity": 10
           }
         },
         "overrides": []
@@ -1237,19 +1321,19 @@
     },
     {
       "id": 24,
-      "type": "timeseries",
-      "title": "WebSocket e jobs",
-      "description": "Aparece depois de instrumentar o gateway e o pipeline CAPEX (ver README).",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 56
+        "x": 0,
+        "y": 43,
+        "w": 8,
+        "h": 8
       },
+      "type": "timeseries",
+      "title": "Ping ao banco: latência",
+      "description": "",
       "targets": [
         {
           "refId": "A",
@@ -1257,8 +1341,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(sigo_ws_connections)",
-          "legendFormat": "conexões WS"
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(sigo_db_ping_duration_seconds_bucket[5m])))",
+          "legendFormat": "p50"
         },
         {
           "refId": "B",
@@ -1266,18 +1350,18 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (job) (sigo_job_running)",
-          "legendFormat": "job rodando: {{job}}"
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(sigo_db_ping_duration_seconds_bucket[5m])))",
+          "legendFormat": "p95"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "s",
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "never"
+            "showPoints": "never",
+            "fillOpacity": 10
           }
         },
         "overrides": []
@@ -1295,32 +1379,19 @@
     },
     {
       "id": 25,
-      "type": "row",
-      "title": "Frontend (Next) e navegadores",
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 64
-      },
-      "panels": []
-    },
-    {
-      "id": 26,
-      "type": "timeseries",
-      "title": "Next → API: p95 por resultado",
-      "description": "",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 65
+        "x": 8,
+        "y": 43,
+        "w": 8,
+        "h": 8
       },
+      "type": "timeseries",
+      "title": "Ping ao banco: falhas por hora",
+      "description": "",
       "targets": [
         {
           "refId": "A",
@@ -1328,8 +1399,67 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le, outcome) (rate(sigo_front_backend_request_duration_seconds_bucket[5m])))",
-          "legendFormat": "{{outcome}}"
+          "expr": "sum(increase(sigo_db_ping_failures_total[1h]))",
+          "legendFormat": "falhas"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "showPoints": "never",
+            "fillOpacity": 40
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 26,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 43,
+        "w": 8,
+        "h": 8
+      },
+      "type": "timeseries",
+      "title": "Queries: latência",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(sigo_db_query_duration_seconds_bucket[5m])))",
+          "legendFormat": "p50"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(sigo_db_query_duration_seconds_bucket[5m])))",
+          "legendFormat": "p95"
         }
       ],
       "fieldConfig": {
@@ -1338,8 +1468,8 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "never"
+            "showPoints": "never",
+            "fillOpacity": 10
           }
         },
         "overrides": []
@@ -1357,19 +1487,19 @@
     },
     {
       "id": 27,
-      "type": "timeseries",
-      "title": "Next → API: falhas e retries/s",
-      "description": "",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 8,
+        "x": 0,
+        "y": 51,
         "w": 12,
-        "x": 12,
-        "y": 65
+        "h": 8
       },
+      "type": "timeseries",
+      "title": "Queries/s e lentas/min",
+      "description": "",
       "targets": [
         {
           "refId": "A",
@@ -1377,8 +1507,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (outcome) (rate(sigo_front_backend_request_duration_seconds_count{outcome=~\"timeout|network_error|http_5xx\"}[5m]))",
-          "legendFormat": "{{outcome}}"
+          "expr": "sum(rate(sigo_db_query_duration_seconds_count[5m]))",
+          "legendFormat": "queries/s"
         },
         {
           "refId": "B",
@@ -1386,18 +1516,18 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(sigo_front_backend_retries_total[5m]))",
-          "legendFormat": "retries"
+          "expr": "60 * sum(rate(sigo_db_slow_queries_total[5m]))",
+          "legendFormat": "lentas/min"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "reqps",
+          "unit": "short",
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "never"
+            "showPoints": "never",
+            "fillOpacity": 10
           }
         },
         "overrides": []
@@ -1415,19 +1545,19 @@
     },
     {
       "id": 28,
-      "type": "timeseries",
-      "title": "Navegadores: erros e quedas de conexão (por hora)",
-      "description": "",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 8,
+        "x": 12,
+        "y": 51,
         "w": 12,
-        "x": 0,
-        "y": 73
+        "h": 8
       },
+      "type": "timeseries",
+      "title": "Queries por requisição (p50 / p95)",
+      "description": "p95 alto indica possível padrão N+1.",
       "targets": [
         {
           "refId": "A",
@@ -1435,8 +1565,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (kind) (increase(sigo_front_client_errors_total[1h]))",
-          "legendFormat": "erro {{kind}}"
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(sigo_db_queries_per_request_bucket[5m])))",
+          "legendFormat": "p50"
         },
         {
           "refId": "B",
@@ -1444,8 +1574,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(sigo_front_client_connectivity_total{event=\"offline\"}[1h]))",
-          "legendFormat": "ficou offline"
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(sigo_db_queries_per_request_bucket[5m])))",
+          "legendFormat": "p95"
         }
       ],
       "fieldConfig": {
@@ -1454,8 +1584,8 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "never"
+            "showPoints": "never",
+            "fillOpacity": 10
           }
         },
         "overrides": []
@@ -1473,77 +1603,19 @@
     },
     {
       "id": 29,
-      "type": "timeseries",
-      "title": "Experiência: LCP p75 e INP p75",
-      "description": "Bom: LCP < 2500 ms, INP < 200 ms.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 73
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "histogram_quantile(0.75, sum by (le) (rate(sigo_front_web_vitals_ms_bucket{name=\"LCP\"}[30m])))",
-          "legendFormat": "LCP p75 (ms)"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "histogram_quantile(0.75, sum by (le) (rate(sigo_front_web_vitals_ms_bucket{name=\"INP\"}[30m])))",
-          "legendFormat": "INP p75 (ms)"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "ms",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "never"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 30,
-      "type": "table",
-      "title": "Páginas mais lentas (LCP p75)",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
         "x": 0,
-        "y": 81
+        "y": 59,
+        "w": 12,
+        "h": 8
       },
+      "type": "table",
+      "title": "Rotas com mais queries por requisição (média, 15 min)",
+      "description": "Candidatas a N+1.",
       "targets": [
         {
           "refId": "A",
@@ -1551,14 +1623,14 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "topk(10, histogram_quantile(0.75, sum by (le, route) (rate(sigo_front_web_vitals_ms_bucket{name=\"LCP\"}[6h]))))",
+          "expr": "topk(10, sum by (route) (rate(sigo_db_queries_per_request_sum[15m])) / sum by (route) (rate(sigo_db_queries_per_request_count[15m])))",
           "instant": true,
           "format": "table"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "ms"
+          "unit": "short"
         },
         "overrides": []
       },
@@ -1570,10 +1642,78 @@
               "Time": true,
               "app": true,
               "job": true,
-              "instance": true
+              "instance": true,
+              "env": true
             },
             "renameByName": {
-              "Value": "valor"
+              "Value": "valor",
+              "exported_job": "job"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "valor",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 30,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 59,
+        "w": 12,
+        "h": 8
+      },
+      "type": "table",
+      "title": "Rotas com mais tempo de banco (s por minuto)",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "topk(10, 60 * sum by (route) (rate(sigo_db_time_per_request_seconds_sum[15m])))",
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "app": true,
+              "job": true,
+              "instance": true,
+              "env": true
+            },
+            "renameByName": {
+              "Value": "valor",
+              "exported_job": "job"
             }
           }
         },
@@ -1595,19 +1735,19 @@
     },
     {
       "id": 31,
-      "type": "table",
-      "title": "Páginas com mais erros (24 h)",
-      "description": "",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 8,
+        "x": 0,
+        "y": 67,
         "w": 12,
-        "x": 12,
-        "y": 81
+        "h": 8
       },
+      "type": "table",
+      "title": "% do tempo da rota gasto no banco (15 min)",
+      "description": "Perto de 100% = gargalo no banco. Baixo = processamento no Node.",
       "targets": [
         {
           "refId": "A",
@@ -1615,14 +1755,14 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "topk(10, sum by (route) (increase(sigo_front_client_errors_total[24h])))",
+          "expr": "topk(10, 100 * sum by (route) (rate(sigo_db_time_per_request_seconds_sum[15m])) / sum by (route) (rate(sigo_http_request_duration_seconds_sum[15m])))",
           "instant": true,
           "format": "table"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short"
+          "unit": "percent"
         },
         "overrides": []
       },
@@ -1634,10 +1774,12 @@
               "Time": true,
               "app": true,
               "job": true,
-              "instance": true
+              "instance": true,
+              "env": true
             },
             "renameByName": {
-              "Value": "valor"
+              "Value": "valor",
+              "exported_job": "job"
             }
           }
         },
@@ -1659,82 +1801,98 @@
     },
     {
       "id": 32,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 67,
+        "w": 12,
+        "h": 8
+      },
+      "type": "table",
+      "title": "Tempo de banco por requisição (p95, 15 min)",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "topk(10, histogram_quantile(0.95, sum by (le, route) (rate(sigo_db_time_per_request_seconds_bucket[15m]))))",
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "app": true,
+              "job": true,
+              "instance": true,
+              "env": true
+            },
+            "renameByName": {
+              "Value": "valor",
+              "exported_job": "job"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "valor",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 33,
       "type": "row",
-      "title": "Servidor Windows",
+      "title": "Jobs em segundo plano",
       "collapsed": false,
       "gridPos": {
-        "h": 1,
-        "w": 24,
         "x": 0,
-        "y": 89
+        "y": 75,
+        "w": 24,
+        "h": 1
       },
       "panels": []
     },
     {
-      "id": 33,
-      "type": "timeseries",
-      "title": "CPU do servidor (%)",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 90
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "100 - (avg(rate(windows_cpu_time_total{mode=\"idle\"}[5m])) * 100)",
-          "legendFormat": "CPU"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "never"
-          },
-          "min": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
       "id": 34,
-      "type": "timeseries",
-      "title": "Memória disponível (%)",
-      "description": "",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 8,
+        "x": 0,
+        "y": 76,
         "w": 8,
-        "x": 8,
-        "y": 90
+        "h": 8
       },
+      "type": "timeseries",
+      "title": "Jobs em execução",
+      "description": "",
       "targets": [
         {
           "refId": "A",
@@ -1742,20 +1900,20 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * windows_memory_available_bytes / windows_cs_physical_memory_bytes",
-          "legendFormat": "disponível"
+          "expr": "max by (exported_job) (sigo_job_running)",
+          "legendFormat": "{{exported_job}}"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "percent",
+          "unit": "short",
+          "min": 0,
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "never"
-          },
-          "min": 0
+            "showPoints": "never",
+            "fillOpacity": 10
+          }
         },
         "overrides": []
       },
@@ -1772,19 +1930,19 @@
     },
     {
       "id": 35,
-      "type": "timeseries",
-      "title": "Disco livre (%)",
-      "description": "",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 8,
+        "x": 8,
+        "y": 76,
         "w": 8,
-        "x": 16,
-        "y": 90
+        "h": 8
       },
+      "type": "timeseries",
+      "title": "Execuções por resultado (por hora)",
+      "description": "",
       "targets": [
         {
           "refId": "A",
@@ -1792,20 +1950,20 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * windows_logical_disk_free_bytes{volume=~\"[A-Z]:\"} / windows_logical_disk_size_bytes{volume=~\"[A-Z]:\"}",
-          "legendFormat": "{{volume}}"
+          "expr": "sum by (exported_job, result) (increase(sigo_job_runs_total[1h]))",
+          "legendFormat": "{{exported_job}} · {{result}}"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "percent",
+          "unit": "short",
+          "min": 0,
           "custom": {
-            "drawStyle": "line",
+            "drawStyle": "bars",
             "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "never"
-          },
-          "min": 0
+            "showPoints": "never",
+            "fillOpacity": 40
+          }
         },
         "overrides": []
       },
@@ -1819,7 +1977,1578 @@
           "sort": "desc"
         }
       }
+    },
+    {
+      "id": 36,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 76,
+        "w": 8,
+        "h": 8
+      },
+      "type": "timeseries",
+      "title": "Duração dos jobs (p95)",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, exported_job) (rate(sigo_job_duration_seconds_bucket[1h])))",
+          "legendFormat": "{{exported_job}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "showPoints": "never",
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 37,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 84,
+        "w": 12,
+        "h": 8
+      },
+      "type": "table",
+      "title": "Tempo desde o último sucesso",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "time() - max by (exported_job) (sigo_job_last_success_timestamp_seconds)",
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dtdurations"
+        },
+        "overrides": []
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "app": true,
+              "job": true,
+              "instance": true,
+              "env": true
+            },
+            "renameByName": {
+              "Value": "valor",
+              "exported_job": "job"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "valor",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 38,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 84,
+        "w": 12,
+        "h": 8
+      },
+      "type": "table",
+      "title": "Horário do último sucesso",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (exported_job) (sigo_job_last_success_timestamp_seconds) * 1000",
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeAsIso"
+        },
+        "overrides": []
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "app": true,
+              "job": true,
+              "instance": true,
+              "env": true
+            },
+            "renameByName": {
+              "Value": "valor",
+              "exported_job": "job"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "valor",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 39,
+      "type": "row",
+      "title": "Processo da API (Node)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 92,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 40,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 93,
+        "w": 6,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "Uptime",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "time() - max(process_start_time_seconds{app=\"sigo-api\"})",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dtdurations",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 41,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 93,
+        "w": 6,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "Reinícios (24 h)",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(changes(process_start_time_seconds{app=\"sigo-api\"}[24h]))",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 3
+              }
+            ]
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 42,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 93,
+        "w": 6,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "Heap usado (%)",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * sum(nodejs_heap_size_used_bytes{app=\"sigo-api\"}) / sum(nodejs_heap_size_total_bytes{app=\"sigo-api\"})",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 85
+              },
+              {
+                "color": "red",
+                "value": 95
+              }
+            ]
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 43,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 93,
+        "w": 6,
+        "h": 4
+      },
+      "type": "stat",
+      "title": "Versão do Node",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (version) (nodejs_version_info{app=\"sigo-api\"})",
+          "legendFormat": "{{version}}",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "name"
+      }
+    },
+    {
+      "id": 44,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 97,
+        "w": 12,
+        "h": 8
+      },
+      "type": "timeseries",
+      "title": "Event loop: utilização e lag",
+      "description": "Utilização perto de 1 ou lag alto = o Node está ocupado e todas as requisições esperam.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(sigo_event_loop_utilization_ratio)",
+          "legendFormat": "utilização (0-1)"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(nodejs_eventloop_lag_p50_seconds{app=\"sigo-api\"})",
+          "legendFormat": "lag p50 (s)"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(nodejs_eventloop_lag_p99_seconds{app=\"sigo-api\"})",
+          "legendFormat": "lag p99 (s)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "showPoints": "never",
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 45,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 97,
+        "w": 12,
+        "h": 8
+      },
+      "type": "timeseries",
+      "title": "Memória",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(process_resident_memory_bytes{app=\"sigo-api\"})",
+          "legendFormat": "RSS"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(nodejs_heap_size_total_bytes{app=\"sigo-api\"})",
+          "legendFormat": "heap total"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(nodejs_heap_size_used_bytes{app=\"sigo-api\"})",
+          "legendFormat": "heap usado"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(nodejs_external_memory_bytes{app=\"sigo-api\"})",
+          "legendFormat": "externa"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "showPoints": "never",
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 46,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 105,
+        "w": 12,
+        "h": 8
+      },
+      "type": "timeseries",
+      "title": "CPU do processo",
+      "description": "1 = um núcleo inteiro. O Node é single-thread: perto de 1 já é saturação.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(process_cpu_seconds_total{app=\"sigo-api\"}[1m]))",
+          "legendFormat": "total"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(process_cpu_user_seconds_total{app=\"sigo-api\"}[1m]))",
+          "legendFormat": "user"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(process_cpu_system_seconds_total{app=\"sigo-api\"}[1m]))",
+          "legendFormat": "system"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "showPoints": "never",
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 47,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 105,
+        "w": 12,
+        "h": 8
+      },
+      "type": "timeseries",
+      "title": "Garbage collector (s por minuto)",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "60 * sum by (kind) (rate(nodejs_gc_duration_seconds_sum{app=\"sigo-api\"}[5m]))",
+          "legendFormat": "{{kind}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "showPoints": "never",
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 48,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 113,
+        "w": 12,
+        "h": 8
+      },
+      "type": "timeseries",
+      "title": "Handles e requests ativos",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(nodejs_active_handles_total{app=\"sigo-api\"})",
+          "legendFormat": "handles"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(nodejs_active_requests_total{app=\"sigo-api\"})",
+          "legendFormat": "requests"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "showPoints": "never",
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 49,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 113,
+        "w": 12,
+        "h": 8
+      },
+      "type": "timeseries",
+      "title": "Heap por espaço",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (space) (nodejs_heap_space_size_used_bytes{app=\"sigo-api\"})",
+          "legendFormat": "{{space}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "showPoints": "never",
+            "fillOpacity": 40,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 50,
+      "type": "row",
+      "title": "PostgreSQL (requer postgres_exporter)",
+      "collapsed": true,
+      "gridPos": {
+        "x": 0,
+        "y": 121,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "id": 51,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 122,
+            "w": 12,
+            "h": 8
+          },
+          "type": "timeseries",
+          "title": "Ligações / max_connections",
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(pg_stat_activity_count)",
+              "legendFormat": "ativas"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max(pg_settings_max_connections)",
+              "legendFormat": "max_connections"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "min": 0,
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 1,
+                "showPoints": "never",
+                "fillOpacity": 10
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 52,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 122,
+            "w": 12,
+            "h": 8
+          },
+          "type": "timeseries",
+          "title": "Cache hit e deadlocks",
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(rate(pg_stat_database_blks_hit[5m])) / clamp_min(sum(rate(pg_stat_database_blks_hit[5m])) + sum(rate(pg_stat_database_blks_read[5m])), 1)",
+              "legendFormat": "cache hit ratio"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(increase(pg_stat_database_deadlocks[15m]))",
+              "legendFormat": "deadlocks (15 min)"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 1,
+                "showPoints": "never",
+                "fillOpacity": 10
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 53,
+      "type": "row",
+      "title": "Frontend Next e navegadores (requer job sigo-web)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 130,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "id": 54,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 131,
+            "w": 12,
+            "h": 8
+          },
+          "type": "timeseries",
+          "title": "Next → API: p95 por rota",
+          "description": "Percentil acumulado desde a inicialização do processo Next. Reiniciar o Next reinicia a amostra.",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "topk(10, histogram_quantile(0.95, sum by (le, route) (sigo_front_backend_request_duration_seconds_bucket)))",
+              "legendFormat": "{{route}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 1,
+                "showPoints": "never",
+                "fillOpacity": 10
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 55,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 131,
+            "w": 12,
+            "h": 8
+          },
+          "type": "timeseries",
+          "title": "Next → API: falhas por resultado",
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (outcome) (rate(sigo_front_backend_request_duration_seconds_count{outcome=~\"timeout|network_error|http_5xx\"}[5m])) or label_replace(vector(0), \"outcome\", \"sem falhas\", \"\", \"\")",
+              "legendFormat": "{{outcome}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 1,
+                "showPoints": "never",
+                "fillOpacity": 10
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 56,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 139,
+            "w": 12,
+            "h": 8
+          },
+          "type": "timeseries",
+          "title": "Navegadores: erros e quedas de ligação (por hora)",
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (kind) (increase(sigo_front_client_errors_total[1h])) or label_replace(vector(0), \"kind\", \"sem erros\", \"\", \"\")",
+              "legendFormat": "erro {{kind}}"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(increase(sigo_front_client_connectivity_total{event=\"offline\"}[1h])) or vector(0)",
+              "legendFormat": "ficou offline"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 1,
+                "showPoints": "never",
+                "fillOpacity": 10
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 57,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 139,
+            "w": 12,
+            "h": 8
+          },
+          "type": "timeseries",
+          "title": "Web Vitals p75 desde o início do Next",
+          "description": "LCP, INP, FCP e TTFB em ms, calculados sobre as observações desde a inicialização do processo Next. Reiniciar o Next reinicia a amostra.",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "histogram_quantile(0.75, sum by (le) (sigo_front_web_vitals_ms_bucket{name=\"LCP\"})) and on () (sum(sigo_front_web_vitals_ms_count{name=\"LCP\"}) > 0)",
+              "legendFormat": "LCP p75"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "histogram_quantile(0.75, sum by (le) (sigo_front_web_vitals_ms_bucket{name=\"INP\"})) and on () (sum(sigo_front_web_vitals_ms_count{name=\"INP\"}) > 0)",
+              "legendFormat": "INP p75"
+            },
+            {
+              "refId": "C",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "histogram_quantile(0.75, sum by (le) (sigo_front_web_vitals_ms_bucket{name=\"FCP\"})) and on () (sum(sigo_front_web_vitals_ms_count{name=\"FCP\"}) > 0)",
+              "legendFormat": "FCP p75"
+            },
+            {
+              "refId": "D",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "histogram_quantile(0.75, sum by (le) (sigo_front_web_vitals_ms_bucket{name=\"TTFB\"})) and on () (sum(sigo_front_web_vitals_ms_count{name=\"TTFB\"}) > 0)",
+              "legendFormat": "TTFB p75"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "ms",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 1,
+                "showPoints": "never",
+                "fillOpacity": 10
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 58,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 147,
+            "w": 12,
+            "h": 8
+          },
+          "type": "table",
+          "title": "Páginas mais lentas (LCP p75 desde o início do Next)",
+          "description": "Sem amostras válidas, as rotas são omitidas em vez de exibir NaN.",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "topk(10, histogram_quantile(0.75, sum by (le, route) (sigo_front_web_vitals_ms_bucket{name=\"LCP\"})) and on (route) (sum by (route) (sigo_front_web_vitals_ms_count{name=\"LCP\"}) > 0))",
+              "instant": true,
+              "format": "table"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "ms"
+            },
+            "overrides": []
+          },
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true,
+                  "app": true,
+                  "job": true,
+                  "instance": true,
+                  "env": true
+                },
+                "renameByName": {
+                  "Value": "valor",
+                  "exported_job": "job"
+                }
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
+                    "field": "valor",
+                    "desc": true
+                  }
+                ]
+              }
+            }
+          ],
+          "options": {
+            "showHeader": true
+          }
+        },
+        {
+          "id": 59,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 147,
+            "w": 12,
+            "h": 8
+          },
+          "type": "table",
+          "title": "Páginas com mais erros (24 h)",
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "topk(10, sum by (route) (increase(sigo_front_client_errors_total[24h]))) or label_replace(vector(0), \"route\", \"sem erros\", \"\", \"\")",
+              "instant": true,
+              "format": "table"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true,
+                  "app": true,
+                  "job": true,
+                  "instance": true,
+                  "env": true
+                },
+                "renameByName": {
+                  "Value": "valor",
+                  "exported_job": "job"
+                }
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
+                    "field": "valor",
+                    "desc": true
+                  }
+                ]
+              }
+            }
+          ],
+          "options": {
+            "showHeader": true
+          }
+        },
+        {
+          "id": 60,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 155,
+            "w": 12,
+            "h": 8
+          },
+          "type": "timeseries",
+          "title": "CPU do processo Next",
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(rate(process_cpu_seconds_total{app=\"sigo-web\"}[1m]))",
+              "legendFormat": "next"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 1,
+                "showPoints": "never",
+                "fillOpacity": 10
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 65,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 155,
+            "w": 12,
+            "h": 8
+          },
+          "type": "timeseries",
+          "title": "Web Vital: CLS p75 desde o início do Next",
+          "description": "CLS acumulado; bom < 0,1. Reiniciar o Next reinicia a amostra.",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "histogram_quantile(0.75, sum by (le) (sigo_front_web_vital_cls_bucket)) and on () (sum(sigo_front_web_vital_cls_count) > 0)",
+              "legendFormat": "CLS p75"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 1,
+                "showPoints": "never",
+                "fillOpacity": 10
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 61,
+      "type": "row",
+      "title": "Servidor Windows (requer windows_exporter)",
+      "collapsed": true,
+      "gridPos": {
+        "x": 0,
+        "y": 163,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "id": 62,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 164,
+            "w": 8,
+            "h": 8
+          },
+          "type": "timeseries",
+          "title": "CPU do servidor (%)",
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "100 - (avg(rate(windows_cpu_time_total{mode=\"idle\"}[5m])) * 100)",
+              "legendFormat": "CPU"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "min": 0,
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 1,
+                "showPoints": "never",
+                "fillOpacity": 10
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 63,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 8,
+            "y": 164,
+            "w": 8,
+            "h": 8
+          },
+          "type": "timeseries",
+          "title": "Memória disponível (%)",
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "100 * windows_memory_available_bytes / windows_cs_physical_memory_bytes",
+              "legendFormat": "disponível"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "min": 0,
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 1,
+                "showPoints": "never",
+                "fillOpacity": 10
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 64,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 16,
+            "y": 164,
+            "w": 8,
+            "h": 8
+          },
+          "type": "timeseries",
+          "title": "Disco livre (%)",
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "100 * windows_logical_disk_free_bytes{volume=~\"[A-Z]:\"} / windows_logical_disk_size_bytes{volume=~\"[A-Z]:\"}",
+              "legendFormat": "{{volume}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "min": 0,
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 1,
+                "showPoints": "never",
+                "fillOpacity": 10
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        }
+      ]
     }
-  ],
-  "description": "API, banco, processo Node, frontend e servidor. Gerado junto com o módulo de observabilidade do SIGO."
+  ]
 }

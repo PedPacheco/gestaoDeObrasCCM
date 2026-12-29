@@ -3,12 +3,13 @@ import utc from "dayjs/plugin/utc";
 
 import ConfirmationModalComponent from "@/components/common/confirmationModal";
 import { LoadingComponent } from "@/components/common/Loading";
+
+import { useUser } from "@/contexts/userContext";
+import { useServicesFilters } from "@/hooks/services/useServicesFilters";
 import {
   MATERIAL_OR_SERVICE_OPTIONS,
   SERVICE_OPERATIONS,
-} from "@/constants/services/services";
-import { useUser } from "@/contexts/userContext";
-import { useServicesFilters } from "@/hooks/services/useServicesFilters";
+} from "@/lib/services/constants";
 import {
   Button,
   FormControl,
