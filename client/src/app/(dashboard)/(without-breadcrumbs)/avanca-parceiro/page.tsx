@@ -66,7 +66,6 @@ export default async function AdvancePartnerDashboardPage() {
     semanas,
     motivos,
     indicadores,
-    notasD5,
     resumo,
     filters,
   ] = await Promise.all([
@@ -76,7 +75,6 @@ export default async function AdvancePartnerDashboardPage() {
     safeGet<any[]>("/avanca-parceira/semanas-parceira", {}, token, []),
     safeGet<any[]>("/avanca-parceira/motivos-reprogramacao", {}, token, []),
     safeGet<any[]>("/avanca-parceira/indicadores", {}, token, []),
-    safeGet<any>("/notas-d5/dashboard", {}, token, []),
     safeGet<any>("/programacao/resumo-mensal", period, token, null),
     fetchFilters({
       regional: true,
@@ -104,7 +102,6 @@ export default async function AdvancePartnerDashboardPage() {
         initialPartnerWeeks={semanas}
         initialReasonsReascheduling={motivos}
         initialIndicators={indicadores}
-        initialD5Notes={notasD5}
         initialSummary={summary}
         initialDailyGoal={dailyGoal}
         filtersData={filters}

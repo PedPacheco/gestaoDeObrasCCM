@@ -130,8 +130,8 @@ export function AddServiceAccordion({
             <AddServiceForm
               workId={workId}
               serviceContractData={services ?? []}
-              points={options.points}
-              operationsDescription={options.operation_description}
+              points={options?.points ?? []}
+              operationsDescription={options?.operation_description ?? []}
               isDisabled={isDisabled}
               onSubmit={async (data) => {
                 const { addService } = await import("@/actions/services");
@@ -150,8 +150,8 @@ export function AddServiceAccordion({
             <AddMaterialForm
               workId={workId}
               materialData={materials ?? []}
-              points={options.points}
-              operationsDescription={options.operation_description}
+              points={options?.points ?? []}
+              operationsDescription={options?.operation_description ?? []}
               isDisabled={isDisabled}
               onSubmit={async (data) => {
                 const { addMaterial } = await import("@/actions/services");
@@ -170,7 +170,7 @@ export function AddServiceAccordion({
               workId={workId}
               serviceContractData={services ?? []}
               materialData={materials ?? []}
-              points={options.points}
+              points={options?.points ?? []}
               operationsDescription={SERVICE_AND_MATERIAL_FAMILIES}
               isDisabled={isDisabled}
               onSubmit={async (data) => {
