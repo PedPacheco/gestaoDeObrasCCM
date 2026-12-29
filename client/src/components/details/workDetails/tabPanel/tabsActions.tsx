@@ -5,7 +5,8 @@ import { memo, SyntheticEvent } from "react";
 interface TabActionsProps {
   statusWork: number;
   permissions: any;
-  onNewSchedule: (scheduleData: any) => Promise<void> | void;
+  onNewSchedule: () => void;
+  isOpeningSchedule?: boolean;
   onValidate: () => void;
   onConfirm: () => void;
   onRejected: () => void;
@@ -27,6 +28,7 @@ const TabActions = memo(
     onConfirm,
     onRejected,
     onNewSchedule,
+    isOpeningSchedule = false,
     valueTab,
     feasibilityData,
     canSeeTabs,
@@ -62,6 +64,7 @@ const TabActions = memo(
               <ButtonComponent
                 onClick={onNewSchedule}
                 disabled={
+                  isOpeningSchedule ||
                   statusWork === 2 ||
                   statusWork === 3 ||
                   !feasibilityData.aprovada ||

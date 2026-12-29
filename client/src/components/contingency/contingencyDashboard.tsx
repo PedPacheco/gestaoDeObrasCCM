@@ -3,7 +3,7 @@
 import {
   ContingencyDashboardData,
   CountItem,
-} from "@/app/(dashboard)/programacao/recursos-contingencia/page";
+} from "@/app/(dashboard)/(with-breadcrumbs)/programacao/recursos-contingencia/page";
 import { RingCard } from "@/components/dashboard/common/RingCard";
 
 import {

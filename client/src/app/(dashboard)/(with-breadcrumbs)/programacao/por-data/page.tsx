@@ -1,61 +1,208 @@
 import dayjs from "dayjs";
+import customParseFormat from "dayjs/plugin/customParseFormat";
 import { cookies } from "next/headers";
 
+import { ErrorThrower } from "@/components/common/ErrorThrower";
 import { fetchData } from "@/actions/fetchData.action";
 import { fetchFilters } from "@/actions/fetchFilters.action";
 import MainSchduleForDay from "@/components/scheduleComponents/scheduleForDay/MainScheduleForDay";
 import { EmotionCacheProvider } from "@/theme/emotionCache";
+import { FiltersInterface } from "@/types/genericFilterSchema";
 import { Transform } from "@/utils/transform";
-import { ErrorThrower } from "@/components/common/ErrorThrower";
+
+dayjs.extend(customParseFormat);
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+type SavedFilters = Record<string, unknown>;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isFiltersInterface(value: unknown): value is FiltersInterface {
+  return (
+    isRecord(value) &&
+    Object.values(value).every(
+      (options) => options === undefined || Array.isArray(options),
+    )
+  );
+}
+
+function parseSavedFilters(value?: string): SavedFilters {
+  if (!value) return {};
+
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (isRecord(parsed)) return parsed;
+  } catch (error: unknown) {
+    console.warn("Cookie de filtros de programação inválido; usando filtros vazios.", error);
+    return {};
+  }
+
+  console.warn("Cookie de filtros de programação em formato inválido; usando filtros vazios.");
+  return {};
+}
+
+function normalizeSelectedItems(value: unknown): Record<string, string[]> {
+  if (value === undefined) return {};
+  if (!isRecord(value)) {
+    console.warn("Filtros selecionados inválidos no cookie; ignorando os valores.");
+    return {};
+  }
+
+  const entries = Object.entries(value);
+  const validEntries = entries.filter(
+    (entry): entry is [string, string[]] =>
+      Array.isArray(entry[1]) &&
+      entry[1].every((item) => typeof item === "string"),
+  );
+
+  if (validEntries.length !== entries.length) {
+    console.warn("Alguns filtros salvos são inválidos; ignorando esses valores.");
+  }
+
+  return Object.fromEntries(validEntries);
+}
+
+function getSavedValue(
+  currentFilters: SavedFilters,
+  extraFilters: SavedFilters,
+  currentKey: string,
+  legacyKey: string,
+): unknown {
+  return Object.prototype.hasOwnProperty.call(extraFilters, currentKey)
+    ? extraFilters[currentKey]
+    : currentFilters[legacyKey];
+}
+
+function formatSavedDate(value: unknown, key: string): string | null {
+  if (typeof value !== "string" || !value) return null;
+
+  const parsed = dayjs(value);
+  const date = parsed.isValid()
+    ? parsed
+    : dayjs(value, ["DD/MM/YYYY", "YYYY-MM-DD"], true);
+
+  if (!date.isValid()) {
+    console.warn(`Data inválida no filtro salvo "${key}"; ignorando o valor.`);
+    return null;
+  }
+
+  return date.format("DD/MM/YYYY");
+}
+
+function formatSavedBoolean(value: unknown, key: string): string {
+  if (value === true || value === "true") return "true";
+  if (
+    value === undefined ||
+    value === false ||
+    value === "false" ||
+    value === ""
+  ) {
+    return "false";
+  }
+
+  console.warn(`Valor inválido no filtro salvo "${key}"; usando "false".`);
+  return "false";
+}
+
+function formatSavedText(value: unknown, key: string): string {
+  if (value === undefined || value === null || typeof value === "string") {
+    return typeof value === "string" ? value : "";
+  }
+
+  console.warn(`Valor inválido no filtro salvo "${key}"; ignorando o valor.`);
+  return "";
+}
+
 export default async function ScheduleForDay() {
   const cookieStore = await cookies();
   const cookieParams = cookieStore.get("scheduleForDayFilters")?.value;
-
-  let params = cookieParams ? JSON.parse(cookieParams) : undefined;
+  const params = parseSavedFilters(cookieParams);
+  const extraFilters = isRecord(params.extraFilters) ? params.extraFilters : {};
+  const selectedItems = normalizeSelectedItems(params.selectedItems);
 
   const filtersValues = {
-    ...Transform(params?.selectedItems || {}),
-    dataInicial: params?.startDate
-      ? dayjs(params?.startDate).format("DD/MM/YYYY")
-      : null,
-    dataFinal: params?.endDate
-      ? dayjs(params?.endDate).format("DD/MM/YYYY")
-      : null,
-    executado: params?.executed || "false",
-    pendente: params?.pending || "false",
-    ovnota: params?.ovnota || "",
+    ...Transform(selectedItems),
+    dataInicial: formatSavedDate(
+      getSavedValue(params, extraFilters, "dataInicial", "startDate"),
+      "dataInicial",
+    ),
+    dataFinal: formatSavedDate(
+      getSavedValue(params, extraFilters, "dataFinal", "endDate"),
+      "dataFinal",
+    ),
+    executado: formatSavedBoolean(
+      getSavedValue(params, extraFilters, "executado", "executed"),
+      "executado",
+    ),
+    pendente: formatSavedBoolean(
+      getSavedValue(params, extraFilters, "pendente", "pending"),
+      "pendente",
+    ),
+    ovnota: formatSavedText(
+      getSavedValue(params, extraFilters, "ovnota", "ovnota"),
+      "ovnota",
+    ),
     page: "0",
   };
 
-  const [filters, scheduleData] = await Promise.all([
-    fetchFilters({
-      regional: true,
-      municipio: true,
-      parceira: true,
-      grupo: true,
-      tipo: true,
-      status: true,
-      statusProgramacao: true,
-      statusSap: true,
-      tecnico: true,
-    }),
-    fetchData(
-      `${process.env.NEXT_PUBLIC_API_URL}/programacao/mensal`,
-      filtersValues,
-      cookieStore.get("token")?.value,
-      { cache: "no-store" },
-    ),
-  ]);
+  let filters: unknown;
+  let scheduleData: Awaited<ReturnType<typeof fetchData>>;
+  try {
+    [filters, scheduleData] = await Promise.all([
+      fetchFilters({
+        regional: true,
+        municipio: true,
+        parceira: true,
+        grupo: true,
+        tipo: true,
+        status: true,
+        statusProgramacao: true,
+        statusSap: true,
+        tecnico: true,
+      }),
+      fetchData(
+        `${process.env.NEXT_PUBLIC_API_URL}/programacao/mensal`,
+        filtersValues,
+        cookieStore.get("token")?.value,
+        { cache: "no-store" },
+      ),
+    ]);
+  } catch (error: unknown) {
+    return (
+      <ErrorThrower
+        message={
+          error instanceof Error
+            ? error.message
+            : "Erro ao carregar os dados da programação."
+        }
+      />
+    );
+  }
+
+  if (!isFiltersInterface(filters)) {
+    return <ErrorThrower message="A resposta dos filtros está inválida." />;
+  }
 
   if (!scheduleData.success) {
     return <ErrorThrower message={scheduleData.message} />;
   }
 
   const { data, token } = scheduleData;
+  if (
+    !isRecord(data) ||
+    !Array.isArray(data.works) ||
+    (data.totals !== undefined &&
+      data.totals !== null &&
+      !isRecord(data.totals))
+  ) {
+    return (
+      <ErrorThrower message="A resposta da programação está incompleta ou inválida." />
+    );
+  }
 
   const columns = {
     id: "ID",

@@ -5,7 +5,7 @@ import { useCallback, useRef, useState } from "react";
 
 import { fetchData } from "@/actions/fetchData.action";
 import { exportExcel } from "@/actions/generateExcel.action";
-import { ContingencyDashboardData } from "@/app/(dashboard)/programacao/recursos-contingencia/page";
+import { ContingencyDashboardData } from "@/app/(dashboard)/(with-breadcrumbs)/programacao/recursos-contingencia/page";
 import { useFeedback } from "@/hooks/useFeedback";
 import { FiltersInterface } from "@/types/genericFilterSchema";
 import { mountUrl } from "@/utils/mountUrl";
