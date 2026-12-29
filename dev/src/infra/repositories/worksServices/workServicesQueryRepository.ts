@@ -84,7 +84,7 @@ export class WorkServicesQueryRepository implements IWorkServicesQueryRepository
     id: number,
   ): Promise<GetServicesByWorkIdResponse[]> {
     return this.findService({
-      obras: workIdentifierWhere(id),
+      id_obra: id,
       AND: [
         { OR: [{ qtde_real: null }, { qtde_real: { not: 0 } }] },
         { OR: [{ viabilizado: null }, { viabilizado: { not: 0 } }] },
@@ -101,7 +101,7 @@ export class WorkServicesQueryRepository implements IWorkServicesQueryRepository
     const rows = await this.prisma.programacoes_servicos.findMany({
       where: {
         id_programacao: idProgramacao,
-        servicos: { obras: workIdentifierWhere(id) },
+        servicos: { id_obra: id },
       },
       select: SELECTED_SERVICES_SELECT,
     });
@@ -140,7 +140,7 @@ export class WorkServicesQueryRepository implements IWorkServicesQueryRepository
         adicional: true,
         status: true,
       },
-      where: { programacoes: { obras: workIdentifierWhere(id) } },
+      where: { programacoes: { id_obra: id } },
     });
   }
 
@@ -230,12 +230,12 @@ export class WorkServicesQueryRepository implements IWorkServicesQueryRepository
   async getServiceOptions(id: number): Promise<GetServiceOptionsResponse> {
     const [description, points] = await Promise.all([
       this.prisma.servicos.groupBy({
-        where: { obras: workIdentifierWhere(id) },
+        where: { id_obra: id },
         by: ['descricao_operacao'],
       }),
       this.prisma.servicos.groupBy({
         by: ['ponto'],
-        where: { obras: workIdentifierWhere(id) },
+        where: { id_obra: id },
       }),
     ]);
 

@@ -1,16 +1,16 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
 
 import { storeScheduleDataAction } from "@/actions/services";
 import NewModalsManager, {
   NewModalsManagerRef,
 } from "@/components/services/modalsManager";
 import { useUser } from "@/contexts/userContext";
-import { useFeedback } from "@/hooks/useFeedback";
 import { useScheduleHandlers } from "@/hooks/details/useScheduleHandlers";
 import { useExecutionServiceForm } from "@/hooks/useExecutionServicesForm";
+import { useFeedback } from "@/hooks/useFeedback";
 
 import ExecutionReportPanelItem from "../panelItems/executionReportPanelItem";
 import PublicationRestrictionsPanelItem from "../panelItems/publicationRestrictionsPanelItem";
@@ -135,6 +135,7 @@ export default function NewTabPanel({
   const openSchedule = async (
     scheduleData: any,
     statusSchedule: string,
+    workId: string,
   ): Promise<void> => {
     if (isOpeningSchedule) return;
 
@@ -153,7 +154,7 @@ export default function NewTabPanel({
         return;
       }
 
-      router.push(`/servicos/${id}`);
+      router.push(`/servicos/${workId}`);
     } catch (error: unknown) {
       showError(
         error instanceof Error
@@ -166,11 +167,15 @@ export default function NewTabPanel({
   };
 
   const handleNewSchedule = () => {
-    void openSchedule(null, "");
+    void openSchedule(null, "", workData.id);
   };
 
   const handleEditSchedule = (scheduleData: any) => {
-    void openSchedule(scheduleData, scheduleData.status_programacao);
+    void openSchedule(
+      scheduleData,
+      scheduleData.status_programacao,
+      workData.id,
+    );
   };
 
   const handleEditExecutionReport = (executionData: any) => {

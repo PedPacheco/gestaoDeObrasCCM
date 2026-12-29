@@ -34,10 +34,6 @@ const identifierColumns = (value: string) => [
   { diagrama: value },
 ];
 
-const workIdentifierFilter = (id: number) => ({
-  OR: [{ id }, ...identifierColumns(String(id))],
-});
-
 // ─── Fixtures ─────────────────────────────────────────────────────────
 
 const baseServiceRow = () => ({
@@ -253,7 +249,7 @@ describe('WorkServicesQueryRepository', () => {
       expect(prisma.servicos.findMany).toHaveBeenCalledWith({
         select: BASE_SERVICES_SELECT,
         where: {
-          obras: workIdentifierFilter(7),
+          id_obra: 7,
           AND: [
             { OR: [{ qtde_real: null }, { qtde_real: { not: 0 } }] },
             { OR: [{ viabilizado: null }, { viabilizado: { not: 0 } }] },
@@ -286,10 +282,7 @@ describe('WorkServicesQueryRepository', () => {
       });
       expect(result.servicos.id).toBe(1);
       expect(prisma.programacoes_servicos.findMany).toHaveBeenCalledWith({
-        where: {
-          id_programacao: 20,
-          servicos: { obras: workIdentifierFilter(7) },
-        },
+        where: { id_programacao: 20, servicos: { id_obra: 7 } },
         select: SELECTED_SERVICES_SELECT,
       });
     });
@@ -318,7 +311,7 @@ describe('WorkServicesQueryRepository', () => {
 
       expect(result).toBe(rows);
       expect(prisma.programacoes_servicos.findMany).toHaveBeenCalledWith({
-        where: { programacoes: { obras: workIdentifierFilter(7) } },
+        where: { programacoes: { id_obra: 7 } },
         select: expect.objectContaining({
           id: true,
           id_servico: true,
@@ -514,11 +507,11 @@ describe('WorkServicesQueryRepository', () => {
       });
       expect(prisma.servicos.groupBy).toHaveBeenNthCalledWith(1, {
         by: ['descricao_operacao'],
-        where: { obras: workIdentifierFilter(7) },
+        where: { id_obra: 7 },
       });
       expect(prisma.servicos.groupBy).toHaveBeenNthCalledWith(2, {
         by: ['ponto'],
-        where: { obras: workIdentifierFilter(7) },
+        where: { id_obra: 7 },
       });
     });
 
