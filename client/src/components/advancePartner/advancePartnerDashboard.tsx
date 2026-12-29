@@ -14,7 +14,6 @@ import AdherenceToScheduleDashboard, {
 import { AdvancePartnerPillarResult } from "./adherenceToSchedule/indicators/types";
 import MainComplaintsAndOmbudsmansOffice from "./complaintsAndOmbudsmansOffice/mainComplaintsAndOmbudsmansOffice";
 import D5NotesDashboard from "./d5NotesDashboard/components/d5NotesDashboard";
-import { D5DashboardData } from "./d5NotesDashboard/types/d5NotesDashboard";
 
 export interface Kpis {
   total: number;
@@ -70,7 +69,6 @@ interface Props {
   initialPartnerWeeks: any[];
   initialReasonsReascheduling: any[];
   initialIndicators: AdvancePartnerPillarResult[];
-  initialD5Notes: D5DashboardData;
   initialSummary: any;
   initialDailyGoal: number;
   token: string;
